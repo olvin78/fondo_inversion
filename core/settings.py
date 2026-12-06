@@ -160,15 +160,16 @@ CELERY_TASK_IGNORE_RESULT = True
 from celery.schedules import crontab
 
 CELERY_BEAT_SCHEDULE = {
-    "ibkr-flex-daily": {
-        "task": "applications.investors.tasks.sync_ibkr_flex",
-        "schedule": crontab(hour=7, minute=0),
-    },
     "fondo-capital-2026-fee-notice": {
         "task": "applications.investors.tasks.publish_annual_closing_notice",
         "schedule": crontab(hour=9, minute=0, day_of_month=15, month_of_year=1),
     },
 }
+if os.getenv("IBKR_FLEX_KEY") and os.getenv("IBKR_FLEX_QUERY_ID"):
+    CELERY_BEAT_SCHEDULE["ibkr-flex-daily"] = {
+        "task": "applications.investors.tasks.sync_ibkr_flex",
+        "schedule": crontab(hour=7, minute=0),
+    }
 USE_I18N = True
 USE_TZ = True
 

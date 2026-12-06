@@ -1,8 +1,11 @@
 version: "3.9"
 
+x-app-image: &app-image ${COMPOSE_PROJECT_NAME:-fondo_inversion}-web
+
 services:
   web:
     container_name: fondo_inversion-web
+    image: *app-image
     build: .
     command: gunicorn core.wsgi:application --bind 0.0.0.0:8000
     ports:
@@ -37,9 +40,54 @@ services:
       retries: 5
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    networks:
+      - fondo_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  celery-worker:
+    image: *app-image
+    pull_policy: never
+    command: celery -A core worker --loglevel=info --concurrency=2
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - fondo_net
+    restart: unless-stopped
+
+  celery-beat:
+    image: *app-image
+    pull_policy: never
+    command: celery -A core beat --loglevel=info --schedule=/var/lib/celery/celerybeat-schedule
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - celery_beat_data:/var/lib/celery
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - fondo_net
+    restart: unless-stopped
+
 networks:
   fondo_net:
     driver: bridge
 
 volumes:
   postgres_data:
+  celery_beat_data:
