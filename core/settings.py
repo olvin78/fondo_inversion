@@ -201,7 +201,7 @@ ACCOUNT_SIGNUP_REDIRECT_URL = "accounts:signup_complete"
 ACCOUNT_LOGIN_METHODS = ["email", "username"]
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = os.getenv("ACCOUNT_DEFAULT_HTTP_PROTOCOL")
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "[FondoCapital] "
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "FondoCapital · "
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 
 # En desarrollo, allauth guarda los correos en un buzón local en vez de
