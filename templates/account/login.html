@@ -1,0 +1,53 @@
+{% extends "account/_fund_access.html" %}
+{% load widget_tweaks %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Acceso privado</p>
+    <h1 id="access-title">Bienvenido a<br>FondoCapital</h1>
+    <p class="fc-intro">Entra para ver tu posición y tus documentos.</p>
+{% endblock %}
+
+{% block access_content %}
+                {% if not SOCIALACCOUNT_ONLY %}
+                <form method="post" action="{% url 'account_login' %}" class="fc-form">
+                    {% csrf_token %}
+                    {{ redirect_field }}
+                    {% if form.non_field_errors %}
+                        <div class="fc-errors" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="fc-field">
+                        <label for="{{ form.login.id_for_label }}">{{ form.login.label }}</label>
+                        {% if form.login.errors %}
+                            {% render_field form.login aria-invalid="true" aria-describedby="login-errors" %}
+                            <div id="login-errors" class="fc-errors">{{ form.login.errors }}</div>
+                        {% else %}
+                            {{ form.login }}
+                        {% endif %}
+                    </div>
+                    <div class="fc-field">
+                        <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                        {% if form.password.errors %}
+                            {% render_field form.password aria-invalid="true" aria-describedby="password-errors" %}
+                            <div id="password-errors" class="fc-errors">{{ form.password.errors }}</div>
+                        {% else %}
+                            {{ form.password }}
+                        {% endif %}
+                    </div>
+                    <div class="fc-form-options">
+                        {% if form.remember %}
+                        <label class="fc-remember" for="{{ form.remember.id_for_label }}">{{ form.remember }} {{ form.remember.label }}</label>
+                        {% endif %}
+                        <a href="{% url 'account_reset_password' %}">¿Olvidaste tu contraseña?</a>
+                    </div>
+                    <button class="fc-submit" type="submit">Entrar en mi cuenta <span aria-hidden="true">→</span></button>
+                </form>
+                {% endif %}
+
+                {% if LOGIN_BY_CODE_ENABLED %}
+                <p class="fc-access-link"><a href="{{ request_login_code_url }}">Recibir un código de acceso por correo</a></p>
+                {% endif %}
+                {% include "account/_fund_social.html" %}
+                {% if signup_url and not SOCIALACCOUNT_ONLY %}
+                <p class="fc-access-link">¿Aún no tienes cuenta? <a href="{{ signup_url }}">Crear cuenta</a></p>
+                {% endif %}
+{% endblock %}

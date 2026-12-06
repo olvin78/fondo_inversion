@@ -1,0 +1,205 @@
+{% extends "gestor/layout.html" %}
+{% block title %}Mi inversión{% endblock %}
+{% block breadcrumb %}Gestor · {{ fund.name|default:"Sin fondo" }}{% endblock %}
+{% block page_title %}Mi inversión{% endblock %}
+
+{% block topbar_actions %}
+    {% if funds|length > 1 %}
+    <form method="get" class="hidden sm:block">
+        <select name="fund" class="field !h-10 !w-auto pr-8" onchange="this.form.submit()" aria-label="Fondo">
+            {% for f in funds %}<option value="{{ f.id }}" {% if f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+        </select>
+    </form>
+    {% endif %}
+    {% if pos %}<a href="{% url 'investors:buy_participations' %}?investor={{ investor.pk }}" class="btn-gold"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">Aportar capital</span></a>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not pos %}
+<div class="card p-10 text-center max-w-xl mx-auto mt-10">
+    <i class="bi bi-bank text-4xl text-cotton-gold"></i>
+    <h2 class="mt-4 text-xl font-semibold">Todavía no hay ningún fondo</h2>
+    <a href="{% url 'funds:create' %}" class="btn-primary mt-6"><i class="bi bi-plus-lg"></i> Crear fondo</a>
+</div>
+{% else %}
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+    <div>
+        <p class="text-sm text-slate-500">Tu posición personal como inversor</p>
+        <h2 class="font-display text-3xl md:text-4xl text-cotton-dark mt-1">{{ user.get_full_name|default:user.username }}<span class="text-cotton-gold">.</span></h2>
+        <p class="text-sm text-slate-500 mt-2">{{ fund.name }} · Código {{ investor.client_code|default:"—" }}</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border border-cotton-line/70 rounded-xl px-4 py-3 max-w-md">
+        <i class="bi bi-info-circle text-cotton-gold text-base"></i>
+        Aquí se separa tu capital propio de las participaciones que has cobrado como comisión de gestión.
+    </div>
+</div>
+
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Valor de mi posición</p>
+        <p class="mt-3 text-3xl md:text-[2rem] font-semibold tabular">{{ pos.value|floatformat:"2g" }} <span class="text-lg text-white/50">€</span></p>
+        <p class="mt-3 text-xs text-white/55 tabular">{{ pos.total_participations|floatformat:"4g" }} participaciones · {{ pos.fund_weight|floatformat:2 }}% del fondo</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Capital propio aportado</p>
+        <p class="mt-3 text-2xl md:text-[1.75rem] font-semibold tabular">{{ pos.net_contributed|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400">{% if pos.redeemed_amount %}Neto de {{ pos.redeemed_amount|floatformat:"2g" }} € reembolsados{% else %}Dinero de tu bolsillo{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Comisiones cobradas</p>
+        <p class="mt-3 text-2xl md:text-[1.75rem] font-semibold tabular text-cotton-gold-dark">{{ pos.fees_earned|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400 tabular">{{ pos.fee_participations|floatformat:"4g" }} part. · hoy valen {{ pos.fee_value|floatformat:"2g" }} €</p>
+    </div>
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1">
+        <p class="label">Resultado total</p>
+        {% if pos.result is not None %}
+            <p class="mt-3 text-2xl md:text-[1.75rem] font-semibold tabular {% if pos.result >= 0 %}text-emerald-700{% else %}text-red-600{% endif %}">{% if pos.result >= 0 %}+{% endif %}{{ pos.result|floatformat:"2g" }} <span class="text-base">€</span></p>
+            <p class="mt-3 text-xs text-slate-400">{% if pos.result_pct is not None %}{% if pos.result_pct >= 0 %}+{% endif %}{{ pos.result_pct|floatformat:2 }}% sobre tu capital · incluye comisiones{% else %}Incluye comisiones{% endif %}</p>
+        {% else %}
+            <p class="mt-3 text-2xl md:text-[1.75rem] font-semibold text-slate-300">—</p>
+            <p class="mt-3 text-xs text-slate-400">Sin valoración válida del fondo</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-4">
+    <div class="card min-w-0">
+        <div class="card-head"><h3 class="card-title">Origen de mis participaciones</h3></div>
+        <div class="p-5 md:p-6">
+            <div class="relative w-44 h-44 mx-auto">
+                <canvas id="originChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="label">Total</span><span class="text-lg font-semibold tabular mt-1">{{ pos.total_participations|floatformat:"2g" }}</span>
+                </div>
+            </div>
+            <div class="mt-6 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cotton-ink"></span>Aportaciones propias</span><span class="font-semibold tabular">{{ pos.own_participations|floatformat:"4g" }}</span></div>
+                    <p class="text-xs text-slate-400 mt-1 pl-[18px] tabular">Valor actual {{ pos.own_value|floatformat:"2g" }} €</p>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cotton-gold"></span>Comisiones de gestión</span><span class="font-semibold tabular">{{ pos.fee_participations|floatformat:"4g" }}</span></div>
+                    <p class="text-xs text-slate-400 mt-1 pl-[18px] tabular">Valor actual {{ pos.fee_value|floatformat:"2g" }} € · {{ pos.fee_share_pct|floatformat:1 }}% de tu posición</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card xl:col-span-2 min-w-0">
+        <div class="card-head">
+            <div><h3 class="card-title">Evolución de mi posición</h3><p class="text-xs text-slate-400 mt-0.5">Valor de tus participaciones frente al capital propio aportado</p></div>
+            <div class="hidden sm:flex items-center gap-4 text-xs text-slate-500">
+                <span class="flex items-center gap-2"><span class="w-5 h-0.5 bg-cotton-gold"></span>Valor</span>
+                <span class="flex items-center gap-2"><span class="w-5 h-0.5 border-t-2 border-dashed border-cotton-ink"></span>Aportado</span>
+            </div>
+        </div>
+        <div class="p-3 md:p-5"><div class="relative h-[260px] md:h-[300px]">
+            {% if pos.series %}<canvas id="positionChart"></canvas>{% else %}
+            <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 text-sm"><i class="bi bi-graph-up text-3xl mb-2"></i>Aún no hay histórico de tu posición.</div>{% endif %}
+        </div></div>
+    </div>
+</div>
+
+<div class="card mt-4 min-w-0">
+    <div class="card-head flex-wrap">
+        <div><h3 class="card-title">Mis movimientos</h3><p class="text-xs text-slate-400 mt-0.5">Aportaciones, comisiones cobradas y reembolsos</p></div>
+        <div class="w-full sm:w-auto grid grid-cols-4 sm:flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70" id="movementFilter">
+            <button type="button" data-filter="all" class="filter-btn px-2 sm:px-3 h-8 text-[11px] sm:text-xs rounded-lg font-semibold bg-cotton-ink text-white">Todos</button>
+            <button type="button" data-filter="own" class="filter-btn px-2 sm:px-3 h-8 text-[11px] sm:text-xs rounded-lg font-semibold text-slate-500">Aportaciones</button>
+            <button type="button" data-filter="fee" class="filter-btn px-2 sm:px-3 h-8 text-[11px] sm:text-xs rounded-lg font-semibold text-slate-500">Comisiones</button>
+            <button type="button" data-filter="redemption" class="filter-btn px-2 sm:px-3 h-8 text-[11px] sm:text-xs rounded-lg font-semibold text-slate-500">Reembolsos</button>
+        </div>
+    </div>
+    <ul class="mt-3 pb-2 divide-y divide-cotton-line/60">
+        {% for m in pos.movements %}
+        <li class="movement flex items-center gap-3 px-5 md:px-6 py-3" data-origin="{{ m.origin }}">
+            <span class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center {% if m.origin == 'fee' %}bg-amber-50 text-cotton-gold-dark{% elif m.origin == 'redemption' %}bg-red-50 text-red-500{% else %}bg-slate-100 text-cotton-dark{% endif %}"><i class="bi {% if m.origin == 'fee' %}bi-award{% elif m.origin == 'redemption' %}bi-arrow-up-right{% else %}bi-wallet2{% endif %}"></i></span>
+            <div class="min-w-0 flex-1"><p class="text-sm font-semibold">{{ m.label }}</p><p class="text-xs text-slate-400 truncate">{{ m.tx.created_at|date:"d/m/Y H:i" }}{% if m.tx.reference %} · {{ m.tx.reference }}{% endif %}</p></div>
+            <div class="text-right shrink-0">
+                <p class="text-sm font-semibold tabular {% if m.sign < 0 %}text-red-600{% elif m.origin == 'fee' %}text-cotton-gold-dark{% else %}text-cotton-dark{% endif %}">{% if m.sign < 0 %}−{% else %}+{% endif %}{{ m.tx.participations|floatformat:"4g" }} part.</p>
+                <p class="text-xs text-slate-400 tabular">{{ m.tx.amount|floatformat:"2g" }} € · NAV {{ m.tx.nav_price|floatformat:"4g" }}</p>
+            </div>
+        </li>
+        {% empty %}
+        <li class="px-6 py-12 text-center text-sm text-slate-400"><i class="bi bi-wallet2 text-2xl block mb-2"></i>Todavía no tienes participaciones en este fondo. <a href="{% url 'investors:buy_participations' %}?investor={{ investor.pk }}" class="text-cotton-gold-dark font-semibold">Hacer tu primera aportación</a></li>
+        {% endfor %}
+        <li id="noMovements" class="hidden px-6 py-10 text-center text-sm text-slate-400">No hay movimientos de este tipo.</li>
+    </ul>
+</div>
+{{ pos.series|json_script:"position-series" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const items = [...document.querySelectorAll('.movement')];
+    const empty = document.getElementById('noMovements');
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const f = btn.dataset.filter;
+            let visible = 0;
+            items.forEach((li) => {
+                const show = f === 'all' || li.dataset.origin === f;
+                li.classList.toggle('hidden', !show);
+                if (show) visible++;
+            });
+            empty?.classList.toggle('hidden', visible > 0 || items.length === 0);
+            document.querySelectorAll('.filter-btn').forEach((b) => {
+                const on = b === btn;
+                b.classList.toggle('bg-cotton-ink', on);
+                b.classList.toggle('text-white', on);
+                b.classList.toggle('text-slate-500', !on);
+            });
+        });
+    });
+    if (!window.Chart) return;
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.color = '#94A3B8';
+    {% if pos %}
+    const originEl = document.getElementById('originChart');
+    if (originEl) {
+        const own = {{ pos.own_participations|stringformat:"s" }};
+        const fee = {{ pos.fee_participations|stringformat:"s" }};
+        const none = own + fee === 0;
+        new Chart(originEl, {
+            type: 'doughnut',
+            data: {
+                labels: ['Aportaciones propias', 'Comisiones de gestión'],
+                datasets: [{ data: none ? [1] : [own, fee], backgroundColor: none ? ['#E8E4DA'] : ['#06142A', '#C5A059'], borderWidth: 0, spacing: none ? 0 : 3, borderRadius: 4 }],
+            },
+            options: { cutout: '78%', plugins: { legend: { display: false }, tooltip: { enabled: !none, callbacks: { label: (c) => ` ${c.label}: ${eur(c.parsed, 4)} part.` } } } },
+        });
+    }
+    {% endif %}
+    const seriesEl = document.getElementById('position-series');
+    const chartEl = document.getElementById('positionChart');
+    if (seriesEl && chartEl) {
+        const series = JSON.parse(seriesEl.textContent);
+        const g = chartEl.getContext('2d').createLinearGradient(0, 0, 0, 300);
+        g.addColorStop(0, 'rgba(197,160,89,0.28)');
+        g.addColorStop(1, 'rgba(197,160,89,0)');
+        new Chart(chartEl, {
+            type: 'line',
+            data: {
+                labels: series.map((p) => new Date(p.d + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })),
+                datasets: [
+                    { label: 'Valor', data: series.map((p) => p.value), borderColor: '#C5A059', backgroundColor: g, fill: true, borderWidth: 2.25, tension: 0.3, pointRadius: 0, pointHoverRadius: 5 },
+                    { label: 'Aportado', data: series.map((p) => p.contributed), borderColor: '#06142A', borderDash: [5, 5], borderWidth: 1.5, fill: false, stepped: true, pointRadius: 0 },
+                ],
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#06142A', padding: 12, cornerRadius: 10, callbacks: { label: (c) => ` ${c.dataset.label}: ${eur(c.parsed.y)} €` } } },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: window.innerWidth < 640 ? 4 : 8, maxRotation: 0, font: { size: 11 } } },
+                    y: { position: 'right', grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: (v) => eur(v, 0) } },
+                },
+            },
+        });
+    }
+})();
+</script>
+{% endblock %}

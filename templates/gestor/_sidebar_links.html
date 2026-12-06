@@ -1,0 +1,24 @@
+{# Enlaces del menu lateral del gestor. Lo usan gestor/layout.html y base.html (paginas antiguas) para que el menu sea siempre el mismo. #}
+{% with p=request.path %}
+<p class="side-group">General</p>
+<a href="{% url 'investors:dashboard-gestor' %}" class="side-link {% if 'dashboard-gestor' in p %}active{% endif %}"><i class="bi bi-grid-1x2"></i> Panel de control</a>
+<a href="{% url 'investors:manager_position' %}" class="side-link {% if 'mi-inversion' in p %}active{% endif %}"><i class="bi bi-wallet2"></i> Mi inversión</a>
+
+<p class="side-group">Gestión</p>
+<a href="{% url 'investors:investor_list' %}" class="side-link {% if p == '/investors/' or '/investors/create' in p or '/investors/notifications' in p %}active{% endif %}"><i class="bi bi-people"></i> Inversores</a>
+<a href="{% url 'investors:transaction_list_full' %}" class="side-link {% if '/investors/transactions' in p %}active{% endif %}"><i class="bi bi-arrow-left-right"></i> Movimientos</a>
+<a href="{% url 'investors:communication_list' %}" class="side-link {% if 'communications' in p %}active{% endif %}"><i class="bi bi-chat-square-text"></i> Comunicaciones</a>
+<a href="{% url 'investors:invitations' %}" class="side-link {% if '/investors/invitaciones/' in p %}active{% endif %}"><i class="bi bi-envelope-heart"></i> Invitaciones</a>
+<a href="{% url 'investors:control' %}" class="side-link {% if '/investors/control' in p %}active{% endif %}"><i class="bi bi-shield-check"></i> Control</a>
+
+<p class="side-group">Fondo</p>
+<a href="{% url 'funds:list' %}" class="side-link {% if p == '/funds/' or '/funds/create' in p %}active{% endif %}"><i class="bi bi-bank"></i> Fondos</a>
+<a href="{% url 'funds:fees_default' %}" class="side-link {% if '/comisiones/' in p %}active{% endif %}"><i class="bi bi-percent"></i> Comisiones</a>
+<a href="{% url 'funds:transaction_list' %}" class="side-link {% if '/funds/transaction' in p %}active{% endif %}"><i class="bi bi-receipt"></i> Operaciones de cartera</a>
+<a href="{% url 'products:list' %}" class="side-link {% if '/products/' in p %}active{% endif %}"><i class="bi bi-box-seam"></i> Activos</a>
+
+<p class="side-group">Herramientas</p>
+<a href="{% url 'home:simulador_rentabilidad' %}" class="side-link {% if '/simulador/' in p %}active{% endif %}"><i class="bi bi-calculator"></i> Simulador</a>
+<a href="{% url 'home:map' %}" class="side-link {% if p == '/map/' %}active{% endif %}"><i class="bi bi-globe2"></i> Mapa de activos</a>
+<a href="{% url 'home:index' %}" class="side-link"><i class="bi bi-house"></i> Web pública</a>
+{% endwith %}

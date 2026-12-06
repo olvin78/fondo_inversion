@@ -5,24 +5,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#06142A">
 
     <title>FondoCapital | Gestión patrimonial privada</title>
 
-    <!-- SEO y metadatos -->
     <meta name="description"
         content="FondoCapital es una estructura privada de gestión patrimonial de carácter familiar, orientada a la organización y seguimiento del patrimonio dentro de un entorno cerrado y no público.">
-
     <meta name="keywords"
         content="gestión patrimonial privada, estructura patrimonial, patrimonio familiar, organización patrimonial, entorno privado">
 
-    <!-- Bootstrap 5 CSS (Keeping for compatibility) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Iconos -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 
     <!-- Tipografías -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -32,6 +30,7 @@
                 extend: {
                     colors: {
                         cotton: {
+                            'ink': '#06142A',
                             'dark': '#0B1F3A',
                             'slate': '#1E293B',
                             'gold': '#C5A059',
@@ -39,778 +38,874 @@
                             'gold-light': '#E5C992',
                             'white': '#F8FAFC',
                             'soft': '#E2E8F0',
-                            'background': '#FDFDFD',
-                            'accent': '#0F172A',
+                            'cream': '#FAF8F3',
                         }
                     },
                     fontFamily: {
                         'sans': ['Inter', 'sans-serif'],
-                        'serif': ['Source Serif 4', 'serif'],
                         'display': ['Playfair Display', 'serif'],
                     },
-                    borderRadius: {
-                        'premium': '32px',
-                        'super-premium': '48px',
-                    },
-                    boxShadow: {
-                        'soft': '0 10px 40px rgba(0, 0, 0, 0.02)',
-                        'premium': '0 20px 60px rgba(11, 31, 58, 0.06)',
-                        'gold': '0 15px 40px rgba(197, 160, 89, 0.15)',
-                    }
                 }
             }
         }
     </script>
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Librerías -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 
     <style type="text/tailwindcss">
         @layer components {
-            .btn-cotton {
-                @apply px-10 py-5 rounded-full font-semibold transition-all duration-500 flex items-center justify-center gap-3 tracking-wide;
+            .wrap {
+                @apply max-w-[1400px] mx-auto px-6 md:px-10;
             }
-            .btn-cotton-primary {
-                @apply bg-cotton-dark text-white hover:bg-cotton-accent hover:-translate-y-1.5 hover:shadow-premium relative overflow-hidden;
+            .eyebrow {
+                @apply inline-flex items-center gap-4 text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.35em] text-cotton-gold;
             }
-            .btn-cotton-gold {
-                @apply bg-gradient-to-r from-cotton-gold to-cotton-gold-dark text-white hover:brightness-110 hover:-translate-y-1.5 hover:shadow-gold;
+            .eyebrow::before {
+                content: "";
+                @apply block w-8 md:w-10 h-px bg-cotton-gold;
             }
-            .btn-cotton-outline {
-                @apply border border-white/20 text-white backdrop-blur-md hover:bg-white/10 hover:-translate-y-1.5 hover:border-white/40;
+            .h-section {
+                @apply font-display text-[2.6rem] sm:text-5xl md:text-6xl lg:text-7xl leading-[1.04] tracking-tight;
             }
-            .card-cotton {
-                @apply bg-white rounded-premium border border-cotton-soft/40 shadow-soft p-10 transition-all duration-700 hover:shadow-premium hover:-translate-y-2 relative overflow-hidden;
+            .btn {
+                @apply inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full text-sm font-semibold tracking-wide transition-all duration-500;
             }
-            .section-title {
-                @apply font-display text-5xl md:text-7xl text-cotton-dark mb-8 leading-[1.1] tracking-tight;
+            .btn-gold {
+                @apply btn bg-cotton-gold text-cotton-ink hover:bg-cotton-gold-light hover:-translate-y-0.5 hover:shadow-[0_15px_40px_rgba(197,160,89,0.35)];
             }
-            .section-subtitle {
-                @apply text-cotton-gold font-semibold tracking-[0.3em] uppercase text-xs mb-6 block;
+            .btn-ghost {
+                @apply btn border border-white/25 text-white hover:border-cotton-gold hover:text-cotton-gold;
             }
-            .gradient-text {
-                @apply bg-clip-text text-transparent bg-gradient-to-r from-cotton-dark via-cotton-slate to-cotton-gold;
-                padding-right: 0.15em;
-                margin-right: -0.15em;
+            .nav-link {
+                @apply relative text-[11px] uppercase tracking-[0.25em] font-semibold text-white/70 hover:text-white transition-colors;
+            }
+            .nav-link::after {
+                content: "";
+                @apply absolute left-0 -bottom-2 h-px w-0 bg-cotton-gold transition-all duration-500;
+            }
+            .nav-link:hover::after {
+                @apply w-full;
             }
         }
 
-        .hero-video-container {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            z-index: 1;
+        html, body { overflow-x: clip; }
+        html.lenis, html.lenis body { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+        body { @apply bg-cotton-cream text-cotton-dark font-sans antialiased; }
+        ::selection { background: #C5A059; color: #06142A; }
+
+        /* Preloader */
+        #loader { animation: loaderFallback 0.6s ease 3s forwards; }
+        #loader.done { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility .8s; }
+        #loader .bar { animation: loaderBar 1.1s cubic-bezier(.7,0,.3,1) forwards; }
+        @keyframes loaderBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        @keyframes loaderFallback { to { opacity: 0; visibility: hidden; } }
+
+        /* Hero */
+        .hero-video { position: absolute; inset: 0; overflow: hidden; background: #06142A; }
+        .hero-video video {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: brightness(0.55) contrast(1.1) saturate(0.85);
+            transform: scale(1.08);
+            animation: heroVideoIn 1.8s ease .1s both;
+        }
+        @keyframes heroVideoIn { from { opacity: 0; } to { opacity: 1; } }
+        .hero-shade {
+            position: absolute; inset: 0;
+            background:
+                radial-gradient(ellipse at 78% 32%, rgba(197, 160, 89, 0.12) 0%, rgba(6, 20, 42, 0) 55%),
+                linear-gradient(90deg, rgba(6, 20, 42, 0.95) 0%, rgba(6, 20, 42, 0.55) 55%, rgba(6, 20, 42, 0.35) 100%),
+                linear-gradient(0deg, rgba(6, 20, 42, 1) 0%, rgba(6, 20, 42, 0) 40%);
+        }
+        .line { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+        .line-inner { display: block; }
+        .grain::after {
+            content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; z-index: 1;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         }
 
-        .hero-video-container video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: brightness(0.6) contrast(1.1);
+        /* Scroll cue */
+        .scroll-line { position: relative; overflow: hidden; }
+        .scroll-line::after { content: ""; position: absolute; left: 0; top: -100%; width: 100%; height: 100%; background: #C5A059; animation: scrollLine 2.2s ease-in-out infinite; }
+        @keyframes scrollLine { to { top: 100%; } }
+
+        /* Pilares */
+        .pillar-row .sweep { transform: scaleY(0); transform-origin: bottom; transition: transform .7s cubic-bezier(.7,0,.3,1); }
+        @media (hover: hover) {
+            .pillar-row:hover .sweep { transform: scaleY(1); }
+            .pillar-row:hover .p-title { color: #fff; transform: translateX(12px); }
+            .pillar-row:hover .p-text { color: rgba(255,255,255,.6); }
+            .pillar-row:hover .p-num { color: #C5A059; }
+            .pillar-row:hover .p-arrow { background: #C5A059; color: #06142A; border-color: #C5A059; transform: rotate(-45deg); }
         }
 
-        .hero-overlay {
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at center, rgba(11, 31, 58, 0.4) 0%, rgba(11, 31, 58, 0.9) 100%);
-            z-index: 2;
-        }
+        .perf-btn { color: rgba(30, 41, 59, .5); }
+        .perf-btn.is-active { background: #06142A; color: #fff; }
 
-        .floating {
-            animation: float 6s ease-in-out infinite;
-        }
+        /* Progress */
+        #progress { transform-origin: left; transform: scaleX(0); }
 
-        @keyframes float {
-            0%, 100% { transform: translateY(0) rotate(0deg) }
-            50% { transform: translateY(-20px) rotate(1deg) }
-        }
+        /* FAQ */
+        details summary::-webkit-details-marker { display: none; }
+        details[open] .faq-icon { transform: rotate(45deg); background: #C5A059; color: #06142A; border-color: #C5A059; }
 
-        .reveal {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .reveal.active {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 10px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #0B1F3A;
-            border-radius: 10px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #C5A059;
-        }
-
-        /* Fix Tailwind vs Bootstrap collapse conflict */
-        .collapse:not(.show) {
-            display: none;
-        }
-        
-        .collapse.show {
-            visibility: visible !important;
-            display: block !important;
+        @media (prefers-reduced-motion: reduce) {
+            .scroll-line::after { animation: none; }
+            #loader { display: none; }
         }
     </style>
-
-
 </head>
 
 <body>
-    <!-- NAVIGATION BAR -->
-    <nav id="mainNav" class="fixed top-0 left-0 w-full z-50 transition-all duration-500 py-6 px-4 md:px-10">
-        <div class="max-w-[1400px] mx-auto flex justify-between items-center w-full">
-            <!-- Brand -->
-            <a href="#" class="font-display text-2xl text-white tracking-tighter flex items-center gap-2 group">
-                <span class="w-8 h-8 rounded-lg bg-cotton-gold flex items-center justify-center transition-transform group-hover:rotate-12">
-                    <i class="bi bi-shield-lock-fill text-cotton-dark text-sm"></i>
-                </span>
-                Fondo<span class="text-cotton-gold">Capital</span>
+    <!-- ============ PRELOADER ============ -->
+    <div id="loader" class="fixed inset-0 z-[100] bg-cotton-ink flex flex-col items-center justify-center">
+        <p class="font-display text-3xl md:text-4xl text-white tracking-tight">Fondo<span class="text-cotton-gold italic">Capital</span></p>
+        <div class="mt-6 w-40 h-px bg-white/10 overflow-hidden">
+            <div class="bar h-full bg-cotton-gold origin-left"></div>
+        </div>
+    </div>
+
+    <div id="progress" class="fixed top-0 left-0 right-0 h-[2px] bg-cotton-gold z-[60]"></div>
+
+    <!-- ============ NAV ============ -->
+    <nav id="mainNav" class="fixed top-0 inset-x-0 z-50 transition-all duration-500 py-5 md:py-7">
+        <div class="wrap flex items-center justify-between">
+            <a href="#top" class="flex items-center gap-3 group" data-scroll>
+                <span class="w-9 h-9 rounded-full border border-cotton-gold/60 flex items-center justify-center font-display text-cotton-gold text-lg transition-all duration-500 group-hover:bg-cotton-gold group-hover:text-cotton-ink">F</span>
+                <span class="font-display text-xl md:text-2xl text-white tracking-tight">Fondo<span class="text-cotton-gold">Capital</span></span>
             </a>
 
-            <!-- Actions -->
+            <div class="hidden lg:flex items-center gap-10">
+                <a href="#filosofia" class="nav-link" data-scroll>Filosofía</a>
+                <a href="#estrategia" class="nav-link" data-scroll>Estrategia</a>
+                {% if performance_series %}<a href="#evolucion" class="nav-link" data-scroll>Evolución</a>{% endif %}
+                <a href="#proceso" class="nav-link" data-scroll>Proceso</a>
+                <a href="#gestor" class="nav-link" data-scroll>Gestor</a>
+                <a href="{% url 'home:simulador_rentabilidad' %}" class="nav-link">Simulador</a>
+            </div>
+
             <div class="flex items-center gap-4">
                 {% if user.is_authenticated %}
-                    <div class="flex items-center gap-4 px-5 py-2.5 bg-white/5 border border-white/10 rounded-full backdrop-blur-md">
-                        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-                        <span class="text-[10px] text-white/80 uppercase tracking-[0.2em] font-bold">{{ user.username }}</span>
-                    </div>
+                    <a href="/investors/dashboard/" class="hidden sm:inline-flex items-center gap-3 px-5 py-2.5 rounded-full border border-white/15 bg-white/5 backdrop-blur-md text-[11px] text-white/80 uppercase tracking-[0.2em] font-semibold hover:border-cotton-gold transition-colors">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ user.username }}
+                    </a>
                 {% else %}
-                    <a href="/accounts/login/" class="btn-cotton btn-cotton-gold !px-6 !py-3 !text-xs">
-                        Acceso Privado
+                    <a href="/accounts/login/" class="hidden sm:inline-flex btn-gold !px-6 !py-3 !text-[11px] uppercase !tracking-[0.2em]">
+                        <i class="bi bi-lock-fill"></i> Acceso privado
                     </a>
                 {% endif %}
-                
-                <!-- Mobile Logout (Hidden on desktop) -->
-                {% if user.is_authenticated %}
-                <a href="/accounts/logout/" class="lg:hidden text-white/50 hover:text-white transition-colors">
-                    <i class="bi bi-power text-xl"></i>
-                </a>
-                {% endif %}
+                <button id="mobileMenuBtn" type="button" class="lg:hidden w-11 h-11 rounded-full border border-white/20 flex items-center justify-center text-white" aria-label="Abrir menú" aria-expanded="false">
+                    <i class="bi bi-list text-2xl"></i>
+                </button>
             </div>
         </div>
     </nav>
 
-    <!-- JS for Navbar -->
-    <script>
-        const nav = document.getElementById('mainNav');
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const mobileMenu = document.getElementById('mobileMenu');
-        const mobileLinks = document.querySelectorAll('.mobile-link');
+    <!-- Menú móvil a pantalla completa -->
+    <div id="mobileMenu" class="fixed inset-0 z-[70] bg-cotton-ink hidden flex-col">
+        <div class="wrap w-full flex items-center justify-between py-5">
+            <span class="font-display text-xl text-white">Fondo<span class="text-cotton-gold">Capital</span></span>
+            <button id="mobileMenuClose" type="button" class="w-11 h-11 rounded-full border border-white/20 flex items-center justify-center text-white" aria-label="Cerrar menú">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="wrap w-full flex-1 flex flex-col justify-center gap-2">
+            <a href="#filosofia" class="menu-item font-display text-4xl text-white py-3 border-b border-white/10" data-scroll><span class="text-cotton-gold text-xs font-sans align-top mr-4">01</span>Filosofía</a>
+            <a href="#estrategia" class="menu-item font-display text-4xl text-white py-3 border-b border-white/10" data-scroll><span class="text-cotton-gold text-xs font-sans align-top mr-4">02</span>Estrategia</a>
+            {% if performance_series %}<a href="#evolucion" class="menu-item font-display text-4xl text-white py-3 border-b border-white/10" data-scroll><span class="text-cotton-gold text-xs font-sans align-top mr-4">03</span>Evolución</a>{% endif %}
+            <a href="#proceso" class="menu-item font-display text-4xl text-white py-3 border-b border-white/10" data-scroll><span class="text-cotton-gold text-xs font-sans align-top mr-4">04</span>Proceso</a>
+            <a href="#gestor" class="menu-item font-display text-4xl text-white py-3 border-b border-white/10" data-scroll><span class="text-cotton-gold text-xs font-sans align-top mr-4">05</span>Gestor</a>
+            <a href="{% url 'home:simulador_rentabilidad' %}" class="menu-item font-display text-4xl text-white py-3 border-b border-white/10"><span class="text-cotton-gold text-xs font-sans align-top mr-4">06</span>Simulador</a>
+        </div>
+        <div class="wrap w-full pb-10">
+            {% if user.is_authenticated %}
+                <a href="/investors/dashboard/" class="menu-item btn-gold w-full">Mi panel</a>
+            {% else %}
+                <a href="/accounts/login/" class="menu-item btn-gold w-full"><i class="bi bi-lock-fill"></i> Acceso privado</a>
+            {% endif %}
+        </div>
+    </div>
 
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 50) {
-                nav.classList.add('bg-cotton-dark/80', 'backdrop-blur-xl', 'py-4', 'border-b', 'border-white/5');
-                nav.classList.remove('py-6');
-            } else {
-                nav.classList.remove('bg-cotton-dark/80', 'backdrop-blur-xl', 'py-4', 'border-b', 'border-white/5');
-                nav.classList.add('py-6');
-            }
-        });
-
-        mobileMenuBtn.addEventListener('click', () => {
-            mobileMenu.classList.toggle('hidden');
-        });
-
-        mobileLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                mobileMenu.classList.add('hidden');
-            });
-        });
-    </script>
-    <section class="relative min-h-screen flex items-center overflow-hidden bg-cotton-dark">
-        <div class="hero-video-container">
-            <video autoplay loop muted playsinline poster="{% static 'images/hero-poster.jpg' %}">
+    <!-- ============ HERO ============ -->
+    <header id="top" class="relative min-h-[100svh] flex flex-col bg-cotton-ink overflow-hidden grain">
+        <div class="hero-video" id="heroVideo">
+            <video autoplay loop muted playsinline>
                 <source src="{% static 'videos/finance_bg.mp4' %}" type="video/mp4">
             </video>
-            <div class="hero-overlay"></div>
         </div>
+        <div class="hero-shade"></div>
 
-        <div class="container mx-auto px-6 relative z-10 py-32">
-            <div class="max-w-5xl">
-                <div class="reveal active">
-                    <span class="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-white/20 bg-white/5 text-cotton-gold-light text-[10px] font-bold tracking-[0.4em] uppercase mb-10 backdrop-blur-xl">
-                        <span class="w-2 h-2 rounded-full bg-cotton-gold animate-pulse"></span>
-                        Gestión Patrimonial de Alto Nivel
-                    </span>
-                    
-                    <h1 class="font-display text-6xl md:text-8xl lg:text-[10rem] text-white mb-10 leading-[0.9] tracking-tighter">
-                        Fondo<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-cotton-gold-light via-cotton-gold to-cotton-gold-dark italic pr-12 -mr-12">Capital</span>
+        <div class="relative z-10 flex-1 flex items-center">
+            <div class="wrap w-full pt-32 md:pt-40 pb-16 md:pb-32 grid grid-cols-1 lg:grid-cols-12 gap-14 items-end">
+                <div class="lg:col-span-8 min-w-0">
+                    <p class="eyebrow hero-fade">Gestión patrimonial privada</p>
+
+                    <h1 class="mt-8 md:mt-10 font-display text-white text-[2.75rem] leading-[1.02] sm:text-7xl lg:text-[6.5rem] lg:leading-[0.98] tracking-tight">
+                        <span class="line"><span class="line-inner">El patrimonio se</span></span>
+                        <span class="line"><span class="line-inner">construye con</span></span>
+                        <span class="line"><span class="line-inner italic text-transparent bg-clip-text bg-gradient-to-r from-cotton-gold-light via-cotton-gold to-cotton-gold-dark pr-4">disciplina.</span></span>
                     </h1>
 
-                    <div class="w-32 h-1 bg-gradient-to-r from-cotton-gold to-transparent mb-12 rounded-full"></div>
-
-                    <p class="text-xl md:text-3xl text-white/70 font-light mb-16 leading-relaxed max-w-2xl">
-                        Preservación y crecimiento estratégico para <span class="text-white font-medium">patrimonios familiares</span> en un entorno de máxima discreción.
+                    <p class="hero-fade mt-8 md:mt-10 text-base md:text-xl text-white/65 font-light leading-relaxed max-w-xl">
+                        Una estructura privada y familiar para preservar y hacer crecer el capital de un círculo cerrado de confianza.
                     </p>
 
-                    <div class="flex flex-col sm:flex-row items-center gap-8">
-                        <a href="/accounts/login/" class="btn-cotton btn-cotton-gold w-full sm:w-auto">
-                            <i class="bi bi-shield-lock-fill"></i>
-                            Acceso Privado
+                    <div class="hero-fade mt-10 md:mt-12 flex flex-col sm:flex-row gap-3 sm:gap-4">
+                        <a href="/accounts/login/" class="btn-gold"><i class="bi bi-lock-fill"></i> Acceso privado</a>
+                        <a href="#manifiesto" class="btn-ghost group" data-scroll>
+                            Descubrir el fondo
+                            <i class="bi bi-arrow-down transition-transform duration-500 group-hover:translate-y-1"></i>
                         </a>
-                        <a href="#funcionamiento" class="btn-cotton btn-cotton-outline w-full sm:w-auto group">
-                            Nuestra Filosofía
-                            <i class="bi bi-arrow-right transition-transform duration-300 group-hover:translate-x-2"></i>
-                        </a>
+                    </div>
+                </div>
+
+                {% if performance_series %}
+                <!-- Tarjeta índice -->
+                <div class="lg:col-span-4 min-w-0 hero-card">
+                    <div class="rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-2xl p-6 md:p-7 shadow-[0_30px_80px_rgba(0,0,0,0.35)]">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-[10px] uppercase tracking-[0.3em] text-white/45 font-semibold">Índice Fondo Capital</p>
+                                <p class="font-display text-4xl text-white mt-2" id="heroIndex">—</p>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-full bg-cotton-gold/15 text-cotton-gold text-xs font-semibold" id="heroReturn">—</span>
+                        </div>
+                        <div class="relative h-24 mt-4">
+                            <canvas id="heroSpark"></canvas>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-white/10 space-y-1.5 text-[11px] text-white/65">
+                            <p>Base 100 · desde el <time datetime="{{ performance_start|date:'Y-m-d' }}">{{ performance_start|date:"j \d\e F \d\e Y" }}</time></p>
+                            <p>Última valoración: <time datetime="{{ performance_latest|date:'Y-m-d' }}">{{ performance_latest|date:"j \d\e F \d\e Y" }}</time></p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Indicador de scroll -->
+        <a href="#manifiesto" class="hero-fade absolute bottom-8 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-4 text-white/40 hover:text-cotton-gold transition-colors" data-scroll aria-label="Bajar">
+            <span class="text-[10px] uppercase tracking-[0.45em]">Descubrir</span>
+            <span class="scroll-line w-px h-12 bg-white/15"></span>
+        </a>
+    </header>
+
+    <!-- ============ MANIFIESTO ============ -->
+    <section id="manifiesto" class="bg-cotton-cream pt-20 md:pt-28 pb-12 md:pb-16">
+        <div class="wrap">
+            <div class="max-w-5xl border-l border-cotton-gold/30 pl-6 md:pl-10">
+                <p class="eyebrow">Manifiesto</p>
+                <p id="manifesto" class="mt-7 md:mt-9 font-display text-[1.7rem] leading-[1.2] sm:text-3xl md:text-4xl lg:text-[2.75rem] lg:leading-[1.15] text-cotton-dark">
+                    <span class="block">Proteger el capital.</span>
+                    <span class="block">Hacerlo crecer con <span class="italic text-cotton-gold">disciplina</span>.</span>
+                    <span class="block">Transmitirlo con orden.</span>
+                </p>
+                <p class="mt-6 md:mt-8 text-base md:text-lg text-cotton-slate/60 font-light leading-relaxed max-w-2xl reveal">
+                    Una estructura privada pensada para durar: rigor en cada decisión, transparencia para cada miembro y una visión de largo plazo.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ FILOSOFÍA ============ -->
+    <section id="filosofia" class="bg-cotton-cream pb-28 md:pb-44">
+        <div class="wrap">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-24 items-center">
+                <div class="lg:col-span-6 lg:order-2 min-w-0 reveal">
+                    <div class="relative">
+                        <div class="hidden sm:block absolute -top-6 -right-6 w-full h-full border border-cotton-gold/40 rounded-[2rem]"></div>
+                        <div class="relative rounded-[1.5rem] md:rounded-[2rem] overflow-hidden">
+                            <img src="{% static 'img/investing-olvin-daniel2.png' %}" alt="Gestión patrimonial privada" class="parallax-img w-full h-[380px] md:h-[600px] object-cover scale-110">
+                            <div class="absolute inset-0 bg-gradient-to-t from-cotton-ink/80 via-transparent to-transparent"></div>
+                            <div class="absolute bottom-0 inset-x-0 p-6 md:p-10 flex items-end justify-between gap-6">
+                                <p class="text-white/80 text-sm md:text-base max-w-xs">Gestión activa con visión de largo plazo.</p>
+                                <span class="shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-full bg-cotton-gold text-cotton-ink flex items-center justify-center font-display text-xl md:text-2xl italic">FC</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6 lg:order-1 min-w-0 reveal">
+                    <p class="eyebrow">01 — Filosofía</p>
+                    <h2 class="h-section mt-8 text-cotton-dark">
+                        Una estructura <span class="italic text-cotton-gold">privada</span>, pensada para durar.
+                    </h2>
+                    <div class="mt-8 md:mt-10 space-y-5 md:space-y-6 text-base md:text-lg text-cotton-slate/70 font-light leading-relaxed max-w-xl">
+                        <p>Fondo Capital nace para aportar <strong class="font-medium text-cotton-dark">orden y estructura</strong> al patrimonio de un círculo restringido de confianza, transformando el ahorro individual en patrimonio estratégico común.</p>
+                        <p>Nuestra naturaleza privada nos permite priorizar la seguridad del capital y la discreción absoluta, lejos de las presiones del mercado abierto.</p>
+                    </div>
+                    <a href="#estrategia" class="inline-flex items-center gap-3 mt-10 text-sm font-semibold text-cotton-dark border-b border-cotton-gold pb-1 hover:text-cotton-gold transition-colors" data-scroll>
+                        Ver la estrategia <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ CIFRAS ============ -->
+    <section class="relative bg-cotton-ink overflow-hidden grain">
+        <div class="wrap relative z-10 grid grid-cols-2 lg:grid-cols-4">
+            <div class="py-12 md:py-16 pr-4 border-b lg:border-b-0 border-r border-white/10 reveal">
+                <p class="font-display text-5xl md:text-7xl text-white"><span class="counter" data-count="{{ diversification1|length }}">{{ diversification1|length }}</span></p>
+                <p class="mt-3 text-[10px] md:text-[11px] uppercase tracking-[0.3em] text-white/45 font-semibold">Clases de activo</p>
+            </div>
+            <div class="py-12 md:py-16 pl-6 md:pl-10 pr-4 border-b lg:border-b-0 lg:border-r border-white/10 reveal">
+                <p class="font-display text-5xl md:text-7xl text-white"><span class="counter" data-count="365">365</span></p>
+                <p class="mt-3 text-[10px] md:text-[11px] uppercase tracking-[0.3em] text-white/45 font-semibold">Días de valoración al año</p>
+            </div>
+            <div class="py-12 md:py-16 pr-4 lg:pl-10 border-r border-white/10 reveal">
+                <p class="font-display text-5xl md:text-7xl text-white">24<span class="text-cotton-gold">/</span>7</p>
+                <p class="mt-3 text-[10px] md:text-[11px] uppercase tracking-[0.3em] text-white/45 font-semibold">Acceso al panel privado</p>
+            </div>
+            <div class="py-12 md:py-16 pl-6 md:pl-10 reveal">
+                <p class="font-display text-5xl md:text-7xl text-white"><span class="counter" data-count="12">12</span></p>
+                <p class="mt-3 text-[10px] md:text-[11px] uppercase tracking-[0.3em] text-white/45 font-semibold">Informes al año</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ PILARES ============ -->
+    <section class="bg-white py-28 md:py-44">
+        <div class="wrap">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-14 md:mb-20 reveal">
+                <div class="lg:col-span-7 min-w-0">
+                    <p class="eyebrow">02 — Principios</p>
+                    <h2 class="h-section mt-8 text-cotton-dark">Cuatro pilares, <span class="italic text-cotton-gold">una sola dirección.</span></h2>
+                </div>
+                <p class="lg:col-span-4 lg:col-start-9 self-end text-cotton-slate/60 font-light leading-relaxed">Cada decisión del fondo se evalúa contra los mismos principios, en cualquier entorno de mercado.</p>
+            </div>
+
+            <div class="border-t border-cotton-dark/15">
+                <div class="pillar-row relative border-b border-cotton-dark/15 overflow-hidden reveal">
+                    <div class="sweep absolute inset-0 bg-cotton-ink"></div>
+                    <div class="relative grid grid-cols-12 gap-x-4 gap-y-3 md:gap-8 items-center py-8 md:py-12 px-1 md:px-6">
+                        <span class="p-num col-span-2 md:col-span-1 font-display text-lg md:text-2xl text-cotton-dark/30 transition-colors duration-500">01</span>
+                        <h3 class="p-title col-span-10 md:col-span-5 font-display text-3xl md:text-5xl text-cotton-dark transition-all duration-500">Rigor y confianza</h3>
+                        <p class="p-text col-span-10 col-start-3 md:col-span-5 md:col-start-auto text-cotton-slate/60 font-light leading-relaxed transition-colors duration-500">Procesos de decisión claros y alineados con los intereses de cada miembro.</p>
+                        <span class="p-arrow hidden md:flex col-span-1 justify-self-end w-12 h-12 rounded-full border border-cotton-dark/20 items-center justify-center text-cotton-dark transition-all duration-500"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                </div>
+                <div class="pillar-row relative border-b border-cotton-dark/15 overflow-hidden reveal">
+                    <div class="sweep absolute inset-0 bg-cotton-ink"></div>
+                    <div class="relative grid grid-cols-12 gap-x-4 gap-y-3 md:gap-8 items-center py-8 md:py-12 px-1 md:px-6">
+                        <span class="p-num col-span-2 md:col-span-1 font-display text-lg md:text-2xl text-cotton-dark/30 transition-colors duration-500">02</span>
+                        <h3 class="p-title col-span-10 md:col-span-5 font-display text-3xl md:text-5xl text-cotton-dark transition-all duration-500">Gestión basada en datos</h3>
+                        <p class="p-text col-span-10 col-start-3 md:col-span-5 md:col-start-auto text-cotton-slate/60 font-light leading-relaxed transition-colors duration-500">Análisis continuo y diversificación para mitigar riesgos en entornos volátiles.</p>
+                        <span class="p-arrow hidden md:flex col-span-1 justify-self-end w-12 h-12 rounded-full border border-cotton-dark/20 items-center justify-center text-cotton-dark transition-all duration-500"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                </div>
+                <div class="pillar-row relative border-b border-cotton-dark/15 overflow-hidden reveal">
+                    <div class="sweep absolute inset-0 bg-cotton-ink"></div>
+                    <div class="relative grid grid-cols-12 gap-x-4 gap-y-3 md:gap-8 items-center py-8 md:py-12 px-1 md:px-6">
+                        <span class="p-num col-span-2 md:col-span-1 font-display text-lg md:text-2xl text-cotton-dark/30 transition-colors duration-500">03</span>
+                        <h3 class="p-title col-span-10 md:col-span-5 font-display text-3xl md:text-5xl text-cotton-dark transition-all duration-500">Transparencia</h3>
+                        <p class="p-text col-span-10 col-start-3 md:col-span-5 md:col-start-auto text-cotton-slate/60 font-light leading-relaxed transition-colors duration-500">Cada miembro conoce en todo momento el estado exacto de su participación.</p>
+                        <span class="p-arrow hidden md:flex col-span-1 justify-self-end w-12 h-12 rounded-full border border-cotton-dark/20 items-center justify-center text-cotton-dark transition-all duration-500"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                </div>
+                <div class="pillar-row relative border-b border-cotton-dark/15 overflow-hidden reveal">
+                    <div class="sweep absolute inset-0 bg-cotton-ink"></div>
+                    <div class="relative grid grid-cols-12 gap-x-4 gap-y-3 md:gap-8 items-center py-8 md:py-12 px-1 md:px-6">
+                        <span class="p-num col-span-2 md:col-span-1 font-display text-lg md:text-2xl text-cotton-dark/30 transition-colors duration-500">04</span>
+                        <h3 class="p-title col-span-10 md:col-span-5 font-display text-3xl md:text-5xl text-cotton-dark transition-all duration-500">Discreción total</h3>
+                        <p class="p-text col-span-10 col-start-3 md:col-span-5 md:col-start-auto text-cotton-slate/60 font-light leading-relaxed transition-colors duration-500">Un entorno cerrado y seguro que garantiza la privacidad de todos los miembros.</p>
+                        <span class="p-arrow hidden md:flex col-span-1 justify-self-end w-12 h-12 rounded-full border border-cotton-dark/20 items-center justify-center text-cotton-dark transition-all duration-500"><i class="bi bi-arrow-right"></i></span>
                     </div>
                 </div>
             </div>
         </div>
+    </section>
 
-        <!-- Scroll Indicator -->
-        <div class="absolute bottom-12 left-1/2 -translate-x-1/2 z-10 text-center">
-            <a href="#estructura_legal" class="text-white/30 hover:text-cotton-gold transition-colors duration-500">
-                <p class="text-[10px] uppercase tracking-[0.5em] mb-4">Descubrir</p>
-                <div class="w-px h-12 bg-gradient-to-b from-cotton-gold to-transparent mx-auto"></div>
+    <!-- ============ ESTRATEGIA ============ -->
+    <section id="estrategia" class="relative bg-cotton-ink py-28 md:py-44 overflow-hidden grain">
+        <div class="absolute -top-40 -right-40 w-[500px] h-[500px] md:w-[700px] md:h-[700px] bg-cotton-gold/10 rounded-full blur-[140px]"></div>
+        <div class="wrap relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-20 items-center">
+                <div class="lg:col-span-5 min-w-0 reveal">
+                    <p class="eyebrow">03 — Estrategia</p>
+                    <h2 class="h-section mt-8 text-white">Distribución <span class="italic text-cotton-gold">de activos.</span></h2>
+                    <p class="mt-8 text-base md:text-lg text-white/55 font-light leading-relaxed">
+                        Asignación orientativa de la cartera, basada en criterios de equilibrio y diversificación. Se ajusta según el análisis de mercado para optimizar la relación riesgo/retorno.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-7 min-w-0 reveal">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12 items-center">
+                        <!-- Donut -->
+                        <div class="relative w-full max-w-[320px] md:max-w-none mx-auto aspect-square">
+                            <div class="absolute inset-0 rounded-full border border-white/5"></div>
+                            <canvas id="diversificationChart"></canvas>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-12">
+                                <span class="text-[10px] uppercase tracking-[0.35em] text-white/40 font-semibold" id="donutLabel">Cartera</span>
+                                <span class="font-display text-6xl md:text-7xl text-white mt-2" id="donutValue">{{ diversification1|length }}</span>
+                                <span class="text-[10px] md:text-xs text-cotton-gold mt-2 tracking-[0.2em] uppercase leading-snug" id="donutSub">Clases de activo</span>
+                            </div>
+                        </div>
+
+                        <!-- Leyenda interactiva -->
+                        <div class="min-w-0 divide-y divide-white/10 border-y border-white/10">
+                            {% for d in diversification1 %}
+                            <button type="button" class="legend-row w-full flex items-center justify-between gap-4 py-4 md:py-5 text-left group transition-opacity duration-300" data-index="{{ forloop.counter0 }}" data-name="{{ d.name }}" data-value="{{ d.percentage|floatformat:0 }}">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <span class="shrink-0 w-2.5 h-2.5 rounded-full transition-transform duration-300 group-hover:scale-150" style="background-color: {{ d.color }};"></span>
+                                    <span class="truncate text-white/80 group-hover:text-white transition-colors text-sm md:text-base">{{ d.name }}</span>
+                                </span>
+                                <span class="shrink-0 font-display text-xl md:text-2xl text-white">{{ d.percentage|floatformat:0 }}<span class="text-cotton-gold text-sm ml-0.5">%</span></span>
+                            </button>
+                            {% empty %}
+                            <p class="py-5 text-white/40 text-sm">Distribución no disponible.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if performance_series %}
+    <!-- ============ EVOLUCIÓN ============ -->
+    <section id="evolucion" class="bg-cotton-cream py-28 md:py-44">
+        <div class="wrap">
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 md:gap-10 mb-12 md:mb-16 reveal">
+                <div>
+                    <p class="eyebrow">04 — Rendimiento</p>
+                    <h2 class="h-section mt-8 text-cotton-dark">Evolución <span class="italic text-cotton-gold">del fondo.</span></h2>
+                </div>
+                <div class="flex gap-1 p-1.5 bg-white border border-cotton-dark/10 rounded-full self-start lg:self-auto">
+                    <button type="button" data-range="30" class="perf-btn px-4 md:px-5 py-2 rounded-full text-[11px] font-bold tracking-widest uppercase transition-all">1M</button>
+                    <button type="button" data-range="182" class="perf-btn px-4 md:px-5 py-2 rounded-full text-[11px] font-bold tracking-widest uppercase transition-all">6M</button>
+                    <button type="button" data-range="365" class="perf-btn px-4 md:px-5 py-2 rounded-full text-[11px] font-bold tracking-widest uppercase transition-all">1A</button>
+                    <button type="button" data-range="all" class="perf-btn px-4 md:px-5 py-2 rounded-full text-[11px] font-bold tracking-widest uppercase transition-all">Todo</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-[1.5rem] md:rounded-[2rem] border border-cotton-dark/5 shadow-[0_30px_80px_rgba(11,31,58,0.06)] overflow-hidden reveal">
+                <div class="grid grid-cols-3 divide-x divide-cotton-dark/5 border-b border-cotton-dark/5">
+                    <div class="p-4 md:p-8 min-w-0">
+                        <p class="text-[9px] md:text-[10px] uppercase tracking-[0.2em] md:tracking-[0.3em] text-cotton-slate/50 font-semibold">Variación del periodo</p>
+                        <p class="font-display text-xl md:text-4xl mt-2 md:mt-3" id="kpiPeriod">—</p>
+                    </div>
+                    <div class="p-4 md:p-8 min-w-0">
+                        <p class="text-[9px] md:text-[10px] uppercase tracking-[0.2em] md:tracking-[0.3em] text-cotton-slate/50 font-semibold">Máx. caída</p>
+                        <p class="font-display text-xl md:text-4xl mt-2 md:mt-3 text-cotton-dark" id="kpiDrawdown">—</p>
+                    </div>
+                    <div class="p-4 md:p-8 min-w-0">
+                        <p class="text-[9px] md:text-[10px] uppercase tracking-[0.2em] md:tracking-[0.3em] text-cotton-slate/50 font-semibold">Valoración</p>
+                        <p class="font-display text-base md:text-3xl mt-2 md:mt-3 text-cotton-dark" id="kpiUpdated">—</p>
+                    </div>
+                </div>
+                <div class="p-4 md:p-10">
+                    <div class="flex items-center justify-between mb-4 md:mb-6 text-[11px] md:text-xs text-cotton-slate/50">
+                        <span>Valor de la participación · base 100</span>
+                        <span class="hidden sm:inline-flex items-center gap-2"><span class="w-6 h-0.5 bg-cotton-gold rounded"></span>Fondo Capital</span>
+                    </div>
+                    <div class="relative h-[260px] md:h-[380px]">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <p class="mt-6 md:mt-8 text-[11px] md:text-xs text-cotton-slate/45 leading-relaxed max-w-3xl">
+                El índice parte de 100 en la primera valoración registrada. El porcentaje muestra la variación del valor de una participación en el periodo seleccionado, sin anualizar. Rentabilidades pasadas no garantizan rentabilidades futuras.
+            </p>
+        </div>
+    </section>
+    {{ performance_series|json_script:"performance-data" }}
+    {% endif %}
+
+    <!-- ============ PROCESO ============ -->
+    <section id="proceso" class="bg-white py-28 md:py-44">
+        <div class="wrap grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-20">
+            <div class="lg:col-span-5 min-w-0">
+                <div class="lg:sticky lg:top-32 reveal">
+                    <p class="eyebrow">05 — Proceso</p>
+                    <h2 class="h-section mt-8 text-cotton-dark">Así funciona <span class="italic text-cotton-gold">su participación.</span></h2>
+                    <p class="mt-8 text-cotton-slate/60 font-light leading-relaxed max-w-md">Un recorrido sencillo y transparente, desde la invitación hasta el seguimiento continuo de su posición.</p>
+                    <a href="#contacto" class="btn-gold mt-10" data-scroll>Solicitar información <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 min-w-0 relative" id="steps">
+                <div class="absolute left-[27px] top-2 bottom-2 w-px bg-cotton-dark/10"></div>
+                <div class="absolute left-[27px] top-2 bottom-2 w-px bg-cotton-gold origin-top" id="stepsLine"></div>
+
+                <div class="space-y-14 md:space-y-24">
+                    <div class="relative pl-20 md:pl-24 reveal">
+                        <span class="absolute left-0 top-0 w-14 h-14 rounded-full bg-cotton-ink text-cotton-gold font-display text-xl flex items-center justify-center ring-8 ring-white">1</span>
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-cotton-gold font-semibold pt-1">Paso uno</p>
+                        <h3 class="font-display text-3xl md:text-4xl text-cotton-dark mt-3">Invitación</h3>
+                        <p class="text-cotton-slate/60 font-light leading-relaxed mt-4 max-w-lg">El acceso es restringido. Tras la validación, se crea su perfil de miembro y su panel privado.</p>
+                    </div>
+                    <div class="relative pl-20 md:pl-24 reveal">
+                        <span class="absolute left-0 top-0 w-14 h-14 rounded-full bg-cotton-ink text-cotton-gold font-display text-xl flex items-center justify-center ring-8 ring-white">2</span>
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-cotton-gold font-semibold pt-1">Paso dos</p>
+                        <h3 class="font-display text-3xl md:text-4xl text-cotton-dark mt-3">Aportación</h3>
+                        <p class="text-cotton-slate/60 font-light leading-relaxed mt-4 max-w-lg">Su capital se convierte en participaciones del fondo al valor liquidativo del día.</p>
+                    </div>
+                    <div class="relative pl-20 md:pl-24 reveal">
+                        <span class="absolute left-0 top-0 w-14 h-14 rounded-full bg-cotton-ink text-cotton-gold font-display text-xl flex items-center justify-center ring-8 ring-white">3</span>
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-cotton-gold font-semibold pt-1">Paso tres</p>
+                        <h3 class="font-display text-3xl md:text-4xl text-cotton-dark mt-3">Gestión</h3>
+                        <p class="text-cotton-slate/60 font-light leading-relaxed mt-4 max-w-lg">La cartera se gestiona de forma conjunta, con disciplina y diversificación. Se valora periódicamente y siempre antes de cada entrada o salida de un miembro.</p>
+                    </div>
+                    <div class="relative pl-20 md:pl-24 reveal">
+                        <span class="absolute left-0 top-0 w-14 h-14 rounded-full bg-cotton-gold text-cotton-ink font-display text-xl flex items-center justify-center ring-8 ring-white">4</span>
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-cotton-gold font-semibold pt-1">Paso cuatro</p>
+                        <h3 class="font-display text-3xl md:text-4xl text-cotton-dark mt-3">Seguimiento</h3>
+                        <p class="text-cotton-slate/60 font-light leading-relaxed mt-4 max-w-lg">Consulte su posición en cualquier momento desde su panel y reciba un informe mensual detallado.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ GESTOR ============ -->
+    <section id="gestor" class="relative bg-cotton-ink py-28 md:py-44 overflow-hidden grain">
+        <div class="absolute bottom-0 left-0 w-[400px] h-[400px] md:w-[600px] md:h-[600px] bg-cotton-gold/10 rounded-full blur-[140px]"></div>
+        <div class="wrap relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-24 items-center">
+                <div class="lg:col-span-4 min-w-0 reveal">
+                    <div class="relative max-w-[300px] sm:max-w-sm mx-auto lg:mx-0">
+                        <div class="absolute -bottom-5 -left-5 w-full h-full border border-cotton-gold/40 rounded-[2rem]"></div>
+                        <div class="relative rounded-[2rem] overflow-hidden group">
+                            <img src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Olvin Daniel Duarte" class="w-full h-[380px] md:h-[480px] object-cover grayscale transition-all duration-1000 group-hover:grayscale-0 group-hover:scale-105">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 min-w-0 reveal">
+                    <p class="eyebrow">06 — Liderazgo</p>
+                    <blockquote class="mt-8 md:mt-10 font-display text-[1.9rem] sm:text-4xl md:text-5xl text-white leading-[1.2]">
+                        “Invierto mi propio capital <span class="italic text-cotton-gold">en las mismas condiciones</span> que cada miembro del fondo.”
+                    </blockquote>
+                    <div class="mt-10 md:mt-12 flex items-center gap-5">
+                        <span class="w-12 h-px bg-cotton-gold"></span>
+                        <div>
+                            <p class="text-white font-medium">Olvin Daniel Duarte</p>
+                            <p class="text-[11px] uppercase tracking-[0.3em] text-white/40 mt-1">Dirección técnica</p>
+                        </div>
+                    </div>
+                    <p class="mt-8 md:mt-10 text-white/55 font-light leading-relaxed max-w-2xl md:text-lg">
+                        La gestión de Fondo Capital aporta experiencia técnica y visión estratégica al servicio del grupo, con una alineación total de intereses entre gestor y miembros.
+                    </p>
+                    <div class="mt-8 md:mt-10 flex flex-wrap gap-3">
+                        <span class="px-4 md:px-5 py-2.5 rounded-full border border-white/15 text-[10px] md:text-[11px] uppercase tracking-[0.25em] text-white/70"><i class="bi bi-check2 text-cotton-gold mr-2"></i>Co-inversión</span>
+                        <span class="px-4 md:px-5 py-2.5 rounded-full border border-white/15 text-[10px] md:text-[11px] uppercase tracking-[0.25em] text-white/70"><i class="bi bi-check2 text-cotton-gold mr-2"></i>Transparencia</span>
+                        <span class="px-4 md:px-5 py-2.5 rounded-full border border-white/15 text-[10px] md:text-[11px] uppercase tracking-[0.25em] text-white/70"><i class="bi bi-check2 text-cotton-gold mr-2"></i>Disciplina</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ SIMULADOR ============ -->
+    <section class="bg-cotton-cream pt-20 md:pt-28 pb-10">
+        <div class="wrap">
+            <a href="{% url 'home:simulador_rentabilidad' %}" class="group relative block overflow-hidden rounded-[1.5rem] md:rounded-[2rem] bg-gradient-to-br from-cotton-gold-light via-cotton-gold to-cotton-gold-dark p-8 sm:p-12 md:p-16 reveal">
+                <div class="absolute right-40 top-1/2 -translate-y-1/2 font-display italic text-[12rem] leading-none text-white/20 select-none pointer-events-none hidden md:block">%</div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8 md:gap-10">
+                    <div class="max-w-2xl">
+                        <p class="text-[10px] md:text-[11px] font-bold uppercase tracking-[0.35em] text-cotton-ink/60">Herramienta</p>
+                        <h3 class="font-display text-4xl md:text-6xl text-cotton-ink mt-4 leading-tight">Simule su <span class="italic">rentabilidad.</span></h3>
+                        <p class="text-cotton-ink/70 md:text-lg mt-4">Calcule cómo podría evolucionar una aportación según distintos escenarios y horizontes.</p>
+                    </div>
+                    <span class="shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-full bg-cotton-ink text-cotton-gold flex items-center justify-center text-2xl transition-transform duration-500 group-hover:rotate-[-45deg] group-hover:scale-110">
+                        <i class="bi bi-arrow-right"></i>
+                    </span>
+                </div>
             </a>
         </div>
     </section>
 
-    <!-- ESTRUCTURA PRIVADA -->
-    <section id="estructura_legal" class="py-32 bg-cotton-background relative">
-        <div class="container mx-auto px-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-20 items-center">
-                <!-- Content -->
-                <div class="lg:col-span-5 reveal active">
-                    <span class="section-subtitle">Privacidad & Rigor</span>
-                    <h2 class="section-title">Estructura <span class="gradient-text italic">Privada</span></h2>
-                    
-                    <div class="space-y-8 text-xl text-cotton-slate/80 leading-relaxed font-light">
-                        <p>
-                            Fondo Capital opera bajo una arquitectura de <strong class="text-cotton-dark font-medium">gestión exclusiva</strong>, diseñada para un círculo restringido de confianza.
-                        </p>
-                        <p>
-                            Nuestra naturaleza privada nos permite priorizar la <span class="text-cotton-dark font-medium">seguridad del capital</span> y la discreción absoluta, lejos de las presiones del mercado abierto.
-                        </p>
-                    </div>
+    <!-- ============ FAQ ============ -->
+    <section id="faq" class="bg-cotton-cream py-20 md:py-32">
+        <div class="wrap grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+            <div class="lg:col-span-4 min-w-0 reveal">
+                <p class="eyebrow">Preguntas</p>
+                <h2 class="h-section mt-8 text-cotton-dark">Preguntas <span class="italic text-cotton-gold">frecuentes.</span></h2>
+                <p class="mt-6 text-cotton-slate/60 font-light leading-relaxed">¿No encuentra su respuesta? Escríbanos de forma privada.</p>
+                <a href="#contacto" class="inline-flex items-center gap-2 mt-6 text-sm font-semibold text-cotton-dark border-b border-cotton-gold pb-1 hover:text-cotton-gold transition-colors" data-scroll>Contactar <i class="bi bi-arrow-right"></i></a>
+            </div>
 
-                    <div class="mt-12 flex items-center gap-6 p-6 bg-cotton-white rounded-2xl border border-cotton-soft shadow-soft">
-                        <div class="w-12 h-12 rounded-full bg-cotton-dark flex items-center justify-center text-cotton-gold">
-                            <i class="bi bi-shield-check-fill text-xl"></i>
-                        </div>
-                        <p class="text-sm font-semibold text-cotton-dark tracking-wide uppercase">
-                            Acceso por invitación exclusiva
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Visual -->
-                <div class="lg:col-span-7 relative reveal active">
-                    <div class="relative rounded-super-premium overflow-hidden shadow-premium group">
-                        <img src="{% static 'img/investing-olvin-daniel2.png' %}" alt="Gestión privada" class="w-full h-[600px] object-cover transition-transform duration-1000 group-hover:scale-105">
-                        <div class="absolute inset-0 bg-gradient-to-t from-cotton-dark/80 via-transparent to-transparent"></div>
-                        
-                        <div class="absolute bottom-10 left-10 right-10">
-                            <div class="p-8 backdrop-blur-xl bg-white/10 border border-white/20 rounded-premium">
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <p class="text-white/60 text-xs uppercase tracking-widest mb-1">Nivel de Seguridad</p>
-                                        <p class="text-white font-display text-2xl">Máxima Discreción</p>
-                                    </div>
-                                    <div class="w-12 h-12 rounded-full bg-cotton-gold text-cotton-dark flex items-center justify-center">
-                                        <i class="bi bi-lock-fill text-xl"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Decorative element -->
-                    <div class="absolute -top-10 -right-10 w-40 h-40 bg-cotton-gold/10 rounded-full blur-3xl"></div>
-                    <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-cotton-dark/5 rounded-full blur-3xl"></div>
-                </div>
+            <div class="lg:col-span-8 min-w-0 border-t border-cotton-dark/10 reveal">
+                <details class="group border-b border-cotton-dark/10" open>
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿Qué define a Fondo Capital?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">Es una estructura de gestión patrimonial privada que organiza y gestiona de forma conjunta el capital de un círculo cerrado de miembros, con una visión de largo plazo y bajo criterios de transparencia y rigor.</p>
+                </details>
+                <details class="group border-b border-cotton-dark/10">
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿Quién puede ser miembro?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">La membresía está restringida a personas del entorno directo, familiares o referidos por miembros actuales, siempre bajo invitación y previa validación de afinidad con los valores del fondo.</p>
+                </details>
+                <details class="group border-b border-cotton-dark/10">
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿Cómo sigo la evolución de mi inversión?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">Cada miembro dispone de un panel privado con su posición, el valor de sus participaciones y su rentabilidad, además de un informe mensual detallado.</p>
+                </details>
+                <details class="group border-b border-cotton-dark/10">
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿Cuál es la política de liquidez?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">Aunque fomentamos una visión de largo plazo, existen ventanas de liquidez periódicas para que los miembros puedan ajustar su posición según sus necesidades.</p>
+                </details>
+                <details class="group border-b border-cotton-dark/10">
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿Qué es una participación?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">Piense en el fondo como una tarta: el patrimonio total es la tarta y cada participación es una porción. Todas las porciones valen lo mismo, el <em>valor liquidativo</em>, que resulta de dividir el patrimonio entre el número de participaciones. Su parte es el número de participaciones que tiene multiplicado por ese valor.</p>
+                </details>
+                <details class="group border-b border-cotton-dark/10">
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿Qué ocurre cuando un miembro entra o sale?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">Quien entra compra participaciones nuevas al valor del día, y quien sale vende las suyas al valor del día. La tarta crece o se reduce exactamente en lo que vale esa parte, así que la porción y el valor del resto de miembros no cambian. Por eso el fondo se valora siempre antes de cada entrada o salida.</p>
+                </details>
+                <details class="group border-b border-cotton-dark/10">
+                    <summary class="flex items-center justify-between gap-6 py-6 md:py-8 cursor-pointer list-none">
+                        <span class="font-display text-xl md:text-2xl text-cotton-dark group-hover:text-cotton-gold transition-colors">¿La rentabilidad está garantizada?</span>
+                        <span class="faq-icon shrink-0 w-10 h-10 rounded-full border border-cotton-dark/15 flex items-center justify-center text-cotton-gold transition-all duration-500"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <p class="pb-6 md:pb-8 pr-4 md:pr-16 text-cotton-slate/65 font-light leading-relaxed md:text-lg">No. El valor de las participaciones puede subir o bajar según la evolución de los mercados, y es posible perder parte del capital invertido. Las rentabilidades pasadas no garantizan resultados futuros. El valor publicado es siempre neto de los gastos de gestión.</p>
+                </details>
             </div>
         </div>
     </section>
 
-
-    <!-- ENFOQUE DEL PROYECTO -->
-    <section id="funcionamiento" class="py-32 bg-white relative overflow-hidden">
-        <div class="container mx-auto px-6 relative z-10">
-            <div class="max-w-4xl mx-auto text-center mb-24 reveal">
-                <span class="section-subtitle">Metodología</span>
-                <h2 class="section-title">¿Cómo se gestiona <span class="gradient-text italic">el capital?</span></h2>
-                <div class="w-24 h-1.5 bg-gradient-to-r from-cotton-gold to-transparent mx-auto rounded-full"></div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-20">
-                <!-- EL CONTEXTO -->
-                <div class="card-cotton group hover:border-cotton-gold/30 transition-all duration-700 reveal">
-                    <div class="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-                        <i class="bi bi-info-circle text-[120px] text-cotton-dark"></i>
-                    </div>
-                    <div class="relative z-10">
-                        <div class="w-16 h-16 bg-cotton-dark text-cotton-gold rounded-2xl flex items-center justify-center mb-10 shadow-premium transition-transform duration-500 group-hover:scale-110">
-                            <i class="bi bi-compass text-3xl"></i>
-                        </div>
-                        <h4 class="font-display text-3xl text-cotton-dark mb-8">El Desafío Patrimonial</h4>
-                        <div class="space-y-6 text-lg text-cotton-slate/70 leading-relaxed font-light">
-                            <p>En un entorno financiero cada vez más complejo, la gestión individual suele carecer del rigor y la diversificación necesarios.</p>
-                            <p>Fondo Capital nace para aportar <strong class="text-cotton-dark font-medium">orden y estructura</strong>, transformando el ahorro en patrimonio estratégico.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SOLUCIÓN -->
-                <div class="card-cotton border-none bg-cotton-dark text-white shadow-premium group reveal">
-                    <div class="absolute -bottom-10 -left-10 w-64 h-64 bg-cotton-gold/10 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                    <div class="relative z-10">
-                        <div class="w-16 h-16 bg-cotton-gold text-cotton-dark rounded-2xl flex items-center justify-center mb-10 shadow-gold transition-transform duration-500 group-hover:scale-110">
-                            <i class="bi bi-lightning-charge text-3xl"></i>
-                        </div>
-                        <h4 class="font-display text-3xl text-white mb-8">Nuestra Respuesta</h4>
-                        <ul class="space-y-6">
-                            <li class="flex items-start gap-4">
-                                <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-1">
-                                    <i class="bi bi-check2 text-cotton-gold"></i>
-                                </div>
-                                <p class="text-lg text-white/80 font-light"><strong class="text-white font-medium">Sinergia Colectiva</strong> — Agrupación de recursos para mayor eficiencia operativa.</p>
-                            </li>
-                            <li class="flex items-start gap-4">
-                                <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-1">
-                                    <i class="bi bi-check2 text-cotton-gold"></i>
-                                </div>
-                                <p class="text-lg text-white/80 font-light"><strong class="text-white font-medium">Control Centralizado</strong> — Supervisión técnica y profesional de cada activo.</p>
-                            </li>
-                            <li class="flex items-start gap-4">
-                                <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-1">
-                                    <i class="bi bi-check2 text-cotton-gold"></i>
-                                </div>
-                                <p class="text-lg text-white/80 font-light"><strong class="text-white font-medium">Visión de Futuro</strong> — Planificación orientada a la preservación generacional.</p>
-                            </li>
-                        </ul>
-                    </div>
+    <!-- ============ CONTACTO ============ -->
+    <section id="contacto" class="relative bg-cotton-ink py-28 md:py-44 overflow-hidden grain">
+        <div class="absolute -top-40 -left-40 w-[400px] h-[400px] md:w-[600px] md:h-[600px] bg-cotton-gold/10 rounded-full blur-[140px]"></div>
+        <div class="wrap relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20 items-start">
+            <div class="min-w-0 reveal">
+                <p class="eyebrow">Contacto</p>
+                <h2 class="mt-8 font-display text-[2.75rem] sm:text-6xl md:text-7xl text-white leading-[1.02]">Construyamos el <span class="italic text-cotton-gold">futuro juntos.</span></h2>
+                <p class="mt-8 md:mt-10 md:text-lg text-white/50 font-light leading-relaxed max-w-lg">Si desea conocer nuestra estructura operativa o los requisitos de membresía, le invitamos a iniciar una conversación privada.</p>
+                <div class="mt-10 md:mt-12 inline-flex items-center gap-4 text-white/60 text-sm">
+                    <span class="w-10 h-10 rounded-full border border-cotton-gold/40 flex items-center justify-center text-cotton-gold"><i class="bi bi-shield-lock"></i></span>
+                    Comunicación estrictamente confidencial.
                 </div>
             </div>
 
-            <!-- OBJETIVO -->
-            <div class="relative reveal">
-                <div class="absolute inset-0 bg-gradient-to-r from-cotton-dark to-cotton-slate rounded-super-premium opacity-5"></div>
-                <div class="relative p-16 text-center border border-cotton-soft rounded-super-premium overflow-hidden backdrop-blur-sm">
-                    <div class="absolute -top-24 -left-24 w-64 h-64 bg-cotton-gold/5 rounded-full blur-3xl"></div>
-                    <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-cotton-dark/5 rounded-full blur-3xl"></div>
-                    
-                    <span class="inline-block px-6 py-2 rounded-full bg-cotton-gold/10 text-cotton-gold text-xs font-bold tracking-[0.3em] uppercase mb-10">Misión</span>
-                    <p class="font-serif text-3xl md:text-5xl text-cotton-dark max-w-4xl mx-auto leading-tight italic">
-                        "Gestionar el capital con <span class="text-cotton-gold">disciplina absoluta</span>, buscando resultados consistentes y seguridad para nuestros miembros."
-                    </p>
-                </div>
-            </div>
+            <div class="min-w-0 reveal">
+                <form id="contactForm" class="p-6 sm:p-10 md:p-12 rounded-[1.5rem] md:rounded-[2rem] bg-white/[0.03] border border-white/10 backdrop-blur-xl space-y-8">
+                    {% csrf_token %}
+                    <input type="hidden" id="recaptcha-token" name="recaptcha_token" value="">
 
-            <div class="mt-20 text-center reveal">
-                <a href="#faq" class="btn-cotton btn-cotton-primary inline-flex">
-                    <i class="bi bi-question-circle"></i>
-                    Explorar FAQ
-                </a>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <label class="block">
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-white/40 font-semibold">Nombre</span>
+                            <input type="text" name="name" required placeholder="Su nombre" class="mt-3 w-full bg-transparent border-0 border-b border-white/15 px-0 py-3 text-white text-base placeholder:text-white/20 focus:outline-none focus:ring-0 focus:border-cotton-gold transition-colors">
+                        </label>
+                        <label class="block">
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-white/40 font-semibold">Email</span>
+                            <input type="email" name="email" required placeholder="su@email.com" class="mt-3 w-full bg-transparent border-0 border-b border-white/15 px-0 py-3 text-white text-base placeholder:text-white/20 focus:outline-none focus:ring-0 focus:border-cotton-gold transition-colors">
+                        </label>
+                    </div>
+                    <label class="block">
+                        <span class="text-[10px] uppercase tracking-[0.3em] text-white/40 font-semibold">Mensaje</span>
+                        <textarea name="message" rows="4" required placeholder="¿Cómo podemos ayudarle?" class="mt-3 w-full bg-transparent border-0 border-b border-white/15 px-0 py-3 text-white text-base placeholder:text-white/20 focus:outline-none focus:ring-0 focus:border-cotton-gold transition-colors resize-none"></textarea>
+                    </label>
+
+                    <button type="submit" class="btn-gold w-full group">
+                        Enviar mensaje
+                        <i class="bi bi-arrow-up-right transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"></i>
+                    </button>
+                    <div id="contactFormAlert" class="text-center text-sm"></div>
+                </form>
             </div>
         </div>
     </section>
 
-
-    <!-- SOBRE NOSOTROS -->
-    <section class="py-32 bg-cotton-background relative">
-        <div class="container mx-auto px-6">
-            <div class="flex flex-col lg:flex-row gap-20 items-center">
-                <div class="lg:w-1/2 reveal">
-                    <span class="section-subtitle">Identidad</span>
-                    <h2 class="section-title">Valores de un <span class="gradient-text italic">Family Office</span></h2>
-                    
-                    <div class="space-y-12 mt-12">
-                        <!-- VALOR 1 -->
-                        <div class="flex gap-8 group">
-                            <div class="w-16 h-16 rounded-full bg-cotton-white border border-cotton-soft flex items-center justify-center flex-shrink-0 transition-all duration-500 group-hover:bg-cotton-dark group-hover:text-cotton-gold shadow-soft group-hover:shadow-premium">
-                                <i class="bi bi-shield-lock text-2xl"></i>
-                            </div>
-                            <div>
-                                <h5 class="font-display text-2xl text-cotton-dark mb-3">Rigor y Confianza</h5>
-                                <p class="text-cotton-slate/70 leading-relaxed font-light">Estructura operativa definida con procesos de decisión claros y alineados con los intereses de cada miembro.</p>
-                            </div>
-                        </div>
-
-                        <!-- VALOR 2 -->
-                        <div class="flex gap-8 group">
-                            <div class="w-16 h-16 rounded-full bg-cotton-white border border-cotton-soft flex items-center justify-center flex-shrink-0 transition-all duration-500 group-hover:bg-cotton-dark group-hover:text-cotton-gold shadow-soft group-hover:shadow-premium">
-                                <i class="bi bi-graph-up-arrow text-2xl"></i>
-                            </div>
-                            <div>
-                                <h5 class="font-display text-2xl text-cotton-dark mb-3">Gestión Basada en Datos</h5>
-                                <p class="text-cotton-slate/70 leading-relaxed font-light">Análisis técnico continuo y diversificación estratégica para mitigar riesgos en entornos volátiles.</p>
-                            </div>
-                        </div>
-
-                        <!-- VALOR 3 -->
-                        <div class="flex gap-8 group">
-                            <div class="w-16 h-16 rounded-full bg-cotton-white border border-cotton-soft flex items-center justify-center flex-shrink-0 transition-all duration-500 group-hover:bg-cotton-dark group-hover:text-cotton-gold shadow-soft group-hover:shadow-premium">
-                                <i class="bi bi-eye text-2xl"></i>
-                            </div>
-                            <div>
-                                <h5 class="font-display text-2xl text-cotton-dark mb-3">Transparencia Operativa</h5>
-                                <p class="text-cotton-slate/70 leading-relaxed font-light">Reportes detallados y comunicación directa. Cada miembro conoce el estado exacto de su participación.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="lg:w-1/2 reveal">
-                    <div class="card-cotton border-none bg-cotton-dark p-12 text-white shadow-premium">
-                        <div class="absolute top-0 right-0 p-12 opacity-10">
-                            <i class="bi bi-bar-chart text-[150px]"></i>
-                        </div>
-                        <div class="relative z-10">
-                            <h3 class="font-display text-3xl mb-12">Métricas de Compromiso</h3>
-                            
-                            <div class="space-y-10">
-                                <div>
-                                    <div class="flex justify-between items-center mb-4">
-                                        <span class="text-white/60 uppercase tracking-widest text-xs font-bold">Diversificación</span>
-                                        <span class="text-cotton-gold font-bold">95%</span>
-                                    </div>
-                                    <div class="w-full bg-white/10 rounded-full h-1">
-                                        <div class="bg-cotton-gold h-full rounded-full w-[95%]"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between items-center mb-4">
-                                        <span class="text-white/60 uppercase tracking-widest text-xs font-bold">Control de Riesgo</span>
-                                        <span class="text-cotton-gold font-bold">85%</span>
-                                    </div>
-                                    <div class="w-full bg-white/10 rounded-full h-1">
-                                        <div class="bg-cotton-gold h-full rounded-full w-[85%]"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between items-center mb-4">
-                                        <span class="text-white/60 uppercase tracking-widest text-xs font-bold">Alineación de Intereses</span>
-                                        <span class="text-cotton-gold font-bold">100%</span>
-                                    </div>
-                                    <div class="w-full bg-white/10 rounded-full h-1">
-                                        <div class="bg-cotton-gold h-full rounded-full w-[100%]"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="mt-16 pt-10 border-t border-white/10 italic text-white/50 font-light leading-relaxed">
-                                <i class="bi bi-quote text-4xl text-cotton-gold mb-4 block"></i>
-                                "La verdadera riqueza no es solo el capital acumulado, sino la capacidad de protegerlo y transmitirlo con orden."
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-    <!-- ESTRUCTURA DE ACTIVOS -->
-    <!-- ESTRATEGIA DE ACTIVOS -->
-    <section id="diversificacion" class="py-24 bg-cotton-white">
-        <div class="container mx-auto px-6">
-            <div class="max-w-3xl mx-auto text-center mb-16">
-                <span class="section-subtitle">Estrategia</span>
-                <h2 class="section-title text-cotton-dark">Distribución de Activos</h2>
-                <p class="text-lg text-cotton-slate leading-relaxed">
-                    Asignación orientativa de la cartera basada en criterios de equilibrio y diversificación.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-                <!-- CHART -->
-                <div class="card-cotton p-10">
-                    <h6 class="font-serif text-center text-cotton-slate mb-8">Composición Actual del Fondo</h6>
-                    <div class="relative h-80">
-                        <canvas id="diversificationChart"></canvas>
-                    </div>
-                </div>
-
-                <!-- LIST -->
+    <!-- ============ FOOTER ============ -->
+    <footer class="bg-cotton-ink border-t border-white/10 overflow-hidden">
+        <div class="wrap pt-16 pb-8">
+            <div class="flex flex-col md:flex-row justify-between gap-12">
                 <div>
-                    <h3 class="font-serif text-3xl text-cotton-dark mb-8">Distribución Estratégica</h3>
-                    <div class="space-y-6">
-                        {% for d in diversification1 %}
-                        <div class="group">
-                            <div class="flex justify-between items-center mb-2">
-                                <div class="flex items-center gap-3">
-                                    <span class="w-3 h-3 rounded-full" style="background-color: {{ d.color }};"></span>
-                                    <span class="font-semibold text-cotton-dark">{{ d.name }}</span>
-                                </div>
-                                <span class="px-3 py-1 bg-cotton-dark text-white text-sm rounded-full font-medium">
-                                    {{ d.percentage }}%
-                                </span>
-                            </div>
-                            <div class="w-full bg-cotton-soft rounded-full h-1.5 overflow-hidden">
-                                <div class="bg-cotton-gold h-full rounded-full transition-all duration-1000" style="width: {{ d.percentage }}%; background-color: {{ d.color }};"></div>
-                            </div>
-                        </div>
-                        {% endfor %}
+                    <p class="font-display text-3xl md:text-4xl text-white">Fondo<span class="text-cotton-gold">Capital</span></p>
+                    <p class="mt-4 text-white/35 text-sm max-w-sm leading-relaxed">Estructura privada de gestión patrimonial de carácter familiar.</p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-12 md:gap-16 text-sm">
+                    <div class="space-y-3">
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-white/30 font-semibold mb-4">Fondo</p>
+                        <a href="#filosofia" class="block text-white/55 hover:text-cotton-gold transition-colors" data-scroll>Filosofía</a>
+                        <a href="#estrategia" class="block text-white/55 hover:text-cotton-gold transition-colors" data-scroll>Estrategia</a>
+                        <a href="#proceso" class="block text-white/55 hover:text-cotton-gold transition-colors" data-scroll>Proceso</a>
                     </div>
-
-                    <div class="mt-12 p-8 bg-cotton-dark/5 rounded-2xl border border-cotton-soft flex gap-4">
-                        <i class="bi bi-pie-chart-fill text-cotton-gold text-2xl"></i>
-                        <div>
-                            <h5 class="font-semibold text-cotton-dark mb-2">Criterio de asignación</h5>
-                            <p class="text-cotton-slate text-sm leading-relaxed">
-                                La distribución varía dinámicamente según el análisis de mercado y las decisiones estratégicas internas para optimizar el equilibrio riesgo/retorno.
-                            </p>
-                        </div>
+                    <div class="space-y-3">
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-white/30 font-semibold mb-4">Miembros</p>
+                        <a href="/accounts/login/" class="block text-white/55 hover:text-cotton-gold transition-colors">Acceso privado</a>
+                        <a href="{% url 'home:simulador_rentabilidad' %}" class="block text-white/55 hover:text-cotton-gold transition-colors">Simulador</a>
+                        <a href="#contacto" class="block text-white/55 hover:text-cotton-gold transition-colors" data-scroll>Contacto</a>
+                    </div>
+                    <div class="space-y-3 col-span-2 sm:col-span-1">
+                        <p class="text-[10px] uppercase tracking-[0.3em] text-white/30 font-semibold mb-4">Legal</p>
+                        <a href="{% url 'home:legal' 'aviso-de-riesgo' %}" class="block text-white/55 hover:text-cotton-gold transition-colors">Aviso de riesgo</a>
+                        <a href="{% url 'home:legal' 'privacidad' %}" class="block text-white/55 hover:text-cotton-gold transition-colors">Privacidad</a>
+                        <a href="{% url 'home:legal' 'terminos' %}" class="block text-white/55 hover:text-cotton-gold transition-colors">Términos de uso</a>
                     </div>
                 </div>
             </div>
         </div>
-    </section>
 
-    <!-- FILOSOFÍA -->
-    <section class="py-32 bg-cotton-dark relative overflow-hidden">
-        <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10"></div>
-        <div class="container mx-auto px-6 relative z-10">
-            <div class="max-w-4xl mx-auto text-center mb-24 reveal">
-                <span class="section-subtitle text-cotton-gold-light">Nuestros Pilares</span>
-                <h2 class="section-title text-white">Principios de <span class="text-cotton-gold italic">Excelencia</span></h2>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-20">
-                <!-- VISIÓN -->
-                <div class="reveal flex flex-col items-center md:items-start text-center md:text-left">
-                    <div class="mb-10 w-24 h-24 bg-gradient-to-br from-cotton-gold to-cotton-gold-dark rounded-[2.5rem] flex items-center justify-center shadow-gold transition-transform duration-500 hover:scale-110">
-                        <i class="bi bi-eye-fill text-4xl text-cotton-dark"></i>
-                    </div>
-                    <h4 class="font-display text-3xl text-white mb-6">Visión Estratégica</h4>
-                    <p class="text-white/60 text-lg leading-relaxed font-light">Proyectamos cada decisión hacia el futuro, evitando el ruido del corto plazo para asegurar la estabilidad patrimonial.</p>
-                </div>
-
-                <!-- RIGOR -->
-                <div class="reveal flex flex-col items-center md:items-start text-center md:text-left">
-                    <div class="mb-10 w-24 h-24 bg-gradient-to-br from-cotton-gold to-cotton-gold-dark rounded-[2.5rem] flex items-center justify-center shadow-gold transition-transform duration-500 hover:scale-110">
-                        <i class="bi bi-diagram-3-fill text-4xl text-cotton-dark"></i>
-                    </div>
-                    <h4 class="font-display text-3xl text-white mb-6">Rigor Analítico</h4>
-                    <p class="text-white/60 text-lg leading-relaxed font-light">Cada activo es sometido a un análisis exhaustivo bajo criterios técnicos estrictos y de diversificación global.</p>
-                </div>
-
-                <!-- DISCRECIÓN -->
-                <div class="reveal flex flex-col items-center md:items-start text-center md:text-left">
-                    <div class="mb-10 w-24 h-24 bg-gradient-to-br from-cotton-gold to-cotton-gold-dark rounded-[2.5rem] flex items-center justify-center shadow-gold transition-transform duration-500 hover:scale-110">
-                        <i class="bi bi-shield-lock-fill text-4xl text-cotton-dark"></i>
-                    </div>
-                    <h4 class="font-display text-3xl text-white mb-6">Discreción Total</h4>
-                    <p class="text-white/60 text-lg leading-relaxed font-light">Operamos en un entorno cerrado y seguro, garantizando la privacidad absoluta de todos nuestros miembros.</p>
-                </div>
-            </div>
+        <!-- Wordmark gigante -->
+        <div class="select-none pointer-events-none" aria-hidden="true">
+            <p class="font-display text-center leading-[0.85] tracking-tighter text-[17vw] text-transparent bg-clip-text bg-gradient-to-b from-white/[0.14] to-white/0 whitespace-nowrap">Fondo<span class="italic">Capital</span></p>
         </div>
-    </section>
 
-    <!-- EL GESTOR -->
-    <section id="gestor" class="py-32 bg-white relative">
-        <div class="container mx-auto px-6">
-            <div class="flex flex-col lg:flex-row items-center justify-center gap-24">
-                <div class="lg:w-1/4 reveal">
-                    <div class="relative">
-                        <div class="absolute -inset-4 bg-cotton-gold/5 rounded-super-premium blur-2xl"></div>
-                        <div class="relative rounded-super-premium overflow-hidden shadow-premium group">
-                            <img src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Olvin Daniel Duarte" class="w-full h-[450px] object-cover transition-all duration-1000 grayscale group-hover:grayscale-0 group-hover:scale-105">
-                            <div class="absolute inset-0 bg-gradient-to-t from-cotton-dark/60 via-transparent to-transparent"></div>
-                            <div class="absolute bottom-6 left-6 right-6 p-4 backdrop-blur-md bg-white/10 border border-white/20 rounded-xl">
-                                <p class="text-white font-display text-lg mb-0.5">Olvin Daniel Duarte</p>
-                                <p class="text-cotton-gold text-[10px] uppercase tracking-widest font-bold">Dirección Técnica</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="lg:w-1/2 reveal">
-                    <span class="section-subtitle">Liderazgo</span>
-                    <h2 class="section-title">Compromiso <span class="gradient-text italic">Directo</span></h2>
-                    
-                    <div class="space-y-6 text-lg text-cotton-slate/70 leading-relaxed font-light mt-10">
-                        <p>
-                            La gestión de Fondo Capital está liderada por <strong class="text-cotton-dark font-medium">Olvin Daniel Duarte</strong>, quien aporta su experiencia técnica y visión estratégica al servicio del grupo.
-                        </p>
-                        <p>
-                            A diferencia de otras estructuras, el gestor invierte su <span class="text-cotton-dark font-medium">propio capital</span> en las mismas condiciones que el resto de los miembros, asegurando una alineación total de intereses.
-                        </p>
-                        <div class="pt-8 flex flex-wrap gap-6">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-cotton-dark text-cotton-gold flex items-center justify-center">
-                                    <i class="bi bi-check-lg text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-bold text-cotton-dark uppercase tracking-widest">Co-Inversión</span>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-cotton-dark text-cotton-gold flex items-center justify-center">
-                                    <i class="bi bi-check-lg text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-bold text-cotton-dark uppercase tracking-widest">Transparencia</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="wrap relative pb-8 pt-6 border-t border-white/10 flex flex-col md:flex-row justify-between gap-4 text-[11px] md:text-xs text-white/30">
+            <p>© {% now "Y" %} Fondo Capital · Gestión patrimonial privada</p>
+            <p class="max-w-xl md:text-right leading-relaxed">Entorno privado y no público. La información de esta web tiene carácter informativo y no constituye una oferta ni recomendación de inversión. Toda inversión conlleva riesgo, incluida la pérdida del capital; las rentabilidades pasadas no garantizan resultados futuros.</p>
         </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="py-32 bg-cotton-white">
-        <div class="container mx-auto px-6">
-            <div class="max-w-4xl mx-auto">
-                <div class="text-center mb-24 reveal">
-                    <span class="section-subtitle">Soporte</span>
-                    <h2 class="section-title">Preguntas <span class="gradient-text italic">Frecuentes</span></h2>
-                </div>
-
-                <div class="accordion space-y-6 reveal" id="faqAccordion">
-                    <!-- Q1 -->
-                    <div class="bg-white rounded-premium border border-cotton-soft/40 shadow-soft overflow-hidden transition-all duration-500 hover:shadow-premium">
-                        <button class="w-full text-left px-10 py-8 font-display text-2xl text-cotton-dark flex justify-between items-center group" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                            ¿Qué define a Fondo Capital?
-                            <i class="bi bi-plus-lg text-cotton-gold transition-transform duration-500 group-aria-expanded:rotate-45"></i>
-                        </button>
-                        <div id="faq1" class="collapse show" data-bs-parent="#faqAccordion">
-                            <div class="px-10 pb-8 text-lg text-cotton-slate/70 font-light leading-relaxed">
-                                Es una estructura de gestión patrimonial privada diseñada para organizar, proteger y hacer crecer el capital de un círculo cerrado de miembros bajo criterios de máxima transparencia y rigor.
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Q2 -->
-                    <div class="bg-white rounded-premium border border-cotton-soft/40 shadow-soft overflow-hidden transition-all duration-500 hover:shadow-premium">
-                        <button class="w-full text-left px-10 py-8 font-display text-2xl text-cotton-dark collapsed flex justify-between items-center group" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                            ¿Quién puede ser miembro?
-                            <i class="bi bi-plus-lg text-cotton-gold transition-transform duration-500 group-aria-expanded:rotate-45"></i>
-                        </button>
-                        <div id="faq2" class="collapse" data-bs-parent="#faqAccordion">
-                            <div class="px-10 pb-8 text-lg text-cotton-slate/70 font-light leading-relaxed">
-                                La membresía está restringida a personas del entorno directo, familiares o referidos por miembros actuales, siempre bajo invitación y previa validación de afinidad con los valores del fondo.
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Q3 -->
-                    <div class="bg-white rounded-premium border border-cotton-soft/40 shadow-soft overflow-hidden transition-all duration-500 hover:shadow-premium">
-                        <button class="w-full text-left px-10 py-8 font-display text-2xl text-cotton-dark collapsed flex justify-between items-center group" type="button" data-bs-toggle="collapse" data-bs-target="#faqMin">
-                            ¿Cuál es la política de liquidez?
-                            <i class="bi bi-plus-lg text-cotton-gold transition-transform duration-500 group-aria-expanded:rotate-45"></i>
-                        </button>
-                        <div id="faqMin" class="collapse" data-bs-parent="#faqAccordion">
-                            <div class="px-10 pb-8 text-lg text-cotton-slate/70 font-light leading-relaxed">
-                                Aunque fomentamos una visión de largo plazo, disponemos de ventanas de liquidez periódicas para que los miembros puedan ajustar su posición según sus necesidades personales.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- CONTACT & FOOTER -->
-    <section class="bg-cotton-dark py-32 relative overflow-hidden">
-        <div class="absolute -top-40 -left-40 w-96 h-96 bg-cotton-gold/10 rounded-full blur-[120px]"></div>
-        <div class="container mx-auto px-6 relative z-10">
-            <div class="max-w-6xl mx-auto">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center mb-32">
-                    <div class="reveal">
-                        <h2 class="font-display text-5xl md:text-7xl text-white mb-12">Construyamos el <span class="text-cotton-gold italic">futuro juntos.</span></h2>
-                        <p class="text-xl text-white/50 font-light mb-12 leading-relaxed">Si desea conocer más sobre nuestra estructura operativa o los requisitos de membresía, le invitamos a iniciar una conversación privada.</p>
-                        
-                        <div class="flex items-center gap-6 p-6 bg-white/5 border border-white/10 rounded-2xl">
-                            <div class="w-12 h-12 rounded-full bg-cotton-gold text-cotton-dark flex items-center justify-center">
-                                <i class="bi bi-info-circle-fill text-xl"></i>
-                            </div>
-                            <p class="text-sm text-white/70 italic">Contacto estrictamente informativo y privado.</p>
-                        </div>
-                    </div>
-
-                    <div class="reveal">
-                        <div class="p-10 backdrop-blur-xl bg-white/5 border border-white/10 rounded-super-premium shadow-premium">
-                            <form id="contactForm" class="space-y-6">
-                                {% csrf_token %}
-                                <input type="hidden" id="recaptcha-token" name="recaptcha_token" value="">
-                                
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div class="space-y-2">
-                                        <label class="text-[10px] uppercase tracking-widest text-white/40 font-bold ml-1">Nombre</label>
-                                        <input type="text" name="name" required placeholder="Su nombre" class="w-full bg-white/5 border border-white/10 rounded-xl px-6 py-4 text-white placeholder:text-white/20 focus:outline-none focus:border-cotton-gold transition-all">
-                                    </div>
-                                    <div class="space-y-2">
-                                        <label class="text-[10px] uppercase tracking-widest text-white/40 font-bold ml-1">Email</label>
-                                        <input type="email" name="email" required placeholder="su@email.com" class="w-full bg-white/5 border border-white/10 rounded-xl px-6 py-4 text-white placeholder:text-white/20 focus:outline-none focus:border-cotton-gold transition-all">
-                                    </div>
-                                </div>
-                                
-                                <div class="space-y-2">
-                                    <label class="text-[10px] uppercase tracking-widest text-white/40 font-bold ml-1">Mensaje</label>
-                                    <textarea name="message" rows="4" required placeholder="¿Cómo podemos ayudarle?" class="w-full bg-white/5 border border-white/10 rounded-xl px-6 py-4 text-white placeholder:text-white/20 focus:outline-none focus:border-cotton-gold transition-all"></textarea>
-                                </div>
-
-                                <button type="submit" class="btn-cotton btn-cotton-gold w-full group">
-                                    <span>Enviar Mensaje</span>
-                                    <i class="bi bi-send-fill transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"></i>
-                                </button>
-                                <div id="contactFormAlert" class="text-center"></div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pt-24 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-12">
-                    <div class="text-left">
-                        <h4 class="font-display text-3xl text-white mb-4">Fondo<span class="text-cotton-gold">Capital</span></h4>
-                        <p class="text-white/30 text-xs uppercase tracking-[0.4em]">© 2026 Gestión Patrimonial Privada</p>
-                    </div>
-                    
-                    <div class="flex gap-12">
-                        <div class="text-left">
-                            <p class="text-white/20 text-[10px] uppercase tracking-widest mb-4 font-bold">Legal</p>
-                            <ul class="space-y-2">
-                                <li><a href="#" class="text-white/40 hover:text-white transition-colors text-sm">Privacidad</a></li>
-                                <li><a href="#" class="text-white/40 hover:text-white transition-colors text-sm">Términos</a></li>
-                            </ul>
-                        </div>
-                        <div class="text-left">
-                            <p class="text-white/20 text-[10px] uppercase tracking-widest mb-4 font-bold">Redes</p>
-                            <ul class="space-y-2">
-                                <li><a href="#" class="text-white/40 hover:text-white transition-colors text-sm">LinkedIn</a></li>
-                                <li><a href="#" class="text-white/40 hover:text-white transition-colors text-sm">X / Twitter</a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    </footer>
 
     {% if recaptcha_site_key %}
     <script src="https://www.google.com/recaptcha/api.js?render={{ recaptcha_site_key }}"></script>
     {% endif %}
 
     <script>
-        // Reveal on scroll logic
-        const observerOptions = { threshold: 0.1 };
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('active');
-                }
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const hasGsap = !!(window.gsap && window.ScrollTrigger) && !reduceMotion;
+        if (hasGsap) document.documentElement.classList.add('js-motion');
+
+        // ---------- Preloader ----------
+        const loader = document.getElementById('loader');
+        const hideLoader = () => loader && loader.classList.add('done');
+        window.addEventListener('load', () => setTimeout(hideLoader, 900));
+        setTimeout(hideLoader, 2500);
+
+        // ---------- Smooth scroll (Lenis) ----------
+        let lenis = null;
+        if (hasGsap) {
+            gsap.registerPlugin(ScrollTrigger);
+            if (window.Lenis) {
+                lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+                lenis.on('scroll', ScrollTrigger.update);
+                gsap.ticker.add((t) => lenis.raf(t * 1000));
+                gsap.ticker.lagSmoothing(0);
+            }
+        }
+
+        // ---------- Menú móvil ----------
+        const mobileMenu = document.getElementById('mobileMenu');
+        const menuBtn = document.getElementById('mobileMenuBtn');
+        function openMenu() {
+            mobileMenu.classList.remove('hidden');
+            mobileMenu.classList.add('flex');
+            menuBtn.setAttribute('aria-expanded', 'true');
+            if (lenis) lenis.stop();
+            if (hasGsap) gsap.from('#mobileMenu .menu-item', { y: 30, opacity: 0, stagger: 0.05, duration: 0.6, ease: 'power3.out' });
+        }
+        function closeMenu() {
+            mobileMenu.classList.add('hidden');
+            mobileMenu.classList.remove('flex');
+            menuBtn.setAttribute('aria-expanded', 'false');
+            if (lenis) lenis.start();
+        }
+        menuBtn.addEventListener('click', openMenu);
+        document.getElementById('mobileMenuClose').addEventListener('click', closeMenu);
+
+        document.querySelectorAll('a[data-scroll]').forEach((a) => {
+            a.addEventListener('click', (e) => {
+                const target = document.querySelector(a.getAttribute('href'));
+                if (!target) return;
+                e.preventDefault();
+                closeMenu();
+                if (lenis) lenis.scrollTo(target, { offset: -70 });
+                else window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
             });
-        }, observerOptions);
+        });
 
-        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        // ---------- Navbar + progreso ----------
+        const nav = document.getElementById('mainNav');
+        const progress = document.getElementById('progress');
+        const onScroll = () => {
+            const y = window.scrollY;
+            const scrolled = y > 40;
+            nav.classList.toggle('bg-cotton-ink/85', scrolled);
+            nav.classList.toggle('backdrop-blur-xl', scrolled);
+            nav.classList.toggle('border-b', scrolled);
+            nav.classList.toggle('border-white/5', scrolled);
+            nav.classList.toggle('!py-3', scrolled);
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            progress.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
 
-        // Contact Form Logic
+        // ---------- Animaciones ----------
+        if (hasGsap) {
+            // Hero
+            const heroTl = gsap.timeline({ delay: 1.0, defaults: { ease: 'power4.out' } });
+            heroTl.from('.line-inner', { yPercent: 115, duration: 1.4, stagger: 0.12 })
+                  .from('.hero-fade', { y: 24, opacity: 0, duration: 1, stagger: 0.12 }, '-=1.0');
+            if (document.querySelector('.hero-card')) {
+                heroTl.from('.hero-card', { y: 40, opacity: 0, duration: 1.2 }, '-=0.9');
+            }
+
+            gsap.to('#heroVideo', {
+                yPercent: 18, ease: 'none',
+                scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: true },
+            });
+
+            // Reveal genérico
+            gsap.utils.toArray('.reveal').forEach((el) => {
+                gsap.from(el, {
+                    y: 50, opacity: 0, duration: 1.2, ease: 'power3.out',
+                    scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+                });
+            });
+
+            // Parallax imagen filosofía
+            gsap.utils.toArray('.parallax-img').forEach((img) => {
+                gsap.fromTo(img, { yPercent: -6 }, {
+                    yPercent: 6, ease: 'none',
+                    scrollTrigger: { trigger: img, start: 'top bottom', end: 'bottom top', scrub: true },
+                });
+            });
+
+            // Manifiesto: líneas que aparecen en cascada
+            const manifesto = document.getElementById('manifesto');
+            if (manifesto) {
+                const lines = manifesto.querySelectorAll('.block');
+                gsap.from(lines.length ? lines : manifesto, {
+                    y: 28, opacity: 0, duration: 1.1, stagger: 0.12, ease: 'power3.out',
+                    scrollTrigger: { trigger: manifesto, start: 'top 85%', once: true },
+                });
+            }
+
+            // Contadores
+            gsap.utils.toArray('.counter').forEach((el) => {
+                const target = Number(el.dataset.count) || 0;
+                const obj = { v: 0 };
+                el.textContent = '0';
+                gsap.to(obj, {
+                    v: target, duration: 2, ease: 'power2.out',
+                    scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+                    onUpdate: () => { el.textContent = Math.round(obj.v); },
+                });
+            });
+
+            // Línea de pasos
+            gsap.fromTo('#stepsLine', { scaleY: 0 }, {
+                scaleY: 1, ease: 'none',
+                scrollTrigger: { trigger: '#steps', start: 'top 65%', end: 'bottom 65%', scrub: true },
+            });
+        }
+
+        // ---------- Formulario de contacto ----------
         const contactForm = document.getElementById("contactForm");
         const contactAlert = document.getElementById("contactFormAlert");
         const contactUrl = "{% url 'home:contact_submit' %}";
@@ -834,7 +929,7 @@
         function setContactAlert(message, type) {
             if (!contactAlert) return;
             contactAlert.textContent = message;
-            contactAlert.className = `small mt-3 ${type === "success" ? "text-green-400" : "text-amber-400"}`;
+            contactAlert.className = `text-center text-sm ${type === "success" ? "text-emerald-400" : "text-amber-400"}`;
         }
 
         if (contactForm) {
@@ -885,56 +980,195 @@
             });
         }
 
-        // Chart.js Configuration
+        // ---------- Donut interactivo ----------
         const ctxDiversification = document.getElementById('diversificationChart');
-        if (ctxDiversification) {
-            new Chart(ctxDiversification, {
+        if (ctxDiversification && window.Chart) {
+            const donutLabel = document.getElementById('donutLabel');
+            const donutValue = document.getElementById('donutValue');
+            const donutSub = document.getElementById('donutSub');
+            const defaults = { label: donutLabel.textContent, value: donutValue.textContent, sub: donutSub.textContent };
+            const rows = document.querySelectorAll('.legend-row');
+            let activeIndex = null;
+
+            const donut = new Chart(ctxDiversification, {
                 type: 'doughnut',
                 data: {
-                    labels: [{% for d in diversification1 %}"{{ d.name }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
+                    labels: [{% for d in diversification1 %}"{{ d.name|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
                     datasets: [{
-                        data: [{% for d in diversification1 %}{{ d.percentage }}{% if not forloop.last %}, {% endif %}{% endfor %}],
-                        backgroundColor: [{% for d in diversification1 %}"{{ d.color }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
-                        borderWidth: 0,
-                        hoverOffset: 30
+                        data: [{% for d in diversification1 %}{{ d.percentage|stringformat:"s" }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                        backgroundColor: [{% for d in diversification1 %}"{{ d.color|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
+                        borderColor: '#06142A',
+                        borderWidth: 4,
+                        borderRadius: 6,
+                        hoverOffset: 14,
                     }]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '82%',
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#0B1F3A',
-                            padding: 16,
-                            cornerRadius: 16,
-                            titleFont: { family: 'Inter', size: 14, weight: '600' },
-                            bodyFont: { family: 'Inter', size: 14 },
-                            callbacks: {
-                                label: (context) => ` ${context.label}: ${context.parsed}%`
-                            }
-                        }
-                    }
-                }
+                    maintainAspectRatio: true,
+                    cutout: '80%',
+                    layout: { padding: 16 },
+                    animation: { animateRotate: true, duration: 1600, easing: 'easeOutQuart' },
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    onHover: (evt, items) => {
+                        if (items.length) showSlice(items[0].index); else resetSlice();
+                    },
+                },
             });
+
+            function showSlice(i) {
+                const row = rows[i];
+                if (!row || activeIndex === i) return;
+                activeIndex = i;
+                donut.setActiveElements([{ datasetIndex: 0, index: i }]);
+                donut.update();
+                donutLabel.textContent = 'Asignación';
+                donutValue.innerHTML = `${row.dataset.value}<span class="text-cotton-gold text-3xl">%</span>`;
+                donutSub.textContent = row.dataset.name;
+                rows.forEach((r, j) => r.classList.toggle('opacity-40', j !== i));
+            }
+            function resetSlice() {
+                if (activeIndex === null) return;
+                activeIndex = null;
+                donut.setActiveElements([]);
+                donut.update();
+                donutLabel.textContent = defaults.label;
+                donutValue.textContent = defaults.value;
+                donutSub.textContent = defaults.sub;
+                rows.forEach((r) => r.classList.remove('opacity-40'));
+            }
+            rows.forEach((row) => {
+                const i = Number(row.dataset.index);
+                row.addEventListener('mouseenter', () => showSlice(i));
+                row.addEventListener('mouseleave', resetSlice);
+                row.addEventListener('click', () => (activeIndex === i ? resetSlice() : showSlice(i)));
+            });
+            ctxDiversification.addEventListener('mouseleave', resetSlice);
         }
 
-        // Smooth scroll
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const targetId = this.getAttribute('href');
-                if (targetId === '#') return;
-                const targetElement = document.querySelector(targetId);
-                if (targetElement) {
-                    window.scrollTo({
-                        top: targetElement.offsetTop - 80,
-                        behavior: 'smooth'
+        // ---------- Evolución (base 100) ----------
+        const perfDataEl = document.getElementById('performance-data');
+        if (perfDataEl && window.Chart) {
+            const series = JSON.parse(perfDataEl.textContent);
+            const fmtPct = (v) => `${v > 0.004 ? '+' : ''}${(Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('.', ',')}%`;
+            const toDate = (iso) => new Date(iso + 'T00:00:00');
+            const fmtDate = (iso) => toDate(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+            const last = series[series.length - 1];
+
+            // Tarjeta del hero
+            const heroSpark = document.getElementById('heroSpark');
+            if (heroSpark) {
+                const totalReturn = (last.v / series[0].v - 1) * 100;
+                document.getElementById('heroIndex').textContent = last.v.toFixed(2).replace('.', ',');
+                document.getElementById('heroReturn').textContent = fmtPct(totalReturn);
+                const sctx = heroSpark.getContext('2d');
+                const sg = sctx.createLinearGradient(0, 0, 0, 96);
+                sg.addColorStop(0, 'rgba(197,160,89,0.35)');
+                sg.addColorStop(1, 'rgba(197,160,89,0)');
+                new Chart(heroSpark, {
+                    type: 'line',
+                    data: { labels: series.map((p) => p.d), datasets: [{ data: series.map((p) => p.v), borderColor: '#C5A059', backgroundColor: sg, fill: true, borderWidth: 2, tension: 0.35, pointRadius: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 2000 }, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } },
+                });
+            }
+
+            // Gráfica principal
+            const perfCanvas = document.getElementById('performanceChart');
+            if (perfCanvas) {
+                const ctx = perfCanvas.getContext('2d');
+                const gradient = ctx.createLinearGradient(0, 0, 0, 380);
+                gradient.addColorStop(0, 'rgba(197, 160, 89, 0.30)');
+                gradient.addColorStop(1, 'rgba(197, 160, 89, 0)');
+                const isMobile = window.innerWidth < 768;
+
+                const perfChart = new Chart(perfCanvas, {
+                    type: 'line',
+                    data: { labels: [], datasets: [{
+                        data: [],
+                        borderColor: '#C5A059',
+                        backgroundColor: gradient,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#0B1F3A',
+                        pointHoverBorderColor: '#C5A059',
+                        pointHoverBorderWidth: 2,
+                    }] },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#06142A',
+                                padding: 12,
+                                cornerRadius: 12,
+                                displayColors: false,
+                                titleFont: { family: 'Inter', size: 12, weight: '600' },
+                                bodyFont: { family: 'Inter', size: 14 },
+                                callbacks: { label: (c) => `Índice ${c.parsed.y.toFixed(2).replace('.', ',')}` },
+                            },
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                border: { display: false },
+                                ticks: { color: '#94A3B8', font: { family: 'Inter', size: 10 }, maxTicksLimit: isMobile ? 4 : 7, maxRotation: 0 },
+                            },
+                            y: {
+                                position: 'right',
+                                grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                                border: { display: false },
+                                ticks: { color: '#94A3B8', font: { family: 'Inter', size: 10 }, maxTicksLimit: 5 },
+                            },
+                        },
+                    },
+                });
+
+                const renderRange = (range) => {
+                    let points = series;
+                    if (range !== 'all') {
+                        const from = toDate(last.d);
+                        from.setDate(from.getDate() - Number(range));
+                        points = series.filter((p) => toDate(p.d) >= from);
+                    }
+                    if (points.length === 0) points = series;
+
+                    perfChart.data.labels = points.map((p) => fmtDate(p.d));
+                    perfChart.data.datasets[0].data = points.map((p) => p.v);
+                    perfChart.update();
+
+                    const periodReturn = (points[points.length - 1].v / points[0].v - 1) * 100;
+                    let peak = -Infinity, maxDd = 0;
+                    points.forEach((p) => {
+                        peak = Math.max(peak, p.v);
+                        maxDd = Math.min(maxDd, (p.v / peak - 1) * 100);
                     });
-                }
-            });
-        });
+
+                    const kpiPeriod = document.getElementById('kpiPeriod');
+                    kpiPeriod.textContent = fmtPct(periodReturn);
+                    kpiPeriod.className = `font-display text-xl md:text-4xl mt-2 md:mt-3 ${periodReturn >= 0 ? 'text-cotton-gold' : 'text-red-500'}`;
+                    document.getElementById('kpiDrawdown').textContent = fmtPct(maxDd);
+                    document.getElementById('kpiUpdated').textContent = toDate(last.d)
+                        .toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                    document.querySelectorAll('.perf-btn').forEach((b) => {
+                        const active = b.dataset.range === String(range);
+                        b.classList.toggle('is-active', active);
+                    });
+                };
+
+                document.querySelectorAll('.perf-btn').forEach((b) =>
+                    b.addEventListener('click', () => renderRange(b.dataset.range))
+                );
+                renderRange('all');
+            }
+        }
+
+        if (window.ScrollTrigger) window.addEventListener('load', () => ScrollTrigger.refresh());
     </script>
 </body>
 </html>

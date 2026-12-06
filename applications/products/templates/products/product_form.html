@@ -1,632 +1,347 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
+{# Alta y edicion de activos (solo gestor). Validacion en products/forms.py; altas rapidas de catalogo en product_quick_add. #}
 
-{% block title %}{% if edit_mode %}Editar Activo{% else %}Nuevo Activo{% endif %} | FondoCapital{% endblock %}
+{% block title %}{% if edit_mode %}Editar {{ product.name }}{% else %}Nuevo activo{% endif %}{% endblock %}
+{% block breadcrumb %}Fondo · Activos{% endblock %}
+{% block page_title %}{% if edit_mode %}Editar activo{% else %}Nuevo activo{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% if next_url %}{{ next_url }}{% else %}{% url 'products:list' %}{% endif %}" class="btn-icon" title="Volver" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+{% if edit_mode %}<a href="{% url 'products:detail' product.pk %}" class="btn-soft"><i class="bi bi-eye"></i><span class="hidden sm:inline">Ver ficha</span></a>{% endif %}
+<button type="submit" form="productForm" class="btn-gold hidden sm:inline-flex"><i class="bi bi-check2-circle"></i>{% if edit_mode %}Guardar cambios{% else %}Crear activo{% endif %}</button>
+{% endblock %}
 
 {% block content %}
-<style>
-    body {
-        background-color: #f8fafc;
-    }
-    .main-form-container {
-        padding: 50px 0;
-        max-width: 900px;
-        margin: 0 auto;
-    }
-    .form-header {
-        margin-bottom: 40px;
-        border-bottom: 1px solid #e2e8f0;
-        padding-bottom: 20px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .form-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0;
-    }
-    
-    /* Secciones de Formulario Limpias */
-    .form-section {
-        background: white;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        margin-bottom: 24px;
-        overflow: hidden;
-    }
-    .section-head {
-        background: #f1f5f9;
-        padding: 12px 24px;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .section-head i {
-        color: #475569;
-        font-size: 1rem;
-    }
-    .section-head-title {
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #475569;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin: 0;
-    }
-    .section-body {
-        padding: 30px;
-    }
+<form method="post" id="productForm" novalidate>
+    {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
-    /* Labels e Inputs con Máximo Contraste */
-    .label-pro {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #334155;
-        margin-bottom: 8px;
-        display: block;
-    }
-    .input-pro {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        padding: 10px 14px;
-        font-size: 0.95rem;
-        color: #0f172a;
-        width: 100%;
-        transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .input-pro:focus {
-        border-color: #0052cc;
-        box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.1);
-        outline: none;
-    }
-    .input-pro::placeholder {
-        color: #94a3b8;
-    }
+    {% if form.non_field_errors %}
+    <div class="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+    {% endif %}
 
-    /* Botonera */
-    .action-row {
-        margin-top: 40px;
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-    }
-    .btn-save-pro {
-        background: #0052cc;
-        color: white;
-        padding: 12px 30px;
-        border-radius: 6px;
-        font-weight: 700;
-        border: none;
-        transition: background 0.2s;
-    }
-    .btn-save-pro:hover {
-        background: #0747a6;
-        color: white;
-    }
-    .btn-cancel-pro {
-        color: #64748b;
-        text-decoration: none;
-        font-weight: 600;
-        padding: 12px 20px;
-    }
-    .btn-cancel-pro:hover {
-        color: #0f172a;
-    }
-</style>
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start pb-24 sm:pb-0">
+        <div class="space-y-4 min-w-0">
 
-<div class="main-form-container">
-    
-    <!-- Encabezado -->
-    <div class="form-header">
-        <div>
-            <h1 class="form-title">
-                {% if edit_mode %}Editar Activo: {{ product.name }}{% else %}Añadir Nuevo Activo{% endif %}
-            </h1>
-            <p class="text-muted small m-0">Complete la información técnica para registrar el instrumento.</p>
+            <!-- 1. Identificacion -->
+            <section class="card p-5 md:p-6">
+                <h2 class="step-title"><span class="step-num">1</span>Identificación</h2>
+                <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        {% include "products/_field.html" with field=form.name required=True %}
+                    </div>
+                    <div>
+                        {% include "products/_field.html" with field=form.ticker hint="Símbolo con el que cotiza en el mercado." %}
+                    </div>
+                    <div>
+                        {% include "products/_field.html" with field=form.isin hint="Opcional. Se comprueba el dígito de control." %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Clasificacion -->
+            <section class="card p-5 md:p-6">
+                <h2 class="step-title"><span class="step-num">2</span>Clasificación</h2>
+                <p class="mt-1 text-xs text-slate-400">Se usa en la diversificación del fondo, los informes y el mapa. ¿Falta una opción? Pulsa <b>Nueva</b> para crearla sin salir.</p>
+                <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>{% include "products/_field.html" with field=form.asset_class required=True quick="asset_class" %}</div>
+                    <div>{% include "products/_field.html" with field=form.currency required=True quick="currency" %}</div>
+                    <div>{% include "products/_field.html" with field=form.country quick="country" %}</div>
+                    <div>{% include "products/_field.html" with field=form.strategy quick="strategy" %}</div>
+                    <div>{% include "products/_field.html" with field=form.sector quick="sector" %}</div>
+                    <div>{% include "products/_field.html" with field=form.industry quick="industry" hint="Solo se muestran las del sector elegido." %}</div>
+                </div>
+            </section>
+
+            <!-- 3. Descripcion y opciones -->
+            <section class="card p-5 md:p-6">
+                <h2 class="step-title"><span class="step-num">3</span>Descripción y opciones</h2>
+                <div class="mt-5">{% include "products/_field.html" with field=form.description %}</div>
+                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label class="toggle" for="{{ form.is_active.id_for_label }}">
+                        {{ form.is_active }}
+                        <span class="min-w-0"><span class="block text-sm font-semibold">Habilitado para operar</span><span class="block text-xs text-slate-500">Aparece al registrar compras y ventas de la cartera.</span></span>
+                        <span class="switch"></span>
+                    </label>
+                    <label class="toggle" for="{{ form.show_in_map.id_for_label }}">
+                        {{ form.show_in_map }}
+                        <span class="min-w-0"><span class="block text-sm font-semibold">Mostrar en el mapa</span><span class="block text-xs text-slate-500">Se dibuja en el mapa de activos según su país.</span></span>
+                        <span class="switch"></span>
+                    </label>
+                </div>
+            </section>
         </div>
-        <div>
-            <a href="{% url 'products:list' %}" class="btn btn-outline-secondary btn-sm px-3">
-                <i class="bi bi-list-ul me-1"></i> Ir al Listado
-            </a>
-        </div>
+
+        <!-- Vista previa -->
+        <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+            <section class="card overflow-hidden">
+                <div class="px-6 pt-6 pb-5 bg-cotton-ink text-white relative overflow-hidden">
+                    <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-cotton-gold/15 blur-2xl"></div>
+                    <p class="label !text-white/45">Vista previa</p>
+                    <div class="mt-4 flex items-center gap-3">
+                        <span id="pvAvatar" class="w-12 h-12 shrink-0 rounded-xl bg-cotton-gold text-cotton-ink font-semibold flex items-center justify-center">?</span>
+                        <div class="min-w-0">
+                            <p id="pvName" class="text-lg font-semibold truncate">Nombre del activo</p>
+                            <p id="pvCodes" class="text-xs text-white/55 truncate tabular">Ticker · ISIN</p>
+                        </div>
+                    </div>
+                </div>
+                <dl class="px-6 py-5 space-y-2.5 text-sm">
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Clase</dt><dd class="font-semibold text-right truncate" id="pvClass">—</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Moneda</dt><dd class="font-semibold text-right truncate" id="pvCurrency">—</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">País</dt><dd class="text-right truncate" id="pvCountry">—</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Sector</dt><dd class="text-right truncate" id="pvSector">—</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Estado</dt><dd class="text-right" id="pvState">—</dd></div>
+                </dl>
+                <div class="mx-6 mb-5">
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-400"><span>Ficha completa</span><span id="pvPct">0%</span></div>
+                    <div class="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div id="pvBar" class="h-full bg-cotton-gold transition-all" style="width:0"></div></div>
+                    <ul id="pvChecklist" class="mt-3 space-y-1 text-xs"></ul>
+                </div>
+                <div class="px-6 pb-6 hidden sm:block">
+                    <button type="submit" class="btn-primary w-full justify-center !h-11" id="submitBtn"><i class="bi bi-check2-circle"></i> {% if edit_mode %}Guardar cambios{% else %}Crear activo{% endif %}</button>
+                    <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'products:list' %}{% endif %}" class="mt-2 block text-center text-xs font-semibold text-slate-400 hover:text-cotton-dark">Cancelar</a>
+                </div>
+            </section>
+            {% if next_url %}
+            <p class="text-xs text-slate-500 px-1"><i class="bi bi-info-circle text-cotton-gold-dark"></i> Al guardar volverás a la operación con este activo ya seleccionado.</p>
+            {% endif %}
+        </aside>
     </div>
 
-    <form id="proBusinessForm" method="POST">
-        {% csrf_token %}
+    <!-- Barra fija en movil -->
+    <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 backdrop-blur border-t border-cotton-line flex gap-2">
+        <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'products:list' %}{% endif %}" class="btn-soft flex-1 justify-center">Cancelar</a>
+        <button type="submit" class="btn-primary flex-[2] justify-center"><i class="bi bi-check2-circle"></i> {% if edit_mode %}Guardar{% else %}Crear activo{% endif %}</button>
+    </div>
+</form>
 
-        <!-- SECCIÓN 1: Identificación -->
-        <div class="form-section">
-            <div class="section-head">
-                <i class="bi bi-tag-fill"></i>
-                <h5 class="section-head-title">Datos Identificativos</h5>
-            </div>
-            <div class="section-body">
-                <div class="row g-4">
-                    <div class="col-12">
-                        <label class="label-pro">Nombre del Activo / Instrumento</label>
-                        {{ form.name }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="label-pro">Símbolo (Ticker)</label>
-                        {{ form.ticker }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="label-pro">Código ISIN</label>
-                        {{ form.isin }}
-                    </div>
-                </div>
-            </div>
+<!-- Alta rapida de catalogo -->
+<dialog id="quickDialog" class="rounded-2xl p-0 w-[min(460px,92vw)] shadow-2xl">
+    <form id="quickForm" class="p-6" novalidate>
+        <div class="flex items-start justify-between gap-4">
+            <div><p class="label" id="qKicker">Nuevo elemento</p><h3 class="mt-1 text-lg font-semibold" id="qTitle">Añadir</h3></div>
+            <button type="button" class="btn-icon" data-qclose aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
         </div>
-
-        <!-- SECCIÓN 2: Clasificación -->
-        <div class="form-section">
-            <div class="section-head">
-                <i class="bi bi-grid-fill"></i>
-                <h5 class="section-head-title">Clasificación de Mercado</h5>
-            </div>
-            <div class="section-body">
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="label-pro m-0">Categoría de Activo</label>
-                            <button type="button" class="btn btn-sm btn-link p-0 text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#assetClassModal">
-                                <i class="bi bi-plus-circle-fill"></i>
-                            </button>
-                        </div>
-                        {{ form.asset_class }}
-                    </div>
-                    <div class="col-md-6">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="label-pro m-0">Moneda Base</label>
-                            <button type="button" class="btn btn-sm btn-link p-0 text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#currencyModal">
-                                <i class="bi bi-plus-circle-fill"></i>
-                            </button>
-                        </div>
-                        {{ form.currency }}
-                    </div>
-                    <div class="col-md-12">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="label-pro m-0">País de Emisión</label>
-                            <button type="button" class="btn btn-sm btn-link p-0 text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#countryModal">
-                                <i class="bi bi-plus-circle-fill"></i>
-                            </button>
-                        </div>
-                        {{ form.country }}
-                    </div>
-                    <div class="col-md-4">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="label-pro m-0">Sector</label>
-                            <button type="button" class="btn btn-sm btn-link p-0 text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#sectorModal">
-                                <i class="bi bi-plus-circle-fill"></i>
-                            </button>
-                        </div>
-                        {{ form.sector }}
-                    </div>
-                    <div class="col-md-4">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="label-pro m-0">Industria</label>
-                            <button type="button" class="btn btn-sm btn-link p-0 text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#industryModal">
-                                <i class="bi bi-plus-circle-fill"></i>
-                            </button>
-                        </div>
-                        {{ form.industry }}
-                    </div>
-                    <div class="col-md-4">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="label-pro m-0">Estrategia</label>
-                            <button type="button" class="btn btn-sm btn-link p-0 text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#strategyModal">
-                                <i class="bi bi-plus-circle-fill"></i>
-                            </button>
-                        </div>
-                        {{ form.strategy }}
-                    </div>
-                </div>
-            </div>
+        <div class="mt-5 space-y-4">
+            <label class="block q-row" data-for="currency country"><span class="label" id="qCodeLabel">Código</span>
+                <input id="qCode" class="field mt-1.5 uppercase" autocomplete="off">
+                <span id="qDetected" class="mt-1 block text-xs font-semibold text-emerald-700 min-h-[1rem]"></span>
+            </label>
+            <label class="block q-row" data-for="sector industry strategy asset_class currency country"><span class="label">Nombre</span>
+                <input id="qName" class="field mt-1.5" autocomplete="off">
+            </label>
+            <label class="block q-row" data-for="sector industry strategy asset_class"><span class="label">Código interno</span>
+                <input id="qShort" class="field mt-1.5 uppercase" autocomplete="off" placeholder="Ej.: TECH">
+            </label>
+            <label class="block q-row" data-for="currency"><span class="label">Símbolo</span>
+                <input id="qSymbol" class="field mt-1.5" maxlength="5" placeholder="Ej.: ¥">
+            </label>
+            <label class="block q-row" data-for="country"><span class="label">Región</span>
+                <select id="qRegion" class="field mt-1.5"><option value="">— Sin región —</option>{% for r in regions %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+            </label>
+            <label class="block q-row" data-for="industry"><span class="label">Sector</span>
+                <select id="qSector" class="field mt-1.5"><option value="">— Elige un sector —</option>{% for s in sectors %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+            </label>
+            <p id="qError" class="hidden text-sm text-red-600"></p>
         </div>
-
-        <!-- MODALES DE CREACIÓN RÁPIDA (EXTRA) -->
-        <div class="modal fade" id="assetClassModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-header border-0 bg-light rounded-top-4">
-                        <h5 class="modal-title fw-bold">Añadir Categoría de Activo</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Nombre de la Categoría</label>
-                            <input type="text" id="newAssetClassName" class="form-control" placeholder="Ej: Private Equity">
-                        </div>
-                        <div>
-                            <label class="small fw-bold text-muted mb-2">Código</label>
-                            <input type="text" id="newAssetClassCode" class="form-control text-uppercase" placeholder="Ej: PE">
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-primary bg-primary border-0 px-4 py-2 fw-bold" onclick="saveQuick('asset_class')">GUARDAR CATEGORÍA</button>
-                    </div>
-                </div>
-            </div>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="btn-soft" data-qclose>Cancelar</button>
+            <button type="submit" class="btn-primary" id="qSave"><i class="bi bi-plus-lg"></i> Añadir</button>
         </div>
-
-        <div class="modal fade" id="currencyModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-header border-0 bg-light rounded-top-4">
-                        <h5 class="modal-title fw-bold">Añadir Nueva Moneda</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Código ISO</label>
-                            <input type="text" id="newCurrencyCode" class="form-control text-uppercase" placeholder="Ej: JPY">
-                            <div id="currencyPreview" class="small mt-1 fw-bold text-primary" style="height: 20px; transition: opacity 0.2s; opacity: 0;"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Nombre Divisa</label>
-                            <input type="text" id="newCurrencyName" class="form-control" placeholder="Ej: Yen Japonés">
-                        </div>
-                        <div>
-                            <label class="small fw-bold text-muted mb-2">Símbolo</label>
-                            <input type="text" id="newCurrencySymbol" class="form-control" placeholder="Ej: ¥">
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-primary bg-primary border-0 px-4 py-2 fw-bold" onclick="saveQuick('currency')">GUARDAR MONEDA</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="countryModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-header border-0 bg-light rounded-top-4">
-                        <h5 class="modal-title fw-bold">Añadir Nuevo País</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Código ISO (2 letras)</label>
-                            <input type="text" id="newCountryCode" class="form-control text-uppercase" placeholder="Ej: JP">
-                            <div id="countryPreview" class="small mt-1 fw-bold text-primary" style="height: 20px; transition: opacity 0.2s; opacity: 0;"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Nombre del País</label>
-                            <input type="text" id="newCountryName" class="form-control" placeholder="Ej: Japón">
-                        </div>
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Región / Continente</label>
-                            <select id="countryRegion" class="form-select">
-                                <option value="">--- Seleccionar ---</option>
-                                {% for region in regions %}
-                                    <option value="{{ region.id }}">{{ region.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-primary bg-primary border-0 px-4 py-2 fw-bold" onclick="saveQuick('country')">GUARDAR PAÍS</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- MODALES DE CREACIÓN RÁPIDA -->
-        <div class="modal fade" id="sectorModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-header border-0 bg-light rounded-top-4">
-                        <h5 class="modal-title fw-bold">Añadir Nuevo Sector</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Nombre del Sector</label>
-                            <input type="text" id="newSectorName" class="form-control" placeholder="Ej: Inteligencia Artificial">
-                        </div>
-                        <div>
-                            <label class="small fw-bold text-muted mb-2">Código (3 letras)</label>
-                            <input type="text" id="newSectorCode" class="form-control text-uppercase" placeholder="Ej: GEN">
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-primary bg-primary border-0 px-4 py-2 fw-bold" onclick="saveQuick('sector')">GUARDAR SECTOR</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="industryModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-header border-0 bg-light rounded-top-4">
-                        <h5 class="modal-title fw-bold">Añadir Nueva Industria</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Sector Maestro</label>
-                            <select id="industrySector" class="form-select">
-                                <option value="">--- Seleccionar ---</option>
-                                {% for sector in form.sector.field.queryset %}
-                                    <option value="{{ sector.id }}">{{ sector.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Nombre Industria</label>
-                            <input type="text" id="newIndustryName" class="form-control" placeholder="Ej: SaaS Corporativo">
-                        </div>
-                        <div>
-                            <label class="small fw-bold text-muted mb-2">Código Industria</label>
-                            <input type="text" id="newIndustryCode" class="form-control text-uppercase" placeholder="Ej: SAAS">
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-primary bg-primary border-0 px-4 py-2 fw-bold" onclick="saveQuick('industry')">GUARDAR INDUSTRIA</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="strategyModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-header border-0 bg-light rounded-top-4">
-                        <h5 class="modal-title fw-bold">Añadir Estrategia</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="small fw-bold text-muted mb-2">Nombre Estrategia</label>
-                            <input type="text" id="newStrategyName" class="form-control" placeholder="Ej: ESG Excellence">
-                        </div>
-                        <div>
-                            <label class="small fw-bold text-muted mb-2">Código Estrategia</label>
-                            <input type="text" id="newStrategyCode" class="form-control text-uppercase" placeholder="Ej: ESG">
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-primary bg-primary border-0 px-4 py-2 fw-bold" onclick="saveQuick('strategy')">GUARDAR ESTRATEGIA</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- SECCIÓN 3: Estado -->
-        <div class="form-section">
-            <div class="section-head">
-                <i class="bi bi-gear-fill"></i>
-                <h5 class="section-head-title">Parámetros Operativos</h5>
-            </div>
-            <div class="section-body">
-                <div class="row g-4">
-                    <div class="col-12">
-                        <label class="label-pro">Descripción / Notas Adicionales</label>
-                        {{ form.description }}
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-check d-flex align-items-center gap-2">
-                            {{ form.is_active }}
-                            <label class="form-check-label fw-bold small text-dark" for="{{ form.is_active.id_for_label }}">HABILITADO PARA OPERAR</label>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-check d-flex align-items-center gap-2">
-                            {{ form.show_in_map }}
-                            <label class="form-check-label fw-bold small text-dark" for="{{ form.show_in_map.id_for_label }}">MOSTRAR EN MAPA DE CALOR</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Botones de Acción -->
-        <div class="action-row">
-            <a href="{% url 'products:list' %}" class="btn-cancel-pro">Cancelar</a>
-            <button type="submit" class="btn-save-pro">
-                {% if edit_mode %}GUARDAR CAMBIOS{% else %}AÑADIR ACTIVO{% endif %}
-            </button>
-        </div>
-
     </form>
+</dialog>
 
-    <div class="mt-5 text-center text-muted small pb-5">
-        Gestión de Activos Financieros · FondoCapital
-    </div>
+{{ product_form_data|json_script:"product-form-data" }}
+{% endblock %}
 
-</div>
+{% block head %}
+<style type="text/tailwindcss">
+    .step-title { @apply flex items-center gap-3 text-[15px] font-semibold; }
+    .step-num { @apply w-7 h-7 rounded-full bg-cotton-ink text-cotton-gold text-xs font-semibold flex items-center justify-center; }
+    .field.is-invalid { @apply border-red-400 ring-2 ring-red-100; }
+    .toggle { @apply relative flex items-center gap-3 p-4 rounded-2xl border border-cotton-line bg-white cursor-pointer transition-colors hover:border-cotton-gold; }
+    .toggle input { @apply sr-only; }
+    .toggle .switch { @apply ml-auto shrink-0 w-10 h-6 rounded-full bg-slate-200 relative transition-colors; }
+    .toggle .switch::after { content: ""; @apply absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform; }
+    .toggle:has(input:checked) { @apply border-cotton-ink bg-cotton-cream; }
+    .toggle:has(input:checked) .switch { @apply bg-cotton-ink; }
+    .toggle:has(input:checked) .switch::after { @apply translate-x-4; }
+    .toggle:has(input:focus-visible) { @apply ring-4 ring-cotton-gold/30; }
+</style>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const els = document.querySelectorAll("#proBusinessForm input, #proBusinessForm select, #proBusinessForm textarea");
-        els.forEach(el => {
-            if (el.type === 'checkbox') {
-                el.style.width = '20px';
-                el.style.height = '20px';
-                el.style.cursor = 'pointer';
-                return;
-            };
-            el.classList.add('input-pro');
-        });
-    });
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const data = JSON.parse($('product-form-data').textContent);
+    const form = $('productForm');
+    const f = (name) => form.elements[name];
+    const selText = (sel) => (sel.value ? sel.options[sel.selectedIndex].text : '');
 
-    // DICCIONARIO MAESTRO EXTENDIDO (100+ Monedas del Mundo)
-    const ISO_DATA = {
-        currencies: {
-            'USD': { name: 'Dólar Estadounidense', symbol: '$' },
-            'EUR': { name: 'Euro', symbol: '€' },
-            'GBP': { name: 'Libra Esterlina', symbol: '£' },
-            'JPY': { name: 'Yen Japonés', symbol: '¥' },
-            'CHF': { name: 'Franco Suizo', symbol: 'Fr.' },
-            'CAD': { name: 'Dólar Canadiense', symbol: '$' },
-            'AUD': { name: 'Dólar Australiano', symbol: '$' },
-            'CNY': { name: 'Yuan Chino', symbol: '¥' },
-            'HKD': { name: 'Dólar Hong Kong', symbol: '$' },
-            'NZD': { name: 'Dólar Neozelandés', symbol: '$' },
-            'SEK': { name: 'Corona Sueca', symbol: 'kr' },
-            'KRW': { name: 'Won Surcoreano', symbol: '₩' },
-            'SGD': { name: 'Dólar de Singapur', symbol: '$' },
-            'NOK': { name: 'Corona Noruega', symbol: 'kr' },
-            'MXN': { name: 'Peso Mexicano', symbol: '$' },
-            'INR': { name: 'Rupia India', symbol: '₹' },
-            'RUB': { name: 'Rublo Ruso', symbol: '₽' },
-            'ZAR': { name: 'Rand Sudafricano', symbol: 'R' },
-            'TRY': { name: 'Lira Turca', symbol: '₺' },
-            'BRL': { name: 'Real Brasileño', symbol: 'R$' },
-            'TWD': { name: 'Dólar Taiwanés', symbol: 'NT$' },
-            'DKK': { name: 'Corona Danesa', symbol: 'kr' },
-            'PLN': { name: 'Zloty Polaco', symbol: 'zł' },
-            'THB': { name: 'Baht Tailandés', symbol: '฿' },
-            'IDR': { name: 'Rupia Indonesia', symbol: 'Rp' },
-            'HUF': { name: 'Forinto Húngaro', symbol: 'Ft' },
-            'CZK': { name: 'Corona Checa', symbol: 'Kč' },
-            'ILS': { name: 'Shekel Israelí', symbol: '₪' },
-            'CLP': { name: 'Peso Chileno', symbol: '$' },
-            'PHP': { name: 'Peso Filipino', symbol: '₱' },
-            'AED': { name: 'Dirham EAU', symbol: 'د.إ' },
-            'COP': { name: 'Peso Colombiano', symbol: '$' },
-            'SAR': { name: 'Riyal Saudí', symbol: '﷼' },
-            'MYR': { name: 'Ringgit Malayo', symbol: 'RM' },
-            'RON': { name: 'Leu Rumano', symbol: 'lei' },
-            'ARS': { name: 'Peso Argentino', symbol: '$' },
-            'PEN': { name: 'Sol Peruano', symbol: 'S/' },
-            'BTC': { name: 'Bitcoin', symbol: '₿' },
-            'ETH': { name: 'Ethereum', symbol: 'Ξ' },
-            'USDT': { name: 'Tether', symbol: '₮' }
-        },
-        countries: {
-            'US': { name: 'Estados Unidos', region: 'Amer' },
-            'ES': { name: 'España', region: 'Euro' },
-            'DE': { name: 'Alemania', region: 'Euro' },
-            'FR': { name: 'Francia', region: 'Euro' },
-            'GB': { name: 'Reino Unido', region: 'Euro' },
-            'IT': { name: 'Italia', region: 'Euro' },
-            'PT': { name: 'Portugal', region: 'Euro' },
-            'JP': { name: 'Japón', region: 'Asia' },
-            'CN': { name: 'China', region: 'Asia' },
-            'MX': { name: 'México', region: 'Amer' },
-            'BR': { name: 'Brasil', region: 'Amer' },
-            'AR': { name: 'Argentina', region: 'Amer' },
-            'CL': { name: 'Chile', region: 'Amer' },
-            'CO': { name: 'Colombia', region: 'Amer' },
-            'CH': { name: 'Suiza', region: 'Euro' },
-            'CA': { name: 'Canadá', region: 'Amer' },
-            'AU': { name: 'Australia', region: 'Ocea' }
-        }
+    // Codigos ISO para autocompletar monedas y paises nuevos.
+    const ISO = {
+        currencies: { USD: ['Dólar estadounidense', '$'], EUR: ['Euro', '€'], GBP: ['Libra esterlina', '£'], JPY: ['Yen japonés', '¥'], CHF: ['Franco suizo', 'Fr.'], CAD: ['Dólar canadiense', '$'], AUD: ['Dólar australiano', '$'], CNY: ['Yuan chino', '¥'], HKD: ['Dólar de Hong Kong', '$'], NZD: ['Dólar neozelandés', '$'], SEK: ['Corona sueca', 'kr'], KRW: ['Won surcoreano', '₩'], SGD: ['Dólar de Singapur', '$'], NOK: ['Corona noruega', 'kr'], MXN: ['Peso mexicano', '$'], INR: ['Rupia india', '₹'], ZAR: ['Rand sudafricano', 'R'], TRY: ['Lira turca', '₺'], BRL: ['Real brasileño', 'R$'], TWD: ['Dólar taiwanés', 'NT$'], DKK: ['Corona danesa', 'kr'], PLN: ['Zloty polaco', 'zł'], THB: ['Baht tailandés', '฿'], IDR: ['Rupia indonesia', 'Rp'], HUF: ['Forinto húngaro', 'Ft'], CZK: ['Corona checa', 'Kč'], ILS: ['Shekel israelí', '₪'], CLP: ['Peso chileno', '$'], PHP: ['Peso filipino', '₱'], AED: ['Dírham de EAU', 'د.إ'], COP: ['Peso colombiano', '$'], SAR: ['Riyal saudí', '﷼'], MYR: ['Ringgit malayo', 'RM'], RON: ['Leu rumano', 'lei'], ARS: ['Peso argentino', '$'], PEN: ['Sol peruano', 'S/'], BTC: ['Bitcoin', '₿'], ETH: ['Ethereum', 'Ξ'], USDT: ['Tether', '₮'], USDC: ['USD Coin', '$'] },
+        countries: { US: ['Estados Unidos', 'North America', 'USD'], CA: ['Canadá', 'North America', 'CAD'], MX: ['México', 'Latin America', 'MXN'], BR: ['Brasil', 'Latin America', 'BRL'], AR: ['Argentina', 'Latin America', 'ARS'], CL: ['Chile', 'Latin America', 'CLP'], CO: ['Colombia', 'Latin America', 'COP'], PE: ['Perú', 'Latin America', 'PEN'], ES: ['España', 'Europe', 'EUR'], DE: ['Alemania', 'Europe', 'EUR'], FR: ['Francia', 'Europe', 'EUR'], IT: ['Italia', 'Europe', 'EUR'], PT: ['Portugal', 'Europe', 'EUR'], NL: ['Países Bajos', 'Europe', 'EUR'], IE: ['Irlanda', 'Europe', 'EUR'], LU: ['Luxemburgo', 'Europe', 'EUR'], BE: ['Bélgica', 'Europe', 'EUR'], GB: ['Reino Unido', 'Europe', 'GBP'], CH: ['Suiza', 'Europe', 'CHF'], SE: ['Suecia', 'Europe', 'SEK'], NO: ['Noruega', 'Europe', 'NOK'], DK: ['Dinamarca', 'Europe', 'DKK'], JP: ['Japón', 'Asia Pacific', 'JPY'], CN: ['China', 'Asia Pacific', 'CNY'], HK: ['Hong Kong', 'Asia Pacific', 'HKD'], KR: ['Corea del Sur', 'Asia Pacific', 'KRW'], TW: ['Taiwán', 'Asia Pacific', 'TWD'], IN: ['India', 'Asia Pacific', 'INR'], SG: ['Singapur', 'Asia Pacific', 'SGD'], AU: ['Australia', 'Asia Pacific', 'AUD'] },
     };
 
-    // Lógica de Autocompletado y Preview en Tiempo Real (REFORZADA)
-    function attachFills() {
-        const cCode = document.getElementById('newCurrencyCode');
-        const coCode = document.getElementById('newCountryCode');
-
-        if (cCode) {
-            cCode.addEventListener("input", function() {
-                const val = this.value.toUpperCase().trim();
-                const p = document.getElementById('currencyPreview');
-                const fn = document.getElementById('newCurrencyName');
-                const fs = document.getElementById('newCurrencySymbol');
-
-                if (ISO_DATA.currencies[val]) {
-                    fn.value = ISO_DATA.currencies[val].name;
-                    fs.value = ISO_DATA.currencies[val].symbol;
-                    p.innerText = `Detectado: ${ISO_DATA.currencies[val].name} (${ISO_DATA.currencies[val].symbol})`;
-                    p.style.opacity = '1';
-                } else {
-                    p.style.opacity = '0';
-                }
-            });
+    // ---------- ISIN ----------
+    const isinCheck = (v) => {
+        if (!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(v)) return 'format';
+        const digits = v.slice(0, -1).split('').map((c) => parseInt(c, 36)).join('');
+        let sum = 0;
+        [...digits].reverse().forEach((ch, i) => { let n = +ch; if (i % 2 === 0) { n *= 2; if (n > 9) n -= 9; } sum += n; });
+        return (10 - (sum % 10)) % 10 === +v.slice(-1) ? 'ok' : 'check';
+    };
+    const isinInput = f('isin');
+    const isinHint = $('hint-isin');
+    const isinDefault = isinHint ? isinHint.textContent : '';
+    function onIsin() {
+        const v = isinInput.value.replace(/[\s-]/g, '').toUpperCase();
+        if (isinInput.value !== v) isinInput.value = v;
+        if (!isinHint) return;
+        isinInput.classList.remove('is-invalid');
+        isinHint.className = 'mt-1.5 block text-xs text-slate-400';
+        if (!v) { isinHint.textContent = isinDefault; return; }
+        if (v.length < 12) { isinHint.textContent = `${v.length}/12 caracteres`; return; }
+        const r = isinCheck(v);
+        if (data.isins[v]) { isinHint.textContent = `Ya existe un activo con este ISIN: ${data.isins[v]}.`; isinHint.className = 'mt-1.5 block text-xs font-semibold text-red-600'; isinInput.classList.add('is-invalid'); return; }
+        if (r !== 'ok') {
+            isinHint.textContent = r === 'format' ? 'Formato: 2 letras de país + 9 caracteres + 1 dígito.' : 'El dígito de control no cuadra: revisa el ISIN.';
+            isinHint.className = 'mt-1.5 block text-xs font-semibold text-red-600'; isinInput.classList.add('is-invalid'); return;
         }
-
-        if (coCode) {
-            coCode.addEventListener("input", function() {
-                const val = this.value.toUpperCase().trim();
-                const p = document.getElementById('countryPreview');
-                const fn = document.getElementById('newCountryName');
-                const rs = document.getElementById('countryRegion');
-
-                if (ISO_DATA.countries[val]) {
-                    fn.value = ISO_DATA.countries[val].name;
-                    p.innerText = `Detectado: ${ISO_DATA.countries[val].name}`;
-                    p.style.opacity = '1';
-
-                    for (let i = 0; i < rs.options.length; i++) {
-                        if (rs.options[i].text.includes(ISO_DATA.countries[val].region)) {
-                            rs.selectedIndex = i;
-                            break;
-                        }
-                    }
-                } else {
-                    p.style.opacity = '0';
-                }
-            });
-        }
+        // ISIN valido: propone el pais si esta vacio.
+        const iso = v.slice(0, 2);
+        const countryId = data.countries[iso];
+        let extra = '';
+        if (countryId && !f('country').value) { f('country').value = countryId; extra = ` · País ${selText(f('country'))} seleccionado`; }
+        isinHint.textContent = `ISIN válido${extra}`;
+        isinHint.className = 'mt-1.5 block text-xs font-semibold text-emerald-700';
+        update();
     }
+    isinInput.addEventListener('input', onIsin);
+    f('ticker').addEventListener('input', () => { const v = f('ticker').value.toUpperCase(); if (f('ticker').value !== v) f('ticker').value = v; });
 
-    // Ejecutar inmediatamente y por seguridad al cargar el DOM
-    attachFills();
-    document.addEventListener("DOMContentLoaded", attachFills);
-
-    function saveQuick(type) {
-        let data = { type: type };
-        if (type === 'sector') {
-            data.name = document.getElementById('newSectorName').value;
-            data.code = document.getElementById('newSectorCode').value;
-        } else if (type === 'industry') {
-            data.sector_id = document.getElementById('industrySector').value;
-            data.name = document.getElementById('newIndustryName').value;
-            data.code = document.getElementById('newIndustryCode').value;
-        } else if (type === 'strategy') {
-            data.name = document.getElementById('newStrategyName').value;
-            data.code = document.getElementById('newStrategyCode').value;
-        } else if (type === 'asset_class') {
-            data.name = document.getElementById('newAssetClassName').value;
-            data.code = document.getElementById('newAssetClassCode').value;
-        } else if (type === 'currency') {
-            data.code = document.getElementById('newCurrencyCode').value;
-            data.name = document.getElementById('newCurrencyName').value;
-            data.symbol = document.getElementById('newCurrencySymbol').value;
-        } else if (type === 'country') {
-            data.iso_code = document.getElementById('newCountryCode').value;
-            data.name = document.getElementById('newCountryName').value;
-            data.region_id = document.getElementById('countryRegion').value;
-        }
-
-        fetch('/products/quick-add/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': '{{ csrf_token }}'
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => response.json())
-        .then(result => {
-            if (result.success) {
-                // Añadir al select correspondiente
-                const selectId = `id_${type}`;
-                const select = document.getElementById(selectId);
-                const option = new Option(result.name, result.id, true, true);
-                select.add(option);
-                
-                // Cerrar modal
-                const modalEl = document.getElementById(`${type}Modal`);
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                modal.hide();
-                
-                // Limpiar campos
-                const inputs = modalEl.querySelectorAll('input, select');
-                inputs.forEach(i => i.value = '');
-            } else {
-                alert("Error al guardar: " + result.error);
-            }
+    // ---------- Industrias segun sector ----------
+    const industry = f('industry');
+    const allIndustries = [...industry.options].map((o) => ({ value: o.value, text: o.text }));
+    function filterIndustries() {
+        const sector = f('sector').value;
+        const current = industry.value;
+        industry.replaceChildren();
+        allIndustries.forEach((o) => {
+            if (!o.value || !sector || String(data.industrySector[o.value]) === sector) industry.add(new Option(o.text, o.value));
         });
+        industry.value = [...industry.options].some((o) => o.value === current) ? current : '';
     }
+    f('sector').addEventListener('change', () => { filterIndustries(); update(); });
+    industry.addEventListener('change', () => {
+        // Elegir industria sin sector rellena el sector.
+        const s = data.industrySector[industry.value];
+        if (s && !f('sector').value) { f('sector').value = s; filterIndustries(); }
+        update();
+    });
+
+    // ---------- Vista previa ----------
+    function update() {
+        const name = f('name').value.trim();
+        $('pvName').textContent = name || 'Nombre del activo';
+        $('pvAvatar').textContent = (f('ticker').value || name).replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+        $('pvCodes').textContent = [f('ticker').value, f('isin').value].filter(Boolean).join(' · ') || 'Ticker · ISIN';
+        $('pvClass').textContent = selText(f('asset_class')) || '—';
+        $('pvCurrency').textContent = selText(f('currency')) || '—';
+        $('pvCountry').textContent = selText(f('country')) || '—';
+        $('pvSector').textContent = [selText(f('sector')), selText(f('industry'))].filter(Boolean).join(' · ') || '—';
+        $('pvState').innerHTML = f('is_active').checked ? '<span class="text-emerald-700 font-semibold">Operativo</span>' : '<span class="text-slate-400 font-semibold">Deshabilitado</span>';
+
+        const checks = [
+            ['Nombre', !!name, true], ['Clase de activo', !!f('asset_class').value, true], ['Moneda', !!f('currency').value, true],
+            ['Ticker o ISIN', !!(f('ticker').value || f('isin').value), false], ['País', !!f('country').value, false],
+            ['Sector', !!f('sector').value, false], ['Descripción', !!f('description').value.trim(), false],
+        ];
+        const done = checks.filter((c) => c[1]).length;
+        $('pvPct').textContent = `${Math.round(done / checks.length * 100)}%`;
+        $('pvBar').style.width = `${done / checks.length * 100}%`;
+        $('pvChecklist').innerHTML = checks.map(([label, ok, req]) =>
+            `<li class="flex items-center gap-2 ${ok ? 'text-slate-400' : req ? 'text-red-600 font-semibold' : 'text-slate-500'}"><i class="bi ${ok ? 'bi-check-circle-fill text-emerald-600' : req ? 'bi-exclamation-circle' : 'bi-circle'}"></i>${label}${req && !ok ? ' (obligatorio)' : ''}</li>`).join('');
+    }
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+
+    form.addEventListener('submit', (e) => {
+        const missing = ['name', 'asset_class', 'currency'].filter((n) => !f(n).value.trim());
+        missing.forEach((n) => f(n).classList.add('is-invalid'));
+        if (missing.length) { e.preventDefault(); f(missing[0]).focus(); return; }
+        form.querySelectorAll('button[type=submit]').forEach((b) => { b.disabled = true; });
+        document.querySelectorAll('button[form=productForm]').forEach((b) => { b.disabled = true; });
+    });
+
+    // ---------- Alta rapida ----------
+    const dlg = $('quickDialog');
+    const TITLES = { asset_class: 'Clase de activo', currency: 'Moneda', country: 'País', sector: 'Sector', industry: 'Industria', strategy: 'Estrategia' };
+    let qType = null;
+    document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
+        qType = b.dataset.quick;
+        $('qTitle').textContent = `Nueva ${TITLES[qType].toLowerCase()}`.replace('Nueva país', 'Nuevo país').replace('Nueva sector', 'Nuevo sector');
+        $('qKicker').textContent = 'Alta rápida';
+        document.querySelectorAll('.q-row').forEach((r) => r.classList.toggle('hidden', !r.dataset.for.split(' ').includes(qType)));
+        $('qCodeLabel').textContent = qType === 'country' ? 'Código ISO del país (2 letras)' : 'Código ISO de la moneda';
+        $('qCode').placeholder = qType === 'country' ? 'Ej.: JP' : 'Ej.: JPY';
+        ['qCode', 'qName', 'qShort', 'qSymbol'].forEach((id) => { $(id).value = ''; });
+        $('qRegion').value = ''; $('qSector').value = qType === 'industry' ? f('sector').value : '';
+        $('qDetected').textContent = ''; $('qError').classList.add('hidden');
+        dlg.showModal();
+        (qType === 'currency' || qType === 'country' ? $('qCode') : $('qName')).focus();
+    }));
+    dlg.querySelectorAll('[data-qclose]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    $('qCode').addEventListener('input', () => {
+        const v = $('qCode').value.toUpperCase().trim();
+        $('qCode').value = v;
+        const hit = qType === 'currency' ? ISO.currencies[v] : ISO.countries[v];
+        $('qDetected').textContent = hit ? `Detectado: ${hit[0]}` : '';
+        if (!hit) return;
+        $('qName').value = hit[0];
+        if (qType === 'currency') $('qSymbol').value = hit[1];
+        if (qType === 'country') { const opt = [...$('qRegion').options].find((o) => o.text === hit[1]); if (opt) $('qRegion').value = opt.value; }
+    });
+    $('quickForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = { type: qType, name: $('qName').value };
+        if (qType === 'currency') Object.assign(body, { code: $('qCode').value, symbol: $('qSymbol').value });
+        else if (qType === 'country') Object.assign(body, { iso_code: $('qCode').value, region_id: $('qRegion').value, currency: (ISO.countries[$('qCode').value] || [])[2] || '' });
+        else Object.assign(body, { code: $('qShort').value || $('qName').value.slice(0, 6) });
+        if (qType === 'industry') body.sector_id = $('qSector').value;
+        const btn = $('qSave'); btn.disabled = true;
+        try {
+            const res = await fetch(data.quickAddUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': form.elements.csrfmiddlewaretoken.value },
+                body: JSON.stringify(body),
+            });
+            const out = await res.json();
+            if (!out.success) throw new Error(out.error || 'No se pudo guardar.');
+            if (qType === 'industry') {
+                data.industrySector[out.id] = out.sector_id;
+                allIndustries.push({ value: String(out.id), text: out.name });
+                f('sector').value = out.sector_id; filterIndustries();
+            } else {
+                f(qType).add(new Option(out.name, out.id));
+                if (qType === 'country') data.countries[out.iso_code] = out.id;
+                if (qType === 'sector') $('qSector').add(new Option(out.name, out.id));
+            }
+            f(qType).value = out.id;
+            f(qType).classList.remove('is-invalid');
+            dlg.close();
+            update();
+        } catch (err) {
+            $('qError').textContent = err.message; $('qError').classList.remove('hidden');
+        } finally { btn.disabled = false; }
+    });
+
+    filterIndustries();
+    if (isinInput.value) onIsin();
+    update();
+})();
 </script>
 {% endblock %}

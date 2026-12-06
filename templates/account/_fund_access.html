@@ -1,0 +1,38 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{% block title %}Acceso privado{% endblock %} · FondoCapital</title>
+    <link rel="stylesheet" href="{% static 'css/fund-login.css' %}">
+</head>
+<body>
+    <div class="fc-login">
+        <aside class="fc-brand-panel">
+            <a class="fc-brand" href="{% url 'home:index' %}" aria-label="FondoCapital, inicio">
+                <span class="fc-mark" aria-hidden="true">F</span>
+                <span>Fondo<b>Capital</b><small>Fondo familiar privado</small></span>
+            </a>
+            <div class="fc-brand-copy">
+                <p class="fc-eyebrow">Tu espacio privado</p>
+                <p class="fc-brand-title">Tu inversión,<br><em>de cerca.</em></p>
+                <p class="fc-brand-desc">Consulta tus participaciones, sigue su evolución y ten tus informes a mano.</p>
+            </div>
+            <a class="fc-home" href="{% url 'home:index' %}"><span aria-hidden="true">←</span> Volver a la página principal</a>
+        </aside>
+        <main class="fc-login-main">
+            <section class="fc-login-card" aria-labelledby="access-title">
+                {% block intro %}{% endblock %}
+                {% if messages %}
+                <ul class="fc-messages" role="status">
+                    {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+                {% block access_content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+</body>
+</html>

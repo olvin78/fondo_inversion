@@ -1,0 +1,25 @@
+{% extends "account/_fund_access.html" %}
+{% load socialaccount %}
+
+{% block title %}Confirmar correo{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Verificación de correo</p>
+    <h1 id="access-title">Confirma tu correo</h1>
+    <p class="fc-intro">Si estás creando una cuenta, sigue el enlace de verificación para terminar el registro. Si ya tienes cuenta, puedes volver a entrar con tu correo y contraseña.</p>
+{% endblock %}
+
+{% block access_content %}
+    <p class="fc-access-link"><a href="{% url 'account_login' %}">Volver a iniciar sesión</a></p>
+    {% if SOCIALACCOUNT_ENABLED %}
+        {% get_providers as providers %}
+        {% for provider in providers %}
+            {% if provider.id == "google" %}
+            <div class="fc-social">
+                <p>¿Ya tienes una cuenta y quieres entrar con Google? Vincúlala primero desde tu sesión.</p>
+                <a class="btn" href="{% url 'google_login' %}?process=connect">Vincular Google a mi cuenta</a>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endblock %}

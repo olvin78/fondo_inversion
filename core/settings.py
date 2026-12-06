@@ -16,10 +16,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # --------------------------------------------------
 # VARIABLES DE ENTORNO
 # --------------------------------------------------
-SECRET_KEY = os.getenv("SECRET_KEY", "clave-insegura-de-django")
-DEBUG = os.getenv("DEBUG", "True") == "True"
+# Por defecto, modo seguro: el modo depuracion solo se activa si DEBUG=True.
+DEBUG = os.getenv("DEBUG", "False") == "True"
+
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured("Falta SECRET_KEY en el entorno de produccion.")
+    SECRET_KEY = "clave-insegura-solo-para-desarrollo"
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
+
+# Direccion publica de la plataforma para los documentos (p. ej. https://fondocapital.example.com).
+# Si esta vacia se usa la direccion desde la que se genera el documento.
+SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
 
 CSRF_TRUSTED_ORIGINS = os.getenv(
     "CSRF_TRUSTED_ORIGINS", ""
@@ -141,6 +152,23 @@ AUTH_PASSWORD_VALIDATORS = [
 # --------------------------------------------------
 LANGUAGE_CODE = "es-es"
 TIME_ZONE = "Europe/Madrid"
+
+# Redis se utiliza únicamente como broker para tareas asíncronas.
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/0")
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_IGNORE_RESULT = True
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    "ibkr-flex-daily": {
+        "task": "applications.investors.tasks.sync_ibkr_flex",
+        "schedule": crontab(hour=7, minute=0),
+    },
+    "fondo-capital-2026-fee-notice": {
+        "task": "applications.investors.tasks.publish_annual_closing_notice",
+        "schedule": crontab(hour=9, minute=0, day_of_month=15, month_of_year=1),
+    },
+}
 USE_I18N = True
 USE_TZ = True
 
@@ -167,9 +195,20 @@ LOGOUT_REDIRECT_URL = "/"
 
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
+ACCOUNT_SIGNUP_REDIRECT_URL = "accounts:signup_complete"
 ACCOUNT_LOGIN_METHODS = ["email"]
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = os.getenv("ACCOUNT_DEFAULT_HTTP_PROTOCOL")
+
+# En desarrollo, allauth guarda los correos en un buzón local en vez de
+# intentar conectarse a un SMTP inexistente. Esto no afecta a Brevo.
+EMAIL_BACKEND = os.getenv("DJANGO_EMAIL_BACKEND") or (
+    "django.core.mail.backends.filebased.EmailBackend"
+    if DEBUG else "django.core.mail.backends.smtp.EmailBackend"
+)
+if DEBUG and EMAIL_BACKEND == "django.core.mail.backends.filebased.EmailBackend":
+    EMAIL_FILE_PATH = BASE_DIR / ".local" / "account-mail"
+    EMAIL_FILE_PATH.mkdir(mode=0o700, parents=True, exist_ok=True)
 
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 DEFAULT_FROM_EMAIL = os.getenv(
@@ -185,16 +224,17 @@ CONTACT_RECIPIENTS = [
 # --------------------------------------------------
 # GOOGLE LOGIN
 # --------------------------------------------------
-SOCIALACCOUNT_PROVIDERS = {
-    "google": {
+SOCIALACCOUNT_PROVIDERS = {"google": {"SCOPE": ["profile", "email"]}}
+google_client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+google_secret_key = os.getenv("GOOGLE_SECRET_KEY", "").strip()
+if google_client_id and google_secret_key:
+    SOCIALACCOUNT_PROVIDERS["google"].update({
         "APP": {
-            "client_id": os.getenv("GOOGLE_CLIENT_ID"),
-            "secret": os.getenv("GOOGLE_SECRET_KEY"),
+            "client_id": google_client_id,
+            "secret": google_secret_key,
             "key": "",
         },
-        "SCOPE": ["profile", "email"],
-    }
-}
+    })
 
 ALLAUTH_UI_THEME = "corporate"
 
@@ -207,7 +247,28 @@ RECAPTCHA_THRESHOLD = float(os.getenv("RECAPTCHA_THRESHOLD", "0.5"))
 
 # --------------------------------------------------
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# --------------------------------------------------
+# COMISIONES DEL GESTOR
+# --------------------------------------------------
+# Usuario que recibe las comisiones de gestion (en participaciones).
+FUND_FEE_RECIPIENT = os.getenv("FUND_FEE_RECIPIENT", "olvin")
+FUND_ENTRY_FEE_RATE = os.getenv("FUND_ENTRY_FEE_RATE", "0.01")
+
 # Hijack Config
 HIJACK_PERMISSION_CHECK = "core.hijack_permissions.can_hijack"
+# Sin el recuadro flotante de la libreria: las plantillas muestran su propia franja "Estás viendo… como".
+HIJACK_INSERT_BEFORE = None
 HIJACK_LOGOUT_REDIRECT_URL = "/investors/list/"  # O donde prefieras volver al salir
 getcontext().prec = 28  # precisión interna alta
+
+
+# --------------------------------------------------
+# SEGURIDAD EN PRODUCCION (la web se sirve por HTTPS)
+# --------------------------------------------------
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"

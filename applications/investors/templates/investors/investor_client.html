@@ -1,0 +1,321 @@
+{% extends "cliente/layout.html" %}
+{% load l10n %}
+{# Ficha del inversor vista por el propio inversor. Datos: services/client_file.py #}
+
+{% block title %}Mi inversión{% endblock %}
+{% block breadcrumb %}Mi cuenta · {{ investor.client_code }}{% endblock %}
+{% block page_title %}Mi inversión{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:communication_list' %}" class="btn-soft" title="Comunicaciones"><i class="bi bi-chat-square-text"></i><span class="hidden md:inline">Mensajes</span>{% if cf.unread_messages %}<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-cotton-gold text-cotton-ink text-[11px] font-bold flex items-center justify-center">{{ cf.unread_messages }}</span>{% endif %}</a>
+<a href="{% url 'investors:notification_list' %}?investor={{ investor.pk }}" class="btn-gold"><i class="bi bi-file-earmark-text"></i><span class="hidden sm:inline">Mis informes</span></a>
+{% endblock %}
+
+{% block content %}
+{% with u=investor.user %}
+
+<!-- ============ CABECERA ============ -->
+<section class="relative overflow-hidden rounded-3xl p-6 md:p-8 text-white bg-[radial-gradient(120%_140%_at_100%_0%,#1B3B66_0%,#0B1F3A_45%,#06142A_100%)]">
+    <div class="absolute -right-16 -bottom-24 w-72 h-72 rounded-full bg-cotton-gold/10 blur-3xl"></div>
+    <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="flex items-center gap-4 min-w-0">
+            <span class="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink text-xl font-semibold flex items-center justify-center">{% if u.first_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</span>
+            <div class="min-w-0">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-white/40">Hola,</p>
+                <h2 class="font-display text-3xl md:text-4xl truncate">{{ u.first_name|default:u.username }}</h2>
+                {% if cf.first_date %}
+                <p class="mt-2 text-sm text-white/65"><span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><span class="text-white/75">Tu número</span> <b class="text-[#E5C992] tabular">{{ investor.client_code }}</b></span> · Inversor desde {{ cf.first_date|date:"F Y" }}</p>
+                {% else %}
+                <div class="mt-3 inline-flex flex-col gap-1 rounded-xl border border-white/15 bg-white/10 px-3 py-2">
+                    <span class="text-xs text-white/75">Tu número de inversor</span>
+                    <strong class="text-2xl text-[#E5C992] tabular">{{ investor.client_code }}</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="lg:text-right shrink-0">
+            <p class="text-[10px] uppercase tracking-[0.2em] text-white/40">Valor de tu inversión</p>
+            <p class="mt-1 text-4xl md:text-5xl font-semibold tabular">{{ cf.value|floatformat:"2g" }} <span class="text-xl text-white/50">€</span></p>
+            <p class="mt-2 text-sm">
+                {% if cf.contributed > 0 %}<span class="font-semibold {% if cf.result >= 0 %}text-emerald-300{% else %}text-red-300{% endif %}">{% if cf.result > 0 %}+{% endif %}{{ cf.result|floatformat:"2g" }} €{% if cf.result_pct is not None %} ({% if cf.result_pct > 0 %}+{% endif %}{{ cf.result_pct|floatformat:2 }} %){% endif %}</span> <span class="text-white/45">desde que invertiste</span>{% endif %}
+            </p>
+            {% if cf.nav_date %}<p class="mt-1 text-xs text-white/45">Datos a {{ cf.nav_date|date:"d/m/Y" }}</p>{% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ KPIs ============ -->
+<div class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-5"><p class="label">Has aportado</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ cf.contributed|floatformat:"2g" }} €</p><p class="mt-1 text-xs text-slate-400">Neto de reembolsos</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Valor actual</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ cf.value|floatformat:"2g" }} €</p><p class="mt-1 text-xs text-slate-400">Al último valor publicado</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Rendimiento</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular {% if cf.result > 0 %}text-emerald-700{% elif cf.result < 0 %}text-red-600{% endif %}">{% if cf.result > 0 %}+{% endif %}{{ cf.result|floatformat:"2g" }} €</p><p class="mt-1 text-xs text-slate-400">{% if cf.result_pct is not None %}{% if cf.result_pct > 0 %}+{% endif %}{{ cf.result_pct|floatformat:2 }} % sobre lo aportado{% else %}Sin aportaciones{% endif %}</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Participaciones</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ cf.participations|floatformat:"4g" }}</p><p class="mt-1 text-xs text-slate-400">{{ cf.positions|length }} fondo{{ cf.positions|length|pluralize }}</p></div>
+</div>
+
+<div class="mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
+    <div class="space-y-4 min-w-0">
+
+        <!-- Evolucion -->
+        <section class="card overflow-hidden">
+            <div class="card-head flex-wrap gap-3">
+                <div><h2 class="card-title">Evolución de tu inversión</h2><p class="text-xs text-slate-400 mt-0.5" id="chartSummary">—</p></div>
+                <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 text-xs font-semibold" id="rangeBtns">
+                    <button type="button" class="seg" data-range="today">Hoy</button>
+                    <button type="button" class="seg" data-range="7d">7D</button>
+                    <button type="button" class="seg" data-range="15d">15D</button>
+                    <button type="button" class="seg" data-range="30d">1M</button>
+                    <button type="button" class="seg" data-range="6m">6M</button>
+                    <button type="button" class="seg" data-range="1y">1A</button>
+                    <button type="button" class="seg is-active" data-range="all">Todo</button>
+                </div>
+            </div>
+            <form id="customRange" class="px-5 pt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span class="label">Fechas</span>
+                <input type="date" name="start" class="field !h-9 !w-auto !text-xs" aria-label="Desde">
+                <span class="text-slate-400">a</span>
+                <input type="date" name="end" class="field !h-9 !w-auto !text-xs" aria-label="Hasta">
+                <button class="btn-soft !h-9 !text-xs">Aplicar</button>
+            </form>
+            <div class="px-5 pt-3 flex flex-wrap gap-2 text-xs font-semibold" id="seriesBtns">
+                <button type="button" class="chip is-on" data-series="0"><span class="w-2.5 h-2.5 rounded-full bg-cotton-gold"></span> Valor</button>
+                <button type="button" class="chip is-on" data-series="1"><span class="w-2.5 h-2.5 rounded-full bg-cotton-dark"></span> Aportado</button>
+                <button type="button" class="chip" data-series="2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Rendimiento</button>
+            </div>
+            <div class="px-3 pb-4 pt-2 h-[300px] md:h-[340px] relative">
+                <canvas id="evoChart"></canvas>
+                <p id="chartEmpty" class="hidden absolute inset-0 flex items-center justify-center text-sm text-slate-400 text-center px-6">Aquí verás la evolución en cuanto el fondo publique nuevos valores.</p>
+            </div>
+        </section>
+
+        <!-- Fondos -->
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Tus fondos</h2></div>
+            {% if cf.positions %}
+            <div class="overflow-x-auto mt-3">
+                <table class="w-full text-sm whitespace-nowrap">
+                    <thead><tr class="text-left text-[11px] uppercase tracking-wider text-slate-400 border-y border-cotton-line/70 bg-cotton-cream/60">
+                        <th class="px-5 py-2.5 font-semibold">Fondo</th><th class="px-3 py-2.5 font-semibold text-right">Participaciones</th>
+                        <th class="px-3 py-2.5 font-semibold text-right hidden 2xl:table-cell">Precio medio</th><th class="px-3 py-2.5 font-semibold text-right hidden lg:table-cell">Valor part.</th>
+                        <th class="px-3 py-2.5 font-semibold text-right">Valor</th><th class="px-5 py-2.5 font-semibold text-right hidden sm:table-cell">Rendimiento</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for p in cf.positions %}
+                        <tr>
+                            <td class="px-5 py-3.5"><span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ p.color }}"></span><span class="font-semibold">{{ p.fund.name }}</span></span>{% if p.nav_date %}<span class="block pl-5 text-[11px] text-slate-400">Valor del {{ p.nav_date|date:"d/m/Y" }}</span>{% endif %}</td>
+                            <td class="px-3 py-3.5 text-right tabular">{{ p.participations|floatformat:"4g" }}</td>
+                            <td class="px-3 py-3.5 text-right tabular hidden 2xl:table-cell text-slate-500">{% if p.average_price %}{{ p.average_price|floatformat:"4g" }} €{% else %}—{% endif %}</td>
+                            <td class="px-3 py-3.5 text-right tabular hidden lg:table-cell">{{ p.nav|floatformat:"4g" }} €</td>
+                            <td class="px-3 py-3.5 text-right tabular font-semibold">{{ p.value|floatformat:"2g" }} €</td>
+                            <td class="px-5 py-3.5 text-right tabular hidden sm:table-cell {% if p.result > 0 %}text-emerald-700{% elif p.result < 0 %}text-red-600{% else %}text-slate-500{% endif %}">{% if p.result > 0 %}+{% endif %}{{ p.result|floatformat:"2g" }} €{% if p.result_pct is not None %}<span class="block text-[11px]">{% if p.result_pct > 0 %}+{% endif %}{{ p.result_pct|floatformat:2 }} %</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="px-5 pb-8 pt-4 text-center text-sm text-slate-400">Todavía no tienes participaciones. Cuando hagas tu primera aportación aparecerá aquí.</div>
+            {% endif %}
+        </section>
+
+        <!-- Movimientos -->
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Tus movimientos</h2><span class="text-[11px] text-slate-400">{{ cf.movements|length }} en total</span></div>
+            <ul class="mt-2 divide-y divide-cotton-line/60" id="movList">
+                {% for m in cf.movements %}
+                <li class="px-5 py-3 flex items-center gap-3 {% if forloop.counter > 6 %}extra-mov hidden{% endif %} {% if m.reversed %}opacity-50{% endif %}">
+                    <span class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center {% if m.tx.reversal_of_id %}bg-slate-100 text-slate-500{% elif m.sign > 0 %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}"><i class="bi {% if m.tx.reversal_of_id %}bi-arrow-counterclockwise{% elif m.sign > 0 %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-semibold">{{ m.label }}{% if m.reversed %} <span class="ml-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-bold uppercase">Anulado</span>{% endif %}</span>
+                        <span class="block text-[11px] text-slate-400 truncate">{{ m.tx.created_at|date:"d/m/Y" }} · {{ m.tx.fund.name }} · {{ m.tx.participations|floatformat:"4g" }} part. a {{ m.tx.nav_price|floatformat:"4g" }} €</span>
+                    </span>
+                    <span class="text-right tabular font-semibold {% if m.sign > 0 %}text-emerald-700{% else %}text-red-600{% endif %}">{% if m.sign > 0 %}+{% else %}−{% endif %}{{ m.tx.amount|floatformat:"2g" }} €</span>
+                </li>
+                {% empty %}
+                <li class="px-5 pb-6 pt-2 text-sm text-slate-400">Aún no hay movimientos.</li>
+                {% endfor %}
+            </ul>
+            {% if cf.movements|length > 6 %}
+            <div class="px-5 py-3 border-t border-cotton-line/60"><button type="button" id="moreMov" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ver los {{ cf.movements|length|add:"-6" }} anteriores <i class="bi bi-chevron-down"></i></button></div>
+            {% endif %}
+        </section>
+
+        <!-- Comunicaciones -->
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Comunicaciones</h2><a href="{% url 'investors:communication_list' %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ir a mensajes <i class="bi bi-arrow-right"></i></a></div>
+            <div class="px-2 pb-2 pt-2">
+                {% for t in cf.threads|slice:":5" %}
+                <details class="group rounded-xl open:bg-cotton-cream/70">
+                    <summary class="flex gap-3 p-3 rounded-xl cursor-pointer list-none hover:bg-cotton-cream transition-colors">
+                        <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full {% if t.last.sender.is_staff and not t.last.is_read %}bg-cotton-gold{% else %}bg-slate-200{% endif %}"></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold truncate">{{ t.root.subject }}</span>
+                            <span class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">{% include "investors/_comm_category.html" with c=t.root %}<span>{{ t.last.created_at|date:"d M Y" }}</span>{% if t.reply_count %}<span><i class="bi bi-chat"></i> {{ t.reply_count }}</span>{% endif %}</span>
+                        </span>
+                        <i class="bi bi-chevron-down text-slate-400 text-xs mt-1.5 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="px-3 pb-3 space-y-2">
+                        {% for m in t.messages %}
+                        <div class="p-3 rounded-xl bg-white border border-cotton-line/70 {% if not m.sender.is_staff %}ml-4 border-l-2 border-l-cotton-gold{% endif %}">
+                            <div class="flex justify-between gap-2 text-[11px] text-slate-400"><span class="font-semibold text-cotton-dark">{% if m.sender.is_staff %}{{ m.sender.get_full_name|default:"Gestor" }} · Gestor{% else %}Tú{% endif %}</span><span>{{ m.created_at|date:"d/m/Y H:i" }}</span></div>
+                            <p class="mt-1.5 text-xs text-slate-600 whitespace-pre-line leading-relaxed">{{ m.message }}</p>
+                            {% if m.attachment %}<a href="{{ m.attachment.url }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-cotton-gold-dark hover:underline"><i class="bi bi-download"></i> Descargar documento</a>{% endif %}
+                        </div>
+                        {% endfor %}
+                        <a href="{% url 'investors:communication_reply' t.root.pk %}" class="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-cotton-gold-dark hover:underline"><i class="bi bi-reply"></i> Responder</a>
+                    </div>
+                </details>
+                {% empty %}
+                <p class="px-3 pb-4 text-sm text-slate-400">No tienes comunicaciones todavía.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- ============ LATERAL ============ -->
+    <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+        <!-- Reparto -->
+        <section class="card p-5 md:p-6">
+            <h2 class="card-title">Reparto de tu inversión</h2>
+            {% if cf.value > 0 %}
+            <div class="mt-4 h-[180px] relative">
+                <canvas id="allocChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><span class="text-[10px] uppercase tracking-wider text-slate-400">Total</span><span class="font-semibold tabular">{{ cf.value|floatformat:"0g" }} €</span></div>
+            </div>
+            <ul class="mt-4 space-y-1.5 text-sm">
+                {% for p in cf.positions %}{% if p.value > 0 %}
+                <li class="flex justify-between gap-3"><span class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 shrink-0 rounded-full" style="background: {{ p.color }}"></span><span class="truncate">{{ p.fund.name }}</span></span><span class="font-semibold tabular">{{ p.weight|floatformat:1 }} %</span></li>
+                {% endif %}{% endfor %}
+            </ul>
+            {% else %}
+            <p class="mt-3 text-sm text-slate-400">Sin posiciones todavía.</p>
+            {% endif %}
+        </section>
+
+        <!-- Datos personales -->
+        <section class="card p-5 md:p-6">
+            <div class="flex items-center justify-between"><h2 class="card-title">Tus datos</h2><a href="{% url 'accounts:profile' %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Mi perfil</a></div>
+            <div class="mt-3">
+                <div class="flex justify-between text-[11px] text-slate-400"><span>Ficha completa</span><span class="tabular">{{ cf.profile_percent }} %</span></div>
+                <div class="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-cotton-gold rounded-full" style="width: {{ cf.profile_percent }}%"></div></div>
+            </div>
+            <dl class="mt-4 space-y-2.5 text-sm">
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Nombre</dt><dd class="text-right truncate">{{ u.get_full_name|default:u.username }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Documento</dt><dd class="text-right tabular">{{ investor.document_id|default:"—" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Email</dt><dd class="text-right truncate">{{ u.email|default:"—" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Teléfono</dt><dd class="text-right">{{ investor.phone|default:"—" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Nacimiento</dt><dd class="text-right">{{ investor.birth_date|date:"d/m/Y"|default:"—" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Dirección</dt><dd class="text-right">{% if investor.address %}{{ investor.address }}{% if investor.postal_code or investor.city %}<span class="block text-xs text-slate-400">{{ investor.postal_code }} {{ investor.city }}</span>{% endif %}{% else %}—{% endif %}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">País</dt><dd class="text-right">{{ investor.country|default:"—" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Perfil de riesgo</dt><dd class="text-right">{% if investor.risk_level %}<span class="px-2 py-0.5 rounded-md text-xs font-semibold {% if investor.risk_level == 'HIGH' %}bg-red-50 text-red-600{% elif investor.risk_level == 'MEDIUM' %}bg-amber-50 text-amber-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">{{ investor.get_risk_level_display }}</span>{% else %}—{% endif %}</dd></div>
+            </dl>
+            {% if cf.missing_fields %}
+            <p class="mt-4 p-3 rounded-xl bg-amber-50 text-xs text-amber-800 leading-relaxed"><i class="bi bi-info-circle"></i> Faltan algunos datos ({{ cf.missing_fields|join:", "|lower }}). Escríbenos por <a href="{% url 'investors:communication_list' %}" class="font-semibold underline">mensajes</a> para completarlos.</p>
+            {% endif %}
+        </section>
+
+        <!-- Ayuda -->
+        <section class="card p-5 bg-cotton-ink text-white border-0">
+            <p class="text-sm font-semibold"><i class="bi bi-headset text-cotton-gold"></i> ¿Tienes alguna duda?</p>
+            <p class="mt-1.5 text-xs text-white/60 leading-relaxed">Escríbenos desde Comunicaciones y te responderemos lo antes posible.</p>
+            <a href="{% url 'investors:communication_list' %}?nuevo=1" class="btn-gold mt-4 w-full"><i class="bi bi-chat-square-text"></i> Escribir al gestor</a>
+        </section>
+
+        <p class="px-1 text-[11px] text-slate-400 leading-relaxed">El valor de la participación puede subir o bajar. Las rentabilidades pasadas no garantizan resultados futuros. <a href="{% url 'home:legal' 'aviso-de-riesgo' %}" class="underline">Aviso de riesgo</a>.</p>
+    </aside>
+</div>
+
+{{ cf.series|json_script:"client-series" }}
+<script id="alloc-data" type="application/json">[{% for p in cf.positions %}{% if p.value > 0 %}{"name": "{{ p.fund.name|escapejs }}", "value": {{ p.value|unlocalize }}, "color": "{{ p.color }}"},{% endif %}{% endfor %}null]</script>
+{% endwith %}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .seg { @apply px-2.5 h-7 rounded-lg text-slate-500 transition-colors; }
+    .seg.is-active { @apply bg-white text-cotton-dark shadow-sm; }
+    .chip { @apply inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg border border-cotton-line text-slate-400 transition-colors; }
+    .chip.is-on { @apply text-cotton-dark bg-white border-cotton-gold/60; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const series = JSON.parse(document.getElementById('client-series').textContent);
+    const fmt = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(v);
+    const DAYS = { today: 0, '7d': 7, '15d': 15, '30d': 30, '6m': 183, '1y': 365 };
+    const visible = [true, true, false];
+    let range = 'all', chart = null, start = null, end = null;
+
+    function points() {
+        if (start || end) return series.filter((p) => (!start || p.d >= start) && (!end || p.d <= end));
+        if (!(range in DAYS)) return series;
+        const from = new Date(Date.now() - DAYS[range] * 864e5).toISOString().slice(0, 10);
+        return series.filter((p) => p.d >= from);
+    }
+
+    function draw() {
+        const pts = points();
+        document.getElementById('chartEmpty').classList.toggle('hidden', pts.length > 0);
+        const s = document.getElementById('chartSummary');
+        if (pts.length >= 2) {
+            const a = pts[0], b = pts[pts.length - 1];
+            const gain = (b.value - b.contributed) - (a.value - a.contributed);
+            s.innerHTML = `Rendimiento en el periodo: <b class="${gain >= 0 ? 'text-emerald-700' : 'text-red-600'}">${gain >= 0 ? '+' : ''}${fmt(gain)} €</b>`;
+        } else s.textContent = pts.length === 1 ? 'Un solo valor publicado en el periodo' : 'Sin datos en el periodo';
+
+        const ctx = document.getElementById('evoChart');
+        const grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 320);
+        grad.addColorStop(0, 'rgba(197,160,89,.28)'); grad.addColorStop(1, 'rgba(197,160,89,0)');
+        const small = pts.length < 3 ? 4 : 0;
+        const ds = [
+            { label: 'Valor', data: pts.map((p) => p.value), borderColor: '#C5A059', backgroundColor: grad, fill: true, tension: .3, borderWidth: 2, pointRadius: small, pointBackgroundColor: '#C5A059' },
+            { label: 'Aportado', data: pts.map((p) => p.contributed), borderColor: '#0B1F3A', borderDash: [5, 4], borderWidth: 1.5, tension: 0, stepped: true, pointRadius: small, fill: false },
+            { label: 'Rendimiento', data: pts.map((p) => +(p.value - p.contributed).toFixed(2)), borderColor: '#10B981', borderWidth: 1.5, tension: .3, pointRadius: small, fill: false },
+        ].map((d, i) => ({ ...d, hidden: !visible[i] }));
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: pts.map((p) => new Date(p.d + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })), datasets: ds },
+            options: {
+                maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.parsed.y)} €` } } },
+                scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 7, color: '#94a3b8' } }, y: { grid: { color: 'rgba(148,163,184,.15)' }, ticks: { color: '#94a3b8', callback: (v) => fmt(v, 0) + ' €' } } },
+            },
+        });
+    }
+
+    document.querySelectorAll('#rangeBtns .seg').forEach((b) => b.addEventListener('click', () => {
+        range = b.dataset.range; start = end = null;
+        document.getElementById('customRange').reset();
+        document.querySelectorAll('#rangeBtns .seg').forEach((x) => x.classList.toggle('is-active', x === b));
+        draw();
+    }));
+    document.getElementById('customRange').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        start = fd.get('start') || null; end = fd.get('end') || null;
+        if (start && end && start > end) [start, end] = [end, start];
+        document.querySelectorAll('#rangeBtns .seg').forEach((x) => x.classList.remove('is-active'));
+        draw();
+    });
+    document.querySelectorAll('#seriesBtns .chip').forEach((b) => b.addEventListener('click', () => {
+        const i = +b.dataset.series; visible[i] = !visible[i]; b.classList.toggle('is-on', visible[i]); draw();
+    }));
+    draw();
+
+    const alloc = JSON.parse(document.getElementById('alloc-data').textContent).filter(Boolean);
+    const ac = document.getElementById('allocChart');
+    if (ac && alloc.length) new Chart(ac, {
+        type: 'doughnut',
+        data: { labels: alloc.map((a) => a.name), datasets: [{ data: alloc.map((a) => a.value), backgroundColor: alloc.map((a) => a.color), borderWidth: 0 }] },
+        options: { maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.label}: ${fmt(c.parsed)} €` } } } },
+    });
+
+    document.getElementById('moreMov')?.addEventListener('click', (e) => {
+        document.querySelectorAll('.extra-mov').forEach((li) => li.classList.remove('hidden'));
+        e.currentTarget.parentElement.remove();
+    });
+})();
+</script>
+{% endblock %}

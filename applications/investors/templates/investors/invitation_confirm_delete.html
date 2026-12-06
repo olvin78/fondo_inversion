@@ -1,0 +1,17 @@
+{% extends "gestor/layout.html" %}
+
+{% block title %}Eliminar borrador{% endblock %}
+{% block breadcrumb %}Gestión · Invitaciones{% endblock %}
+{% block page_title %}Eliminar borrador{% endblock %}
+
+{% block content %}
+<section class="card max-w-lg p-6">
+    <h2 class="card-title">¿Eliminar el borrador de {{ invitation.first_name }}?</h2>
+    <p class="mt-2 text-sm text-slate-600">El borrador se borrará definitivamente. Esta acción no se puede deshacer.</p>
+    <form method="post" class="mt-5 flex flex-wrap gap-3">
+        {% csrf_token %}
+        <a href="{% url 'investors:invitation_preview' invitation.pk %}" class="btn-soft">Cancelar</a>
+        <button type="submit" name="confirm" value="yes" class="btn-soft !border-red-200 !text-red-700"><i class="bi bi-trash"></i> Sí, eliminar borrador</button>
+    </form>
+</section>
+{% endblock %}

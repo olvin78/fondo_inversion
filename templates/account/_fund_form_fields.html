@@ -1,0 +1,27 @@
+{% load widget_tweaks %}
+{% if form.non_field_errors %}
+<div class="fc-errors" role="alert">{{ form.non_field_errors }}</div>
+{% endif %}
+{% for field in form %}
+    {% if field.is_hidden %}
+        {{ field }}
+    {% else %}
+        {% with error_id=field.auto_id|add:"-errors" %}
+        <div class="fc-field">
+            <label for="{{ field.id_for_label }}">{% if field.name == "password2" %}Repite la contraseña{% else %}{{ field.label }}{% endif %}</label>
+            {% if field.errors %}
+                {% render_field field aria-invalid="true" aria-describedby=error_id %}
+                <div id="{{ error_id }}" class="fc-errors">{{ field.errors }}</div>
+            {% else %}
+                {{ field }}
+            {% endif %}
+            {% if field.help_text %}
+            <details class="fc-field-help" {% if field.errors %}open{% endif %}>
+                <summary>{% if field.name == "password1" %}Requisitos de la contraseña{% else %}Más información{% endif %}</summary>
+                {{ field.help_text }}
+            </details>
+            {% endif %}
+        </div>
+        {% endwith %}
+    {% endif %}
+{% endfor %}

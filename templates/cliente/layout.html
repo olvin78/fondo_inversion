@@ -1,0 +1,5 @@
+{% extends "gestor/layout.html" %}
+{# Panel del inversor: mismo diseño que el del gestor, con su propio menú. #}
+{% block home_url %}{% url 'investors:dashboard' %}{% endblock %}
+{% block sidebar_links %}{% include "cliente/_sidebar_links.html" %}{% endblock %}
+{% block sidebar_role %}Inversor{% endblock %}

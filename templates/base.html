@@ -17,38 +17,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     {% block head %}{% endblock %}
     <style>
-        /* HIJACK BANNER STYLING */
-        .hijack-notification {
-            background: #f59e0b;
-            color: #0b1f3a;
-            text-align: center;
-            padding: 12px;
-            font-weight: 700;
-            position: sticky;
-            top: 0;
-            z-index: 9999;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 15px;
-            border-bottom: 2px solid #d97706;
-        }
-
-        .hijack-notification a {
-            background: #0b1f3a;
-            color: white;
-            padding: 4px 12px;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 0.85rem;
-            transition: all 0.2s;
-        }
-
-        .hijack-notification a:hover {
-            background: #1e293b;
-            transform: scale(1.05);
-        }
 
         /* ===== ESTILOS PERSONALIZADOS ===== */
         :root {
@@ -614,8 +582,17 @@
 
 </head>
 
-<body class="bg-light">
+<body class="bg-light{% if request.user.is_hijacked %} is-hijacked{% endif %}">
 
+    {% if user.is_authenticated and user.is_staff %}
+    <!-- Gestor: mismo menu lateral que el panel (sin barra superior ni pie de cliente) -->
+    {% url 'investors:dashboard-gestor' as gestor_home %}
+    {% include "gestor/_sidebar_plain.html" with links="gestor/_sidebar_links.html" role="Gestor" home=gestor_home %}
+    {% elif user.is_authenticated %}
+    <!-- Inversor: menu lateral propio, igual que en su panel -->
+    {% url 'investors:dashboard' as client_home %}
+    {% include "gestor/_sidebar_plain.html" with links="cliente/_sidebar_links.html" role="Inversor" home=client_home %}
+    {% else %}
     <!-- PROFESSIONAL SaaS NAVBAR -->
     <nav class="navbar navbar-expand-lg navbar-dark navbar-private sticky-top">
         <div class="container">
@@ -796,6 +773,7 @@
         </div>
         </div>
     </nav>
+    {% endif %}
 
 
     <!-- MAIN CONTENT -->
@@ -804,7 +782,8 @@
         {% endblock %}
     </main>
 
-    <!-- FOOTER -->
+    <!-- FOOTER (solo clientes) -->
+    {% if not user.is_staff %}
     <footer class="mt-5 bg-dark text-light border-top border-secondary">
         <div class="container py-5">
 
@@ -845,6 +824,7 @@
 
         </div>
     </footer>
+    {% endif %}
 
 
 

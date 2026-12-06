@@ -7,6 +7,7 @@ from .models import (
     FundDiversification,
     FundTrade,
     FundPosition,
+    ManagementFeePayment,
     ValorDiarioFondo,
 )
 
@@ -148,6 +149,9 @@ class ValorDiarioFondoAdmin(admin.ModelAdmin):
     ordering = ("-fecha",)
 
     readonly_fields = (
+        "valor_bruto",
+        "comision_devengada",
+        "comision_pendiente",
         "valor_total",
         "participaciones",
         "nav",
@@ -168,6 +172,9 @@ class ValorDiarioFondoAdmin(admin.ModelAdmin):
         }),
         ("Cálculos automáticos", {
             "fields": (
+                "valor_bruto",
+                "comision_devengada",
+                "comision_pendiente",
                 "valor_total",
                 "participaciones",
                 "nav",
@@ -348,3 +355,20 @@ class FundPositionAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False # 🔒 solo via trades
+
+
+@admin.register(ManagementFeePayment)
+class ManagementFeePaymentAdmin(admin.ModelAdmin):
+    """Solo lectura: los cobros se registran desde Comisiones y no se editan ni borran."""
+
+    list_display = ("fund", "fecha", "amount", "method", "recipient", "created_by", "created_at")
+    list_filter = ("fund", "method")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

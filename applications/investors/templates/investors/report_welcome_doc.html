@@ -1,0 +1,308 @@
+{% load static fc_format %}
+{# Carta de bienvenida (A4, 2 paginas), estilo carta con membrete de banca privada. Datos: services/welcome_letter.py #}
+{% with f=w.first %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
+    .pl-page { font-family: 'Inter', Arial, sans-serif; color: #1f2937; background: #fff; width: 210mm; height: 297mm; box-sizing: border-box; position: relative; overflow: hidden; margin: 0 auto; padding: 0 20mm; font-size: 9.3pt; line-height: 1.6; }
+    .pl-page * { box-sizing: border-box; }
+    .pl-page + .pl-page { border-top: 6mm solid #EEF0F3; }
+    @media print { .pl-page { break-after: page; } .pl-page:last-child { break-after: auto; } .pl-page + .pl-page { border-top: none; } .pl-page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+    /* Membrete */
+    .pl-mast { display: flex; justify-content: space-between; align-items: flex-end; padding: 14mm 0 4mm; border-bottom: .3mm solid #c5a059; }
+    .pl-brand { display: flex; align-items: center; gap: 3mm; }
+    .pl-mark { width: 10mm; height: 10mm; border-radius: 50%; background: #0b1f3a; color: #c5a059; font: 600 14pt 'Playfair Display', Georgia, serif; display: flex; align-items: center; justify-content: center; }
+    .pl-name { font: 500 17pt 'Playfair Display', Georgia, serif; color: #0b1f3a; line-height: 1; }
+    .pl-name b { color: #a68646; font-weight: 500; }
+    .pl-tag { display: block; margin-top: 1.2mm; font: 600 6.3pt 'Inter', sans-serif; letter-spacing: .28em; text-transform: uppercase; color: #94a3b8; }
+    .pl-mast-r { text-align: right; font-size: 7pt; color: #94a3b8; line-height: 1.6; letter-spacing: .04em; }
+    .pl-mast-r b { color: #0b1f3a; font-weight: 600; }
+
+    /* Encabezado de carta */
+    .pl-head { display: flex; justify-content: space-between; gap: 10mm; margin-top: 9mm; }
+    .pl-to { font-size: 9pt; line-height: 1.55; color: #334155; }
+    .pl-to b { display: block; font-size: 10.5pt; color: #0b1f3a; }
+    .pl-date { text-align: right; font-size: 8.4pt; color: #64748b; line-height: 1.7; }
+    .pl-date b { color: #0b1f3a; font-weight: 600; }
+    .pl-kicker { margin-top: 9mm; font: 700 6.8pt 'Inter', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #a68646; }
+    .pl-title { font: 500 23pt/1.15 'Playfair Display', Georgia, serif; color: #0b1f3a; margin-top: 1.5mm; }
+
+    /* Cuerpo a dos columnas */
+    .pl-cols { display: grid; grid-template-columns: 1fr 46mm; gap: 9mm; margin-top: 6mm; }
+    .pl-body p { margin: 0 0 3mm; text-align: justify; color: #334155; }
+    .pl-dear { font: 500 11.5pt 'Playfair Display', Georgia, serif !important; color: #0b1f3a !important; text-align: left !important; }
+    .pl-side { border-left: .25mm solid #e8e4da; padding-left: 6mm; }
+    .pl-photo { width: 100%; height: 46mm; object-fit: cover; border-radius: 1.5mm; display: block; filter: saturate(.92); }
+    .pl-side-name { margin-top: 3mm; font: 500 11pt/1.25 'Playfair Display', Georgia, serif; color: #0b1f3a; }
+    .pl-side-role { font-size: 7.3pt; letter-spacing: .14em; text-transform: uppercase; color: #a68646; font-weight: 700; margin-top: 1mm; }
+    .pl-side-list { margin-top: 4mm; font-size: 7.6pt; color: #64748b; line-height: 1.65; }
+    .pl-side-list b { display: block; color: #94a3b8; font-size: 6.2pt; letter-spacing: .16em; text-transform: uppercase; margin-top: 2.5mm; }
+    .pl-side-list span { color: #1f2937; font-weight: 500; word-break: break-all; }
+
+    .pl-side-h { margin-top: 6mm; padding-top: 3mm; border-top: .25mm solid #e8e4da; font: 700 6.2pt 'Inter', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #a68646; }
+    .pl-spark { display: block; width: 100%; height: 16mm; margin-top: 2.5mm; }
+    .pl-side-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; margin-top: 2mm; }
+    .pl-side-kpis b { display: block; font-size: 5.8pt; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; line-height: 1.3; }
+    .pl-side-kpis span { display: block; margin-top: .6mm; font-weight: 700; color: #0b1f3a; font-size: 8.6pt; font-variant-numeric: tabular-nums; }
+    .pl-legend { display: flex; flex-wrap: wrap; gap: 1mm 3mm; margin-top: 1.2mm; font-size: 6.3pt; color: #64748b; }
+    .pl-legend i { display: inline-block; width: 1.8mm; height: 1.8mm; border-radius: 50%; margin-right: 1mm; vertical-align: middle; }
+    .pl-side-note { margin: 1.5mm 0 0; font-size: 6.2pt; line-height: 1.4; color: #94a3b8; }
+    .pl-values { position: absolute; left: 20mm; right: 20mm; bottom: 20mm; display: grid; grid-template-columns: repeat(3, 1fr); border-top: .3mm solid #0b1f3a; }
+    .pl-values div { padding: 3mm 4mm 0 0; font-size: 7.4pt; line-height: 1.45; color: #64748b; }
+    .pl-values div + div { padding-left: 4mm; border-left: .2mm solid #e8e4da; }
+    .pl-values span { display: block; font: 500 8pt 'Playfair Display', Georgia, serif; color: #c5a059; letter-spacing: .1em; }
+    .pl-values b { display: block; font: 500 10pt 'Playfair Display', Georgia, serif; color: #0b1f3a; margin: .5mm 0 .8mm; }
+
+    /* Resumen de la participacion */
+    .pl-box { margin: 4mm 0 4mm; border-top: .3mm solid #0b1f3a; border-bottom: .3mm solid #0b1f3a; }
+    .pl-box-h { display: flex; justify-content: space-between; padding: 2.2mm 0; font: 700 6.6pt 'Inter', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #0b1f3a; border-bottom: .2mm solid #e5e7eb; }
+    .pl-box-h span { color: #94a3b8; letter-spacing: .08em; }
+    .pl-box table { width: 100%; border-collapse: collapse; }
+    .pl-box td { padding: 1.5mm 0; border-bottom: .2mm solid #f1f1ee; font-size: 8.6pt; }
+    .pl-box tr:last-child td { border-bottom: none; }
+    .pl-box td + td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #0b1f3a; }
+    .pl-box td:first-child { color: #64748b; }
+    .pl-box tr.pl-strong td { font-weight: 700; color: #0b1f3a; border-top: .25mm solid #c5a059; padding-top: 2mm; }
+    .pl-pos { color: #047857 !important; }
+    .pl-neg { color: #b91c1c !important; }
+
+    /* Firma */
+    .pl-sign { margin-top: 5mm; display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm; }
+    .pl-sign-invitation { margin-top: 30mm; }
+    .pl-seal { width: 23mm; height: 23mm; flex-shrink: 0; border-radius: 50%; border: .5mm solid #c5a059; box-shadow: inset 0 0 0 .9mm #fff, inset 0 0 0 1.15mm rgba(197,160,89,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #a68646; text-align: center; font: 700 5.6pt 'Inter', sans-serif; letter-spacing: .16em; text-transform: uppercase; transform: rotate(-8deg); }
+    .pl-seal span { font: 600 15pt/1.05 'Playfair Display', Georgia, serif; letter-spacing: 0; color: #a68646; }
+    .pl-seal-invitation { width: 26mm; height: 26mm; font-size: 6.2pt; transform: translateY(-2mm) rotate(-8deg); }
+    .pl-seal-invitation span { font-size: 17pt; }
+    .pl-sign-script { font: italic 500 18pt 'Playfair Display', Georgia, serif; color: #0b1f3a; }
+    .pl-sign-line { width: 70mm; margin-top: 1mm; padding-top: 1.5mm; border-top: .25mm solid #c5a059; font-size: 7.8pt; color: #64748b; }
+    .pl-sign-line b { display: block; color: #0b1f3a; font-size: 8.6pt; }
+
+    /* Pie */
+    .pl-foot { position: absolute; left: 20mm; right: 20mm; bottom: 9mm; padding-top: 2.5mm; border-top: .2mm solid #e5e7eb; display: flex; justify-content: space-between; font-size: 6.8pt; color: #94a3b8; letter-spacing: .04em; }
+    .pl-foot b { color: #a68646; font-weight: 600; }
+
+    /* Pagina 2 */
+    .pl-h2 { font: 700 6.8pt 'Inter', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #a68646; margin: 5.5mm 0 2.5mm; }
+    .pl-invite-allocation { margin-top: 5mm; padding: 3mm 5mm; background: #faf8f3; border-top: .3mm solid #c5a059; }
+    .pl-invite-allocation .pl-h2 { margin: 0 0 1.5mm; }
+    .pl-invite-allocation p { margin: 0; color: #475569; font-size: 8pt; }
+    .pl-alloc-strip { display: flex; height: 5mm; margin: 2mm 0; background: #eee9df; border-radius: 2mm; overflow: hidden; }
+    .pl-alloc-stock { background: #173556; }
+    .pl-alloc-etf { background: #ad853a; }
+    .pl-alloc-cash { background: #7894a8; }
+    .pl-alloc-commodity { background: #587d72; }
+    .pl-alloc-crypto { background: #8a6584; }
+    .pl-alloc-bond { background: #86543e; }
+    .pl-alloc-key { width: 100%; margin: 0 0 1.5mm; border-collapse: collapse; line-height: 1.25; }
+    .pl-alloc-key th, .pl-alloc-key td { padding: .8mm 0; }
+    .pl-alloc-key tr + tr { border-top: .2mm solid #e8e4da; }
+    .pl-alloc-key th { text-align: left; color: #334155; font-size: 9pt; font-weight: 500; }
+    .pl-alloc-key i { display: inline-block; width: 2.2mm; height: 2.2mm; margin-right: 2mm; border-radius: 50%; vertical-align: middle; }
+    .pl-alloc-key td { text-align: right; white-space: nowrap; color: #0b1f3a; font-size: 10.5pt; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pl-invite-allocation .pl-alloc-note { font-size: 7pt; }
+    .pl-invite-section { margin-top: 5mm; }
+    .pl-invite-section h2 { margin: 0 0 2mm; font: 500 14pt/1.2 'Playfair Display', Georgia, serif; color: #0b1f3a; }
+    .pl-invite-copy { margin: 0; color: #334155; font-size: 8.7pt; line-height: 1.5; }
+    .pl-invite-formula { margin-top: 2mm; padding-left: 3mm; border-left: .6mm solid #c5a059; font-size: 8pt; color: #475569; }
+    .pl-invite-formula b { display: block; font-size: 9pt; color: #0b1f3a; }
+    .pl-invite-private { position: relative; margin-top: 2mm; padding: 1mm 2mm 1mm 6mm; background: #faf8f3; border-radius: 1mm; }
+    .pl-invite-private::before { content: ''; position: absolute; top: 2.45mm; left: 2.2mm; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: #a68646; }
+    .pl-invite-private b { color: #0b1f3a; }
+    .pl-invite-example { padding: 3mm 4mm; background: #faf8f3; border: .2mm solid #e8e4da; border-radius: 2mm; }
+    .pl-invite-example h3 { margin: 0; font-size: 9pt; font-weight: 700; color: #0b1f3a; }
+    .pl-invite-example h3 span { margin-left: 2mm; font-size: 8pt; font-weight: 400; color: #475569; }
+    .pl-invite-example-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 2mm 0; }
+    .pl-invite-example-grid div { padding: 1.5mm 2mm; border-top: .25mm solid #c5a059; background: #fff; }
+    .pl-invite-example-grid dt { color: #475569; font-size: 7.3pt; }
+    .pl-invite-example-grid dd { margin: 0; color: #0b1f3a; font-size: 12pt; font-weight: 700; }
+    .pl-invite-example p { margin: 0; color: #475569; font-size: 7.8pt; }
+    .pl-invite-fees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 0; }
+    .pl-invite-fees div { padding: 2mm 2.5mm; border-top: .35mm solid #c5a059; background: #faf8f3; }
+    .pl-invite-fees dt { color: #0b1f3a; font-size: 8pt; font-weight: 700; }
+    .pl-invite-fees dt strong { display: block; color: #0b1f3a; font: 600 15pt/1.15 'Playfair Display', Georgia, serif; }
+    .pl-invite-fees dd { margin: .8mm 0 0; color: #334155; font-size: 7.7pt; line-height: 1.35; }
+    .pl-invite-calendar { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2mm 0; background: #0b1f3a; color: #fff; border-radius: 1.5mm; }
+    .pl-invite-calendar div { padding: 0 3mm; }
+    .pl-invite-calendar div + div { border-left: .2mm solid #64748b; }
+    .pl-invite-calendar span { display: block; color: #e5c992; font-size: 7.5pt; }
+    .pl-invite-calendar b { font-size: 10pt; font-variant-numeric: tabular-nums; }
+    .pl-invite-detail { display: flex; flex-direction: column; padding-bottom: 9mm; }
+    .pl-invite-detail > * { flex-shrink: 0; }
+    .pl-invite-detail .pl-invite-section { margin-top: 4mm; }
+    .pl-invite-bottom { margin-top: auto; padding-top: 3mm; }
+    .pl-invite-bottom .pl-legal { margin: 0 0 3mm; }
+    .pl-invite-bottom .pl-foot { position: static; }
+    .pl-steps { display: grid; grid-template-columns: 1fr 1fr; column-gap: 9mm; }
+    .pl-step { display: grid; grid-template-columns: 9mm 1fr; padding: 3mm 0; border-top: .2mm solid #e8e4da; }
+    .pl-step-n { font: 500 15pt/1 'Playfair Display', Georgia, serif; color: #c5a059; }
+    .pl-step b { display: block; color: #0b1f3a; font-size: 9.2pt; }
+    .pl-step p { margin: .8mm 0 0; font-size: 8.1pt; color: #64748b; line-height: 1.5; }
+    .pl-quote { margin-top: 4mm; padding: 3.5mm 5mm; background: #faf8f3; border-left: .8mm solid #c5a059; font: italic 500 10pt/1.55 'Playfair Display', Georgia, serif; color: #334155; }
+    .pl-quote small { display: block; margin-top: 2mm; font: 600 7pt 'Inter', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #a68646; font-style: normal; }
+    .pl-access { display: grid; grid-template-columns: 1.7fr 1fr 1fr; border-top: .3mm solid #0b1f3a; border-bottom: .3mm solid #0b1f3a; }
+    .pl-access div { padding: 2.8mm 3mm 2.8mm 0; min-width: 0; }
+    .pl-access div + div { padding-left: 4mm; border-left: .2mm solid #e5e7eb; }
+    .pl-access b { display: block; font-size: 6.2pt; letter-spacing: .16em; text-transform: uppercase; color: #94a3b8; }
+    .pl-access span { display: block; margin-top: .8mm; font-weight: 600; color: #0b1f3a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pl-docs { width: 100%; border-collapse: collapse; font-size: 8pt; }
+    .pl-docs th { text-align: left; font-size: 6.2pt; letter-spacing: .16em; text-transform: uppercase; color: #94a3b8; font-weight: 700; padding: 0 0 2mm; border-bottom: .3mm solid #0b1f3a; }
+    .pl-docs td { padding: 2mm 3mm 2mm 0; border-bottom: .2mm solid #eef0f3; color: #64748b; vertical-align: top; }
+    .pl-docs td:first-child { color: #0b1f3a; font-weight: 600; white-space: nowrap; }
+    .pl-docs td:nth-child(2) { white-space: nowrap; color: #a68646; font-weight: 600; }
+    .pl-legal { margin-top: 4mm; font-size: 6.9pt; line-height: 1.55; color: #94a3b8; text-align: justify; }
+</style>
+
+{% if invitation_mode %}
+    {% include "investors/_invitation_letter_doc.html" %}
+{% else %}
+<!-- ======== Pagina 1: carta ======== -->
+<div class="pl-page">
+    <div class="pl-mast">
+        <div class="pl-brand">
+            <span class="pl-mark">F</span>
+            <div><div class="pl-name">Fondo<b>Capital</b></div><span class="pl-tag">Fondo familiar privado</span></div>
+        </div>
+        <div class="pl-mast-r">Confidencial · Exclusivo para el partícipe<br>Ref. <b>{{ w.document_id }}</b></div>
+    </div>
+
+    <div class="pl-head">
+        <div class="pl-to">
+            <b>{{ investor_display_name }}</b>
+            Partícipe {{ investor.client_code }}<br>
+            DNI {{ w.masked_document }}
+        </div>
+        <div class="pl-date">Oiartzun (Gipuzkoa)<br><b>{{ w.issued|date:"j \d\e F \d\e Y" }}</b></div>
+    </div>
+
+    <div class="pl-kicker">Carta de bienvenida</div>
+    <div class="pl-title">Bienvenido a FondoCapital</div>
+
+    <div class="pl-cols">
+        <div class="pl-body">
+            <p class="pl-dear">Estimado/a {{ w.first_name }}:</p>
+            <p>Es un honor darle la bienvenida a FondoCapital, nuestro fondo familiar privado. Mi nombre es Olvin Duarte Bermúdez y, como gestor, mi compromiso es velar por su patrimonio con la misma prudencia con la que cuido el mío: preservar el capital y hacerlo crecer de forma constante en el tiempo.</p>
+            <p>Trabajamos con total transparencia. Su aportación se ha convertido en participaciones del fondo, que comparte en igualdad de condiciones con el resto de partícipes, y podrá seguir su evolución en cualquier momento desde su espacio privado.</p>
+
+            {% if f %}
+            <div class="pl-box">
+                <div class="pl-box-h">Su participación <span>{{ f.tx.fund.name }}</span></div>
+                <table>
+                    <tr><td>Fecha de su primera aportación</td><td>{{ f.day|date:"d/m/Y" }}</td></tr>
+                    <tr><td>Importe aportado</td><td>{{ f.gross|eur }}</td></tr>
+                    {% if f.fee %}<tr><td>Comisión de entrada</td><td>-{{ f.fee|eur }}</td></tr>{% endif %}
+                    <tr><td>Importe invertido · {{ f.tx.participations|num:4 }} participaciones a {{ f.tx.nav_price|eur:4 }}</td><td>{{ f.net|eur }}</td></tr>
+                    <tr class="pl-strong"><td>Valor de su participación a {{ f.nav_now_date|date:"d/m/Y" }}</td><td>{{ f.value_now|eur }} <span class="{% if f.position_result > 0 %}pl-pos{% elif f.position_result < 0 %}pl-neg{% endif %}" style="font-weight:600">({{ f.position_result|signed_eur }})</span></td></tr>
+                </table>
+            </div>
+            {% endif %}
+
+            <p>Esta carta acredita su condición de partícipe a la fecha de emisión. En la página siguiente encontrará una breve guía sobre el funcionamiento del fondo y el acceso a su espacio privado. Para cualquier duda, estoy personalmente a su disposición.</p>
+            <p>Con mi agradecimiento por su confianza,</p>
+
+            <div class="pl-sign">
+                <div>
+                    <div class="pl-sign-script">Olvin Duarte Bermúdez</div>
+                    <div class="pl-sign-line"><b>Gestor de FondoCapital</b>Fondo familiar privado</div>
+                </div>
+                <div class="pl-seal">Fondo<span>FC</span>Capital</div>
+            </div>
+        </div>
+
+        <aside class="pl-side">
+            <img class="pl-photo" src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Olvin Duarte Bermúdez, gestor">
+            <div class="pl-side-name">Olvin Duarte Bermúdez</div>
+            <div class="pl-side-role">Su gestor</div>
+            <div class="pl-side-list">
+                <b>Correo</b><span>duarteolvin30@gmail.com</span>
+                <b>Web</b><span>{{ w.site_domain }}</span>
+                <b>Sede</b><span>20180 Oiartzun (Gipuzkoa)</span>
+                <b>Su referencia</b><span>{{ investor.client_code }}</span>
+            </div>
+
+            {% if w.fund_chart %}
+            <div class="pl-side-h">Trayectoria del fondo</div>
+            <svg class="pl-spark" viewBox="0 0 {{ w.fund_chart.w }} {{ w.fund_chart.h }}" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="plg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5a059" stop-opacity=".3"/><stop offset="1" stop-color="#c5a059" stop-opacity="0"/></linearGradient></defs>
+                <polygon points="{{ w.fund_chart.area }}" fill="url(#plg)"/>
+                <polyline points="{{ w.fund_chart.line }}" fill="none" stroke="#a68646" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+                {% if not w.entry_is_last_point %}<circle cx="{{ w.fund_chart.last_x }}" cy="{{ w.fund_chart.last_y }}" r="5" fill="#0b1f3a"/>{% endif %}
+                {% if w.fund_chart.mark_x %}
+                <line x1="{{ w.fund_chart.mark_x }}" x2="{{ w.fund_chart.mark_x }}" y1="0" y2="{{ w.fund_chart.h }}" stroke="#c5a059" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+                <circle cx="{{ w.fund_chart.mark_x }}" cy="{{ w.fund_chart.mark_y }}" r="7" fill="#c5a059" stroke="#fff" stroke-width="2.5"/>
+                {% endif %}
+            </svg>
+            {% if w.fund_chart.mark_x %}
+            <div class="pl-legend">
+                <span><i style="background:#c5a059"></i>Su entrada{% if w.entry_is_last_point %}: hoy{% else %} · {{ w.first.day|date:"d/m/Y" }}{% endif %}</span>
+                {% if not w.entry_is_last_point %}<span><i style="background:#0b1f3a"></i>Hoy</span>{% endif %}
+            </div>
+            {% endif %}
+            <div class="pl-side-kpis">
+                <div><b>Valor de la participación</b><span>{{ w.fund_chart.last_nav|eur:4 }}</span></div>
+                <div><b>{{ w.fund_period_label }}</b><span class="{% if w.fund_chart.change_pct > 0 %}pl-pos{% elif w.fund_chart.change_pct < 0 %}pl-neg{% endif %}">{{ w.fund_chart.change_pct|signed_pct }}</span></div>
+            </div>
+            <p class="pl-side-note">Evolución de {{ w.fund.name }}. Rentabilidades pasadas no garantizan resultados futuros.</p>
+            {% endif %}
+        </aside>
+    </div>
+
+    <div class="pl-values">
+        <div><span>I</span><b>Prudencia</b>Preservar el patrimonio antes que perseguir el riesgo.</div>
+        <div><span>II</span><b>Transparencia</b>Toda la información de su inversión, siempre disponible.</div>
+        <div><span>III</span><b>Cercanía</b>Un gestor que conoce a cada partícipe por su nombre.</div>
+    </div>
+
+    <div class="pl-foot"><span><b>FondoCapital</b> · Fondo familiar privado · Confidencial</span><span>{{ w.document_id }} · Página 1 de 2</span></div>
+</div>
+
+<!-- ======== Pagina 2: guia ======== -->
+<div class="pl-page">
+    <div class="pl-mast">
+        <div class="pl-brand">
+            <span class="pl-mark">F</span>
+            <div><div class="pl-name">Fondo<b>Capital</b></div><span class="pl-tag">Fondo familiar privado</span></div>
+        </div>
+        <div class="pl-mast-r">Guía del partícipe<br>Ref. <b>{{ w.document_id }}</b></div>
+    </div>
+
+    <div class="pl-kicker">Guía del partícipe</div>
+    <div class="pl-title">Cómo funciona su inversión</div>
+
+    <div class="pl-h2">Seis ideas clave</div>
+    <div class="pl-steps">
+        <div class="pl-step"><span class="pl-step-n">01</span><div><b>Participaciones</b><p>Su dinero se convierte en participaciones del fondo. Todas valen lo mismo para todos los partícipes: es dueño de una parte proporcional del patrimonio.</p></div></div>
+        <div class="pl-step"><span class="pl-step-n">02</span><div><b>Valor liquidativo</b><p>Es el valor de cada participación: el patrimonio del fondo, neto de gastos, dividido entre todas las participaciones. Se actualiza con cada valoración.</p></div></div>
+        <div class="pl-step"><span class="pl-step-n">03</span><div><b>Nuevas aportaciones</b><p>Puede ampliar su inversión cuando lo desee. Cada aportación se realiza al valor liquidativo del día y recibirá su confirmación por escrito.</p></div></div>
+        <div class="pl-step"><span class="pl-step-n">04</span><div><b>Reembolsos</b><p>Puede solicitar la retirada total o parcial en cualquier momento. Se liquida al valor liquidativo vigente y le enviamos la confirmación.</p></div></div>
+        <div class="pl-step"><span class="pl-step-n">05</span><div><b>Información periódica</b><p>Cada mes recibirá su extracto, y desde su espacio privado puede generar informes de cualquier periodo con todo el detalle.</p></div></div>
+        <div class="pl-step"><span class="pl-step-n">06</span><div><b>Relación directa</b><p>Sin intermediarios: puede escribirme desde su espacio privado y le responderé personalmente.</p></div></div>
+    </div>
+
+    <div class="pl-quote">
+        Conviene planificar las retiradas teniendo en cuenta el valor liquidativo vigente: una salida pensada permite aprovechar mejor los periodos de mayor rendimiento. El valor de la participación puede subir o bajar, y las rentabilidades pasadas no garantizan resultados futuros.
+        <small>Recuerde</small>
+    </div>
+
+    <div class="pl-h2">Su espacio privado</div>
+    <div class="pl-access">
+        <div><b>Dirección</b><span>{{ w.portal_url|default:"—" }}</span></div>
+        <div><b>Usuario</b><span>{{ investor.user.username }}</span></div>
+        <div><b>Referencia</b><span>{{ investor.client_code }}</span></div>
+    </div>
+    <p style="margin:2mm 0 0;font-size:7.2pt;color:#94a3b8;">Por su seguridad, nunca le pediremos su contraseña por correo ni por teléfono.</p>
+
+    <div class="pl-h2">Información que recibirá</div>
+    <table class="pl-docs">
+        <tr><th>Documento</th><th>Cuándo</th><th>Qué contiene</th></tr>
+        <tr><td>Extracto mensual</td><td>Cada mes</td><td>Valor, rendimiento del mes y del año, movimientos y evolución</td></tr>
+        <tr><td>Confirmación de aportación</td><td>En cada aportación</td><td>Importe, valor liquidativo aplicado y participaciones asignadas</td></tr>
+        <tr><td>Confirmación de reembolso</td><td>En cada retirada</td><td>Importe, capital recuperado y ganancia realizada</td></tr>
+        <tr><td>Informe personalizado</td><td>Cuando lo solicite</td><td>Cualquier periodo, con el detalle completo de movimientos</td></tr>
+    </table>
+
+    <p class="pl-legal">FondoCapital es un fondo privado de carácter familiar, reservado a sus partícipes. No es una institución de inversión colectiva abierta al público ni está registrado en la CNMV. Este documento es confidencial y está dirigido exclusivamente a su destinatario. Importes en euros.</p>
+
+    <div class="pl-foot"><span><b>FondoCapital</b> · Fondo familiar privado · Confidencial</span><span>{{ w.document_id }} · Página 2 de 2</span></div>
+</div>
+{% endif %}
+{% endwith %}

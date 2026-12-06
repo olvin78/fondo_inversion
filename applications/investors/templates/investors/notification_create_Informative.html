@@ -1,305 +1,129 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
+{# Editor del aviso informativo (solo gestor). El documento es investors/report_informative.html. #}
+
+{% block title %}Aviso informativo · {{ investor.user.get_full_name|default:investor.user.username }}{% endblock %}
+{% block breadcrumb %}Gestión · {{ investor.client_code }} · Avisos{% endblock %}
+{% block page_title %}Nueva comunicación informativa{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:notification_list' %}?investor={{ investor.id }}" class="btn-icon" title="Volver a avisos e informes" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+<button type="button" class="btn-soft" onclick="printReport('pdf')" title="Guardar como PDF"><i class="bi bi-filetype-pdf"></i><span class="hidden md:inline">PDF</span></button>
+<button type="button" class="btn-soft" onclick="printReport('paper')" title="Imprimir"><i class="bi bi-printer"></i><span class="hidden md:inline">Imprimir</span></button>
+<button type="button" class="btn-gold" id="saveBtn"><i class="bi bi-check-circle"></i><span class="hidden sm:inline">Guardar aviso</span></button>
+{% endblock %}
 
 {% block content %}
-<style>
-    .notification-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 24px 16px 40px;
-    }
+<form method="post" id="infoForm">
+    {% csrf_token %}
+    <input type="hidden" name="investor_id" value="{{ investor.id }}">
 
-    .notification-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-        margin-bottom: 20px;
-    }
-
-    .notification-title {
-        font-weight: 700;
-        font-size: 1.4rem;
-        color: #0f172a;
-        margin: 0;
-    }
-
-    .notification-actions {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .action-btn {
-        border-radius: 999px;
-        padding: 0.7rem 1.3rem;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    .action-primary {
-        background: #0b1f3a;
-        color: #fff;
-        border: none;
-        box-shadow: 0 10px 18px rgba(11, 31, 58, 0.2);
-    }
-
-    .action-primary:hover {
-        background: #122c52;
-        color: #fff;
-        transform: translateY(-1px);
-    }
-
-    .action-outline {
-        background: #ffffff;
-        border: 1px solid rgba(11, 31, 58, 0.25);
-        color: #0b1f3a;
-    }
-
-    .action-outline:hover {
-        border-color: rgba(11, 31, 58, 0.45);
-        color: #0b1f3a;
-        transform: translateY(-1px);
-    }
-
-    .action-back {
-        background: #ffffff;
-        color: #0b1f3a;
-        border: 1px solid rgba(11, 31, 58, 0.2);
-    }
-
-    .select-pill {
-        border-radius: 999px;
-        border: 1px solid #e2e8f0;
-        padding: 0.4rem 2.1rem 0.4rem 2.2rem;
-        font-weight: 600;
-        color: #0f172a;
-        background: #ffffff;
-        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%230b1f3a' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a2 2 0 0 0-2 2v1H4.5A1.5 1.5 0 0 0 3 5.5V12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V5.5A1.5 1.5 0 0 0 11.5 4H10V3a2 2 0 0 0-2-2Zm1 3H7V3a1 1 0 0 1 2 0v1Z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: 0.8rem center;
-    }
-
-    .select-pill:focus {
-        border-color: var(--fc-accent);
-        box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.15);
-    }
-
-    .pdf-preview-wrapper {
-        background: transparent;
-        border: none;
-        border-radius: 0;
-        padding: 0;
-        box-shadow: none;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    @media (max-width: 768px) {
-        .notification-container {
-            padding: 16px 12px 32px;
-        }
-
-        .notification-actions {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .notification-actions .action-btn,
-        .notification-actions .select-pill {
-            width: 100%;
-            justify-content: center;
-        }
-    }
-</style>
-
-<div class="notification-container">
-    <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="investor_id" value="{{ investor.id }}">
-
-        <div class="notification-header no-print">
-            <h1 class="notification-title">Nueva comunicación informativa</h1>
-            <div class="notification-actions">
-                <div>
-                    <select name="fund" class="form-select form-select-sm select-pill" onchange="this.form.submit()" aria-label="Seleccionar fondo" title="Seleccionar fondo" {% if not funds %}disabled{% endif %}>
-                        {% for item in funds %}
-                            <option value="{{ item.id }}" {% if selected_fund_id == item.id %}selected{% endif %}>
-                                {{ item.name }}
-                            </option>
-                        {% empty %}
-                            <option value="">Sin fondos disponibles</option>
-                        {% endfor %}
-                    </select>
+    <div class="no-print grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+        <!-- Vista previa del documento -->
+        <section class="card overflow-hidden min-w-0 order-2 2xl:order-1">
+            <div class="card-head">
+                <div><h2 class="card-title">Vista previa</h2><p class="text-xs text-slate-400 mt-0.5">Así lo recibirá el inversor (formato A4)</p></div>
+                <span class="text-[11px] font-semibold text-slate-400"><i class="bi bi-file-earmark-text"></i> 2 páginas</span>
+            </div>
+            <div class="preview-scroll">
+                <div class="preview-sheet" id="reportPreview">
+                    {% include "investors/report_informative.html" %}
                 </div>
-                <a href="{% url 'investors:notification_create' %}?investor={{ investor.id }}" class="action-btn action-back">
-                    <i class="bi bi-arrow-left"></i> Volver
-                </a>
-                <button
-                    type="submit"
-                    name="action"
-                    value="save"
-                    class="action-btn action-primary"
-                    onclick="return confirm('¿Estás seguro de que quieres guardar este aviso?')"
-                >
-                    <i class="bi bi-check-circle"></i> Guardar
-                </button>
+            </div>
+        </section>
 
-                <button type="button" class="action-btn action-outline" onclick="printPDF()">
-                    <i class="bi bi-filetype-pdf"></i> PDF
-                </button>
-                <button type="button" class="action-btn action-outline" onclick="printPaper()">
-                    <i class="bi bi-printer"></i> Imprimir
-                </button>
+        <!-- Panel lateral -->
+        <aside class="space-y-4 min-w-0 order-1 2xl:order-2 2xl:sticky 2xl:top-[96px]">
+            <section class="card p-5">
+                <p class="label">Destinatario</p>
+                <div class="mt-3 flex items-center gap-3">
+                    <span class="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink font-semibold flex items-center justify-center">{% if investor.user.first_name %}{{ investor.user.first_name|slice:":1"|upper }}{{ investor.user.last_name|slice:":1"|upper }}{% else %}{{ investor.user.username|slice:":2"|upper }}{% endif %}</span>
+                    <div class="min-w-0">
+                        <p class="font-semibold truncate">{{ investor.user.get_full_name|default:investor.user.username }}</p>
+                        <p class="text-xs text-slate-500 truncate">{{ investor.client_code }} · {{ investor.user.email|default:"sin email" }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card p-5">
+                <label class="label block mb-2" for="fundSelect">Fondo</label>
+                <select name="fund" id="fundSelect" class="field" onchange="this.form.submit()" {% if not funds %}disabled{% endif %}>
+                    {% for item in funds %}
+                    <option value="{{ item.id }}" {% if selected_fund_id == item.id %}selected{% endif %}>{{ item.name }}</option>
+                    {% empty %}
+                    <option value="">Sin fondos disponibles</option>
+                    {% endfor %}
+                </select>
+                <p class="mt-2 text-[11px] text-slate-400">{% if funds %}El documento usa la última suscripción del inversor en este fondo.{% else %}El inversor todavía no tiene suscripciones: el documento sale con valores a cero.{% endif %}</p>
+
+                <dl class="mt-4 pt-4 border-t border-cotton-line/70 space-y-2.5 text-sm">
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Importe aportado</dt><dd class="font-semibold tabular">{{ importe_aportado|floatformat:"2g" }} €</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Comisión de entrada</dt><dd class="tabular text-cotton-gold-dark">{{ comision_entrada|floatformat:"2g" }} €</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Capital invertido</dt><dd class="font-semibold tabular">{{ capital_invertido|floatformat:"2g" }} €</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Valor participación</dt><dd class="tabular">{{ nav|floatformat:"4g" }} €</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Participaciones</dt><dd class="tabular">{{ participaciones|floatformat:"4g" }}</dd></div>
+                </dl>
+            </section>
+
+            <section class="card p-5 text-xs text-slate-500 leading-relaxed">
+                <p class="flex gap-2"><i class="bi bi-info-circle text-cotton-gold-dark"></i><span>Al guardar, el aviso queda registrado en el historial del inversor y se abre su detalle, desde donde puedes enviarlo por correo.</span></p>
+            </section>
+        </aside>
+    </div>
+
+    <!-- Documento para imprimir (fuera del panel) -->
+    <div class="print-only">{% include "investors/report_informative.html" %}</div>
+
+    <dialog id="saveDialog" class="rounded-2xl p-0 w-[min(440px,92vw)] shadow-2xl">
+        <div class="p-6">
+            <span class="w-12 h-12 rounded-2xl bg-cotton-ink text-cotton-gold flex items-center justify-center text-xl"><i class="bi bi-check2-circle"></i></span>
+            <h3 class="mt-4 text-lg font-semibold">¿Guardar este aviso?</h3>
+            <p class="mt-2 text-sm text-slate-600">Se registrará el documento informativo para <b>{{ investor.user.get_full_name|default:investor.user.username }}</b>{% if fund %} con los datos de <b>{{ fund.name }}</b>{% endif %}.</p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class="btn-soft" onclick="document.getElementById('saveDialog').close()">Cancelar</button>
+                <button type="submit" name="action" value="save" class="btn-primary" id="confirmSave"><i class="bi bi-check-circle"></i> Guardar</button>
             </div>
         </div>
+    </dialog>
+</form>
+{% endblock %}
 
-        <!-- INTEGRATED PREVIEW (No card, just the paper flow) -->
-        <div class="pdf-preview-wrapper" style="display: flex; flex-direction: column; align-items: center; background: #f8fafc; padding: 40px 0;">
-            {% include "investors/report_informative.html" %}
-        </div>
-    </form>
-</div>
-
-<!-- ======================= -->
-<!-- JS CONTROL DE IMPRESIÓN -->
-<!-- ======================= -->
-<script>
-function printPDF() {
-  document.body.classList.add('print-pdf');
-  document.body.classList.remove('print-paper');
-  window.print();
-}
-
-function printPaper() {
-  document.body.classList.add('print-paper');
-  document.body.classList.remove('print-pdf');
-  window.print();
-}
-
-window.onafterprint = () => {
-  document.body.classList.remove('print-pdf', 'print-paper');
-};
-</script>
-
-<!-- ======================= -->
-<!-- ESTILOS DE IMPRESIÓN -->
-<!-- ======================= -->
+{% block head %}
 <style>
+    .preview-scroll { overflow-x: auto; background: #EEF0F3; padding: 32px 16px; }
+    .preview-sheet { width: max-content; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    .preview-sheet .fc-page { box-shadow: 0 10px 30px rgba(6, 20, 42, .12); }
+    .print-only { display: none; }
 
-/* ======================= */
-/* ESTILO BASE IMPRESIÓN */
-/* ======================= */
-@media print {
-
-  nav, header, footer, button, .no-print {
-    display: none !important;
-  }
-
-  main, .container, .notification-container {
-    padding: 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-  }
-
-  body {
-    background: #fff !important;
-    font-family: Helvetica, Arial, sans-serif;
-    font-size: 11pt;
-    color: #000;
-    overflow: visible !important;
-  }
-
-  .pdf-preview-wrapper {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .fc-report {
-    box-shadow: none !important;
-    border-radius: 0 !important;
-  }
-
-  .avoid-break {
-    page-break-inside: avoid;
-  }
-
-  .page-break {
-    page-break-before: always;
-  }
-
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-}
-
-/* ======================= */
-/* MODO PDF */
-/* ======================= */
-@media print {
-  body.print-pdf {
-    width: 210mm;
-    margin: 0;
-    padding: 0;
-  }
-
-  body.print-pdf .fc-page {
-    width: 210mm;
-    min-height: 297mm;
-    margin: 0 auto;
-  }
-
-  @page {
-    size: A4;
-    margin: 0;
-  }
-}
-
-/* ======================= */
-/* MODO IMPRESIÓN PAPEL */
-/* ======================= */
-@media print {
-
-  /* ocultar UI */
-  nav, header, footer, .no-print {
-    display: none !important;
-  }
-
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-
-  /* A4 REAL */
-  .fc-report {
-    width: 190mm;           /* ← A4 menos márgenes */
-    min-height: 277mm;      /* ← A4 menos márgenes */
-    margin: 0 auto !important;
-    padding: 12mm !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-  }
-
-  @page {
-    size: A4;
-    margin: 0;
-  }
-
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-}
-
+    @media print {
+        @page { size: A4; margin: 0; }
+        #sidebar, header, .no-print, #sidebarBackdrop { display: none !important; }
+        .lg\:pl-72 { padding-left: 0 !important; }
+        main { padding: 0 !important; }
+        main > :not(form) { display: none !important; }
+        html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+        .print-only { display: block !important; }
+        .print-only .fc-page { box-shadow: none !important; margin: 0 !important; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
 </style>
+{% endblock %}
 
+{% block extra_js %}
+<script>
+    // PDF: A4 exacto sin márgenes. Papel: A4 con margen para impresoras.
+    function printReport(mode) {
+        document.body.classList.toggle('print-pdf', mode === 'pdf');
+        document.body.classList.toggle('print-paper', mode === 'paper');
+        window.print();
+    }
+    window.addEventListener('afterprint', () => document.body.classList.remove('print-pdf', 'print-paper'));
+
+    document.getElementById('saveBtn').addEventListener('click', () => document.getElementById('saveDialog').showModal());
+    document.getElementById('infoForm').addEventListener('submit', (e) => {
+        if (e.submitter && e.submitter.id === 'confirmSave') {
+            // Se deja pasar el envío y se bloquea el doble clic.
+            setTimeout(() => { e.submitter.disabled = true; e.submitter.innerHTML = '<i class="bi bi-hourglass-split"></i> Guardando…'; }, 0);
+        }
+    });
+</script>
 {% endblock %}

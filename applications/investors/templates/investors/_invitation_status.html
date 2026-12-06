@@ -1,0 +1,7 @@
+{% if invitation.sent_at %}
+<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">Enviada</span>
+{% elif invitation.saved_at %}
+<span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">Guardada</span>
+{% else %}
+<span class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">Borrador</span>
+{% endif %}

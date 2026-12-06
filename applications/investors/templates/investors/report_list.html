@@ -1,0 +1,278 @@
+{% extends "gestor/layout.html" %}
+{# Avisos e informes de un inversor (vista del gestor). El cliente sigue usando notification_list.html. #}
+
+{% block title %}Reportes{% if investor %} · {{ investor.user.get_full_name|default:investor.user.username }}{% endif %}{% endblock %}
+{% block breadcrumb %}Gestión · Inversores{% if investor %} · {{ investor.client_code }}{% endif %}{% endblock %}
+{% block page_title %}Avisos e informes{% endblock %}
+
+{% block topbar_actions %}
+{% if investor %}
+<a href="{% url 'investors:investor_detail' investor.id %}" class="btn-soft" title="Volver al expediente"><i class="bi bi-arrow-left"></i><span class="hidden md:inline">Expediente</span></a>
+<a href="#emitir" class="btn-gold xl:hidden"><i class="bi bi-send-fill"></i><span class="hidden sm:inline">Emitir nuevo aviso</span></a>
+{% else %}
+<a href="{% url 'investors:investor_list' %}" class="btn-soft"><i class="bi bi-people"></i><span class="hidden sm:inline">Elegir inversor</span></a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+
+<!-- ============ CABECERA ============ -->
+<section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto] gap-4">
+    <div class="relative overflow-hidden rounded-3xl p-6 text-white bg-[radial-gradient(120%_140%_at_100%_0%,#1B3B66_0%,#0B1F3A_45%,#06142A_100%)] flex items-center gap-5">
+        <div class="absolute -right-16 -bottom-24 w-64 h-64 rounded-full bg-cotton-gold/10 blur-3xl"></div>
+        {% if investor %}
+        <span class="relative w-14 h-14 shrink-0 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink text-lg font-semibold flex items-center justify-center">{% if investor.user.first_name %}{{ investor.user.first_name|slice:":1"|upper }}{{ investor.user.last_name|slice:":1"|upper }}{% else %}{{ investor.user.username|slice:":2"|upper }}{% endif %}</span>
+        <div class="relative min-w-0">
+            <p class="label !text-white/45">Gestión de avisos para</p>
+            <h1 class="mt-1 text-xl md:text-2xl font-semibold truncate">{{ investor.user.get_full_name|default:investor.user.username }}</h1>
+            <p class="mt-1 text-sm text-white/60 truncate">{{ investor.client_code }}{% if investor.user.email %} · {{ investor.user.email }}{% endif %}</p>
+        </div>
+        {% else %}
+        <span class="relative w-14 h-14 shrink-0 rounded-2xl bg-white/10 text-cotton-gold text-2xl flex items-center justify-center"><i class="bi bi-inboxes"></i></span>
+        <div class="relative min-w-0">
+            <p class="label !text-white/45">Todos los inversores</p>
+            <h1 class="mt-1 text-xl md:text-2xl font-semibold">Avisos e informes emitidos</h1>
+            <p class="mt-1 text-sm text-white/60">Para emitir uno nuevo, entra en el expediente del inversor.</p>
+        </div>
+        {% endif %}
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-3 xl:w-[360px]">
+        <div class="card p-4"><p class="label">Total</p><p class="mt-1 text-2xl font-semibold tabular">{{ stats.total }}</p></div>
+        <div class="card p-4"><p class="label">Enviados</p><p class="mt-1 text-2xl font-semibold tabular text-emerald-700">{{ stats.sent }}</p></div>
+        <div class="card p-4"><p class="label">Borradores</p><p class="mt-1 text-2xl font-semibold tabular text-slate-500">{{ stats.draft }}</p></div>
+        <div class="card p-4"><p class="label">Con error</p><p class="mt-1 text-2xl font-semibold tabular {% if stats.error %}text-red-600{% else %}text-slate-300{% endif %}">{{ stats.error }}</p></div>
+    </div>
+</section>
+
+<div class="mt-4 grid grid-cols-1 {% if create_options %}xl:grid-cols-[minmax(0,1fr)_340px]{% endif %} gap-4 items-start">
+<!-- ============ LISTA ============ -->
+<section class="card min-w-0">
+    {% if reports %}
+    <div class="p-4 md:p-5 flex flex-col 2xl:flex-row 2xl:items-center gap-3 border-b border-cotton-line/70">
+        <div class="relative flex-1 min-w-0">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="search" id="search" class="field pl-10" placeholder="Buscar por título{% if not investor %} o inversor{% endif %}…">
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+        <div class="flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70 overflow-x-auto whitespace-nowrap" id="statusFilter">
+            <button type="button" class="seg is-active" data-status="">Todos</button>
+            <button type="button" class="seg" data-status="SENT">Enviados</button>
+            <button type="button" class="seg" data-status="PUBLISHED">Publicados</button>
+            <button type="button" class="seg" data-status="DRAFT">Borradores</button>
+            <button type="button" class="seg" data-status="ERROR">Con error</button>
+        </div>
+        <select id="typeFilter" class="field sm:flex-1 2xl:flex-none 2xl:!w-52">
+            <option value="">Todos los tipos</option>
+            {% for value, text in template_choices %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+        </select>
+        </div>
+    </div>
+
+    <div class="px-5 py-2.5 flex items-center justify-between gap-3 text-xs text-slate-400 bg-cotton-cream/50 border-b border-cotton-line/70">
+        <span class="hidden sm:inline"><i class="bi bi-info-circle"></i> Un clic selecciona · doble clic abre el informe</span>
+        <span class="sm:hidden">Toca para seleccionar</span>
+        <button type="button" id="sendSelected" class="btn-primary !h-8 !text-xs disabled:opacity-40" disabled><i class="bi bi-envelope"></i> Enviar seleccionado</button>
+    </div>
+
+    <ul id="reportList" class="divide-y divide-cotton-line/60">
+        {% for n in reports %}
+        <li class="report-row" tabindex="0"
+            data-id="{{ n.id }}" data-status="{{ n.status }}" data-type="{{ n.template }}"
+            data-url="{% url 'investors:notification_detail' n.id %}"
+            data-email="{{ n.investor.user.email|default:'' }}"
+            data-title="{{ n.title }}"
+            data-search="{{ n.title|lower }} {{ n.investor.user.get_full_name|lower }} {{ n.investor.client_code|lower }}">
+            <span class="hidden sm:flex w-11 h-11 shrink-0 rounded-xl bg-cotton-cream border border-cotton-line/70 text-cotton-gold-dark items-center justify-center text-lg"><i class="bi {{ n.icon }}"></i></span>
+            <div class="min-w-0 flex-1">
+                <p class="font-semibold truncate">{{ n.title }}</p>
+                <p class="sm:hidden mt-1 flex items-center gap-2 text-[11px] text-slate-400">{% include "investors/_report_status.html" %}<span>{{ n.created_at|date:"d/m/Y" }}</span></p>
+                <p class="mt-0.5 text-xs text-slate-400 truncate">{{ n.get_template_display }}{% if not investor and n.investor %} · <span class="text-slate-500 font-medium">{{ n.investor.user.get_full_name|default:n.investor.user.username }}</span>{% endif %}</p>
+            </div>
+            <div class="hidden sm:block text-right shrink-0">
+                <p class="text-xs font-semibold text-slate-500 tabular">{{ n.created_at|date:"d M Y" }}</p>
+                <p class="text-[11px] text-slate-400 tabular">{{ n.created_at|date:"H:i" }}</p>
+            </div>
+            <span class="hidden sm:block shrink-0 w-[104px] text-right">{% include "investors/_report_status.html" %}</span>
+            <div class="flex gap-1 shrink-0">
+                <a href="{% url 'investors:notification_detail' n.id %}" class="btn-icon" title="Abrir informe" aria-label="Abrir informe"><i class="bi bi-box-arrow-up-right"></i></a>
+                <button type="button" class="btn-icon send-one" title="Enviar por correo" aria-label="Enviar por correo"><i class="bi bi-envelope"></i></button>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <p id="noMatch" class="hidden py-12 text-center text-sm text-slate-400">Ningún aviso coincide con los filtros.</p>
+    {% else %}
+    <div class="py-16 px-6 text-center">
+        <span class="mx-auto w-16 h-16 rounded-2xl bg-cotton-cream border border-cotton-line text-slate-300 text-3xl flex items-center justify-center"><i class="bi bi-inbox"></i></span>
+        <h2 class="mt-5 text-lg font-semibold">Bandeja de salida vacía</h2>
+        <p class="mt-2 text-sm text-slate-400">{% if investor %}Aún no se han emitido avisos ni informes para este inversor.{% else %}Todavía no se ha emitido ningún aviso.{% endif %}<br>Aparecerán aquí en cuanto los generes.</p>
+        {% if investor %}<a href="#emitir" class="btn-gold mt-6 inline-flex xl:hidden"><i class="bi bi-lightning-charge-fill"></i> Comenzar ahora</a><p class="hidden xl:block mt-6 text-xs font-semibold text-cotton-gold-dark">Elige un tipo en el panel de la derecha para comenzar <i class="bi bi-arrow-right"></i></p>{% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{% if create_options %}
+<!-- ============ EMITIR NUEVO AVISO ============ -->
+<aside id="emitir" class="card xl:sticky xl:top-[96px] scroll-mt-24">
+    <div class="card-head"><div><h2 class="card-title">Emitir nuevo aviso</h2><p class="text-xs text-slate-400 mt-0.5">Elige el tipo y pasa al editor</p></div></div>
+    <form method="post" action="{% url 'investors:notification_create' %}?investor={{ investor.id }}" class="px-3 pb-3 space-y-2" id="emitForm">
+        {% csrf_token %}
+        <input type="hidden" name="investor_id" value="{{ investor.id }}">
+        {% for opt in create_options %}
+        <button type="submit" name="template_type" value="{{ opt.value }}" class="emit-btn group">
+            <span class="emit-icon"><i class="bi {{ opt.icon }}"></i></span>
+            <span class="min-w-0 flex-1 text-left">
+                <span class="flex items-center gap-2"><span class="text-sm font-semibold">{{ opt.title }}</span>{% if opt.staff_only %}<i class="bi bi-shield-lock text-cotton-gold-dark text-xs" title="Solo gestor"></i>{% endif %}</span>
+                <span class="block mt-0.5 text-xs text-slate-500 leading-snug">{{ opt.desc }}</span>
+                <span class="mt-2 flex flex-wrap gap-1.5 text-[10.5px] font-semibold">
+                    {% if opt.last %}<span class="meta"><i class="bi bi-clock-history"></i> Último {{ opt.last|date:"d M Y" }}</span>{% else %}<span class="meta">Nunca emitido</span>{% endif %}
+                    {% if opt.available %}<span class="meta">{{ opt.available }} operación{{ opt.available|pluralize:"es" }}</span>{% endif %}
+                </span>
+                {% if opt.warning %}<span class="block mt-2 text-[11px] font-semibold text-amber-700"><i class="bi bi-exclamation-triangle"></i> {{ opt.warning }}</span>{% endif %}
+            </span>
+            <i class="bi bi-arrow-right text-slate-300 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:text-cotton-gold-dark"></i>
+        </button>
+        {% endfor %}
+    </form>
+</aside>
+{% endif %}
+</div>
+
+<!-- ============ ENVÍO POR CORREO ============ -->
+<dialog id="sendDialog" class="rounded-2xl p-0 w-[min(460px,92vw)] shadow-2xl">
+    <form method="dialog" class="p-6" id="sendForm">
+        <span class="w-12 h-12 rounded-2xl bg-cotton-ink text-cotton-gold flex items-center justify-center text-xl"><i class="bi bi-envelope-check"></i></span>
+        <h3 class="mt-4 text-lg font-semibold">Enviar aviso por correo</h3>
+        <p class="mt-1 text-sm text-slate-500 truncate" id="sendTitle"></p>
+        <label class="label block mt-5 mb-2" for="sendEmail">Correo de destino</label>
+        <input type="email" id="sendEmail" class="field" placeholder="correo@dominio.com" required>
+        <p class="mt-2 text-xs text-slate-400">Puedes editarlo si el inversor lo ha actualizado.</p>
+        <p id="sendError" class="hidden mt-3 text-xs font-semibold text-red-600"></p>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="btn-soft" id="cancelSend">Cancelar</button>
+            <button type="submit" class="btn-primary" id="confirmSend"><i class="bi bi-send-fill"></i> Enviar</button>
+        </div>
+    </form>
+</dialog>
+<div id="toast" class="hidden fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-cotton-ink text-white text-sm shadow-2xl"><i class="bi bi-check-circle-fill text-emerald-400 mr-1.5"></i><span></span></div>
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .seg { @apply h-8 px-3 rounded-lg text-xs font-semibold text-slate-500 transition-colors hover:text-cotton-dark; }
+    .seg.is-active { @apply bg-cotton-ink text-white; }
+    .emit-btn { @apply w-full flex items-start gap-3 p-3.5 rounded-2xl border border-cotton-line/70 bg-white transition-colors hover:border-cotton-gold hover:bg-cotton-cream/60 disabled:opacity-50; }
+    .emit-icon { @apply w-10 h-10 shrink-0 rounded-xl bg-cotton-cream border border-cotton-line text-cotton-gold-dark text-lg flex items-center justify-center transition-colors group-hover:bg-cotton-ink group-hover:border-cotton-ink group-hover:text-cotton-gold; }
+    .meta { @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500; }
+    .pill { @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold; }
+    .report-row { @apply flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 cursor-pointer select-none transition-colors hover:bg-cotton-cream/70 outline-none focus-visible:bg-cotton-cream; border-left: 3px solid transparent; }
+    .report-row.is-selected { @apply bg-amber-50/60; border-left-color: #C5A059; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const emitForm = document.getElementById('emitForm');
+    if (emitForm) emitForm.addEventListener('submit', (e) => {
+        // El boton pulsado ya viaja en el envio; se bloquean los demas para evitar dobles clics.
+        setTimeout(() => emitForm.querySelectorAll('button').forEach((b) => { b.disabled = true; }), 0);
+        const icon = e.submitter?.querySelector('.bi-arrow-right');
+        if (icon) icon.className = 'bi bi-hourglass-split text-cotton-gold-dark mt-1';
+    });
+
+    const rows = [...document.querySelectorAll('.report-row')];
+    if (!rows.length) return;
+    const $ = (id) => document.getElementById(id);
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    let selected = null;
+    let status = '';
+
+    // ---------- Filtros ----------
+    const applyFilters = () => {
+        const q = norm($('search').value.trim());
+        const type = $('typeFilter').value;
+        let visible = 0;
+        rows.forEach((r) => {
+            const show = (!q || norm(r.dataset.search).includes(q)) && (!status || r.dataset.status === status) && (!type || r.dataset.type === type);
+            r.classList.toggle('hidden', !show);
+            if (show) visible++;
+        });
+        $('noMatch').classList.toggle('hidden', visible > 0);
+        if (selected && selected.classList.contains('hidden')) select(null);
+    };
+    $('search').addEventListener('input', applyFilters);
+    $('typeFilter').addEventListener('change', applyFilters);
+    document.querySelectorAll('#statusFilter .seg').forEach((b) => b.addEventListener('click', () => {
+        status = b.dataset.status;
+        document.querySelectorAll('#statusFilter .seg').forEach((x) => x.classList.toggle('is-active', x === b));
+        applyFilters();
+    }));
+
+    // ---------- Selección: un clic selecciona, doble clic abre ----------
+    const select = (row) => {
+        rows.forEach((r) => r.classList.toggle('is-selected', r === row));
+        selected = row;
+        $('sendSelected').disabled = !row;
+    };
+    rows.forEach((r) => {
+        r.addEventListener('click', (e) => { if (!e.target.closest('a, button')) select(r); });
+        r.addEventListener('dblclick', (e) => { if (!e.target.closest('a, button')) window.location.href = r.dataset.url; });
+        r.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.location.href = r.dataset.url; if (e.key === ' ') { e.preventDefault(); select(r); } });
+        r.querySelector('.send-one').addEventListener('click', () => { select(r); openSend(r); });
+    });
+
+    // ---------- Envío ----------
+    const dialog = $('sendDialog');
+    const openSend = (row) => {
+        $('sendTitle').textContent = row.dataset.title;
+        $('sendEmail').value = row.dataset.email;
+        $('sendError').classList.add('hidden');
+        dialog.showModal();
+        $('sendEmail').focus();
+    };
+    $('sendSelected').addEventListener('click', () => { if (selected) openSend(selected); });
+    $('cancelSend').addEventListener('click', () => dialog.close());
+
+    $('sendForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = $('sendEmail').value.trim();
+        const err = $('sendError');
+        if (!selected || !$('sendEmail').checkValidity() || !email) {
+            err.textContent = 'Introduce un correo válido.';
+            err.classList.remove('hidden');
+            return;
+        }
+        const btn = $('confirmSend');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Enviando…';
+        try {
+            const res = await fetch("{% url 'investors:notification_send' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+                body: new URLSearchParams({ notification_id: selected.dataset.id, send_email: email }),
+            });
+            if (res.ok) {
+                dialog.close();
+                const toast = $('toast');
+                toast.lastElementChild.textContent = `Aviso enviado a ${email}.`;
+                toast.classList.remove('hidden');
+                setTimeout(() => window.location.reload(), 1200);
+                return;
+            }
+            const data = await res.json().catch(() => ({}));
+            const messages = { invalid_email: 'El correo no es válido.', missing_fields: 'Faltan datos para enviar.', send_failed: 'El proveedor de correo rechazó el envío.' };
+            err.textContent = `${messages[data.error] || 'No se pudo enviar el aviso.'}${data.detail ? ` (${data.detail})` : ''}`;
+            err.classList.remove('hidden');
+        } catch (e2) {
+            err.textContent = 'Error de conexión. Inténtalo de nuevo.';
+            err.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-fill"></i> Enviar';
+        }
+    });
+})();
+</script>
+{% endblock %}

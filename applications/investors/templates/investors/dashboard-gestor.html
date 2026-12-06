@@ -1,782 +1,817 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
 
-{% block container_class %}p-0{% endblock %}
+{% block title %}Panel de control{% endblock %}
+{% block breadcrumb %}Gestor · {{ fund.name|default:"Sin fondo" }}{% endblock %}
+{% block page_title %}Panel de control{% endblock %}
+
+{% block topbar_actions %}
+    {% if funds|length > 1 %}
+    <form method="get" class="hidden sm:block">
+        <select name="fund" class="field !h-10 !w-auto pr-8" onchange="this.form.submit()" aria-label="Fondo">
+            {% for f in funds %}<option value="{{ f.id }}" {% if f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+        </select>
+    </form>
+    {% endif %}
+    {% if dash %}
+    <button type="button" class="btn-gold" data-open="valuationDialog">
+        <i class="bi bi-arrow-repeat"></i><span class="hidden sm:inline">Actualizar valor</span>
+    </button>
+    {% endif %}
+{% endblock %}
 
 {% block content %}
-<style>
-    /* PREMIUM LIGHT & ROYAL BLUE DASHBOARD (GESTOR) */
-    :root {
-        --dash-bg: transparent;
-        --dash-card-bg: #ffffff;
-        --dash-text-main: #1e293b;
-        --dash-text-muted: #64748b;
-        --dash-border: #e2e8f0;
-        --dash-primary: #1e3a8a; /* Royal Blue */
-        --dash-accent: #d97706; /* Elegant Gold */
-        --dash-success: #059669;
-        --dash-danger: #dc2626;
-        --dash-card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-    }
+{% if not dash %}
+    <div class="card p-10 text-center max-w-xl mx-auto mt-10">
+        <i class="bi bi-bank text-4xl text-cotton-gold"></i>
+        <h2 class="mt-4 text-xl font-semibold">Todavía no hay ningún fondo</h2>
+        <p class="mt-2 text-slate-500">Crea el primer fondo para empezar a gestionar inversores y valoraciones.</p>
+        <a href="{% url 'funds:create' %}" class="btn-primary mt-6"><i class="bi bi-plus-lg"></i> Crear fondo</a>
+    </div>
+{% else %}
 
-    .dashboard-wrapper {
-        padding: 1.25rem 0 4rem;
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
+<!-- ============ CABECERA ============ -->
+<div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-5 mb-6">
+    <div>
+        <p class="text-sm text-slate-500" id="greeting">Hola</p>
+        <h2 class="font-display text-3xl md:text-4xl text-cotton-dark mt-1">{{ user.first_name|default:user.username }}<span class="text-cotton-gold">.</span></h2>
+        <p class="text-sm text-slate-500 mt-2">
+            {{ fund.name }} · {% now "l, j \d\e F \d\e Y" %}
+        </p>
+    </div>
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <a href="{% url 'investors:buy_participations' %}" class="btn-primary"><i class="bi bi-plus-lg"></i> Suscripción</a>
+        <a href="{% url 'investors:sell_participations' %}" class="btn-soft"><i class="bi bi-dash-lg"></i> Reembolso</a>
+        <a href="{% url 'investors:investor_create' %}" class="btn-soft"><i class="bi bi-person-plus"></i> Nuevo inversor</a>
+        <a href="{% url 'funds:transaction_create' %}" class="btn-soft"><i class="bi bi-receipt"></i> Operación cartera</a>
+    </div>
+</div>
 
-    /* PREMIUM CARD */
-    .premium-card {
-        background: var(--dash-card-bg);
-        border: 1px solid var(--dash-border);
-        border-radius: 16px;
-        box-shadow: var(--dash-card-shadow);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        overflow: visible; /* Fix for dropdowns */
-        margin-bottom: 1.5rem;
-        position: relative;
-    }
+<!-- ============ AVISO VALORACIÓN ============ -->
+{% if dash.valuation_outdated %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-5 py-4 rounded-2xl bg-amber-50 border border-amber-200">
+    <span class="w-10 h-10 shrink-0 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center"><i class="bi bi-exclamation-triangle"></i></span>
+    <div class="flex-1 text-sm">
+        <p class="font-semibold text-amber-900">Valor del fondo pendiente de actualizar</p>
+        <p class="text-amber-800/80">
+            {% if dash.last_valuation_date %}
+                Última valoración: {{ dash.last_valuation_date|date:"d/m/Y" }} (hace {{ dash.days_since_valuation }} día{{ dash.days_since_valuation|pluralize }}).
+            {% else %}
+                Todavía no se ha registrado ninguna valoración.
+            {% endif %}
+            Las suscripciones y reembolsos usan este valor.
+        </p>
+    </div>
+    <button type="button" class="btn bg-amber-500 text-white hover:bg-amber-600" data-open="valuationDialog">Actualizar ahora</button>
+</div>
+{% endif %}
 
-    .stat-card-link {
-        text-decoration: none !important;
-        display: block;
-        transition: transform 0.2s ease;
-    }
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Patrimonio del fondo</p>
+        <p class="mt-3 text-3xl md:text-[2rem] font-semibold tabular">{{ dash.capital_total|floatformat:"2g" }} <span class="text-lg text-white/50">€</span></p>
+        <div class="mt-4 h-1.5 rounded-full bg-white/10 overflow-hidden flex">
+            <div class="h-full bg-cotton-gold" style="width: {{ dash.ibkr_pct|stringformat:'s' }}%"></div>
+            <div class="h-full bg-sky-400" style="width: {{ dash.binance_pct|stringformat:'s' }}%"></div>
+        </div>
+        <div class="mt-3 flex justify-between text-[11px] text-white/55">
+            <span><span class="inline-block w-2 h-2 rounded-full bg-cotton-gold mr-1.5"></span>IBKR {{ dash.ibkr_pct|floatformat:0 }}%</span>
+            <span><span class="inline-block w-2 h-2 rounded-full bg-sky-400 mr-1.5"></span>Binance {{ dash.binance_pct|floatformat:0 }}%</span>
+        </div>
+    </div>
 
-    .stat-card-link:hover {
-        transform: scale(1.02);
-    }
+    <div class="card p-4 md:p-6">
+        <p class="label">Valor participación</p>
+        <p class="mt-3 text-2xl md:text-[2rem] font-semibold tabular">{{ dash.nav|floatformat:"4g" }} <span class="text-base text-slate-400">€</span></p>
+        <div class="mt-3 text-xs">
+            {% if dash.nav_change_pct is not None %}
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full font-semibold {% if dash.nav_change_pct >= 0 %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}">
+                    <i class="bi {% if dash.nav_change_pct >= 0 %}bi-arrow-up-right{% else %}bi-arrow-down-right{% endif %}"></i>{{ dash.nav_change_pct|floatformat:2 }}%
+                </span>
+                <span class="text-slate-400 ml-1">vs. anterior</span>
+            {% else %}
+                <span class="text-slate-400">Sin valoración previa</span>
+            {% endif %}
+        </div>
+    </div>
 
-    .premium-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
-        border-color: #cbd5e1;
-    }
+    <div class="card p-4 md:p-6">
+        <p class="label">Participaciones</p>
+        <p class="mt-3 text-2xl md:text-[2rem] font-semibold tabular">{{ dash.total_participations|floatformat:"2g" }}</p>
+        <p class="mt-3 text-xs text-slate-400">En circulación</p>
+    </div>
 
-    /* HEADER SECTION */
-    .dash-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1.5rem;
-    }
-
-    .dash-welcome h1 {
-        font-weight: 900;
-        color: var(--dash-primary);
-        font-size: 2.25rem;
-        letter-spacing: -0.03em;
-        margin-bottom: 0.25rem;
-    }
-
-    .dash-welcome p {
-        color: var(--dash-text-muted);
-        font-size: 1rem;
-        font-weight: 600;
-    }
-
-    .dash-quick-actions {
-        display: flex;
-        gap: 0.75rem;
-    }
-
-    .btn-dash {
-        padding: 0.85rem 1.25rem;
-        border-radius: 12px;
-        font-weight: 800;
-        font-size: 0.95rem;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.2s ease;
-        border: 1px solid transparent;
-        text-decoration: none;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-    }
-
-    .btn-dash-primary {
-        background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-        color: white;
-    }
-
-    .btn-dash-primary:hover {
-        background: linear-gradient(135deg, #1e293b, #2563eb);
-        color: white;
-        transform: translateY(-2px);
-        box-shadow: 0 6px 12px rgba(30, 58, 138, 0.2);
-    }
-
-    .btn-dash-outline {
-        background: white;
-        border-color: #e0e7ff;
-        color: var(--dash-primary);
-    }
-
-    .btn-dash-outline:hover {
-        background: #f8fafc;
-        border-color: var(--dash-primary);
-        color: var(--dash-primary);
-        transform: translateY(-2px);
-    }
-
-    /* STATS GRID */
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 1.5rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .stat-box {
-        padding: 1.5rem;
-        display: flex;
-        align-items: center;
-        gap: 1.25rem;
-    }
-
-    .stat-icon {
-        width: 54px;
-        height: 54px;
-        border-radius: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-    }
-
-    .stat-info h3 {
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--dash-text-muted);
-        margin-bottom: 4px;
-        font-weight: 800;
-    }
-
-    .stat-info p {
-        font-size: 1.75rem;
-        font-weight: 900;
-        color: var(--dash-primary);
-        margin: 0;
-        line-height: 1;
-    }
-
-    /* COLOR THEMES */
-    .theme-blue { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); color: #1d4ed8; box-shadow: inset 0 0 0 1px #bfdbfe; }
-    .theme-green { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); color: #047857; box-shadow: inset 0 0 0 1px #a7f3d0; }
-    .theme-purple { background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%); color: #6d28d9; box-shadow: inset 0 0 0 1px #ddd6fe; }
-    .theme-amber { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); color: #b45309; box-shadow: inset 0 0 0 1px #fde68a; }
-
-    /* SECTIONS */
-    .section-title {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 1rem;
-    }
-
-    .section-title h2 {
-        font-size: 1.5rem;
-        font-weight: 800;
-        color: var(--dash-primary);
-        margin: 0;
-    }
-
-    .section-title i {
-        font-size: 1.5rem;
-        color: var(--dash-accent);
-    }
-
-    /* TABLES REFINED */
-    .table-dash {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-
-    .dashboard-table-container {
-        position: relative;
-        overflow: visible;
-    }
-
-    .table-dash th {
-        background: #f8fafc;
-        padding: 1.25rem 1.5rem;
-        font-size: 0.75rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #475569;
-        border-bottom: 2px solid #e2e8f0;
-        white-space: nowrap;
-    }
-
-    .table-dash td {
-        padding: 1.25rem 1.5rem;
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #334155;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-    }
-
-    .table-dash tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .table-dash tbody tr:hover td {
-        background: #f8fafc;
-    }
-
-    .avatar-circle {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 0.9rem;
-        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-        color: var(--dash-primary);
-        box-shadow: inset 0 0 0 1px #bfdbfe;
-    }
-
-    .document-badge {
-        font-family: 'JetBrains Mono', 'Monaco', monospace;
-        font-size: 0.75rem;
-        color: #475569;
-        background: #f1f5f9;
-        padding: 4px 8px;
-        border-radius: 6px;
-        font-weight: 700;
-    }
-
-    .fund-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 12px;
-        border-radius: 100px;
-        font-size: 0.75rem;
-        font-weight: 800;
-        background: #f8fafc;
-        color: var(--dash-primary);
-        border: 1px solid #e2e8f0;
-    }
-
-    .badge-units {
-        font-weight: 800;
-        color: var(--dash-primary);
-    }
-
-    /* COLLAPSIBLE ROW */
-    .collapse-btn {
-        background: none;
-        border: none;
-        color: var(--dash-accent);
-        cursor: pointer;
-        padding: 0;
-        font-size: 1.1rem;
-        transition: transform 0.2s ease;
-    }
-
-    .collapse-btn[aria-expanded="true"] {
-        transform: rotate(180deg);
-    }
-
-    .asset-detail-row {
-        background: #f1f5f9;
-        margin: 0 !important;
-    }
-
-    .asset-detail-card {
-        padding: 1.5rem 3rem;
-        border-left: 4px solid var(--dash-accent);
-    }
-
-    /* BADGES */
-    .badge-premium {
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-weight: 800;
-        font-size: 0.75rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .bg-buy { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
-    .bg-sell { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-
-    /* MODAL: VALOR DIARIO */
-    .valor-modal .modal-content {
-        border-radius: 20px;
-        background: #ffffff;
-        border: none;
-        box-shadow: 0 20px 40px -20px rgba(30, 58, 138, 0.25);
-    }
-
-    .valor-modal .modal-header {
-        padding: 1.5rem 1.5rem 0.75rem;
-        border-bottom: 1px solid #e2e8f0;
-    }
-
-    .valor-modal .modal-title {
-        color: var(--dash-primary);
-    }
-
-    .valor-modal .modal-body {
-        padding: 1.5rem;
-    }
-
-    .valor-modal .form-label {
-        color: #334155;
-        font-weight: 700;
-    }
-
-    .valor-modal .form-control,
-    .valor-modal .form-select {
-        border-radius: 12px;
-        border: 1px solid #cbd5e1;
-        padding: 0.85rem 1rem;
-        font-size: 1rem;
-        background: #f8fafc;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-
-    .valor-modal .form-control:focus,
-    .valor-modal .form-select:focus {
-        border-color: var(--dash-primary);
-        box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.15);
-        background: #ffffff;
-    }
-
-    .valor-modal .btn-primary {
-        background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-        border: none;
-        font-weight: 800;
-        border-radius: 12px;
-        padding: 0.85rem 1rem;
-    }
-
-    .valor-modal .btn-primary:hover {
-        background: linear-gradient(135deg, #1e293b, #2563eb);
-    }
-
-    .valor-modal .btn-light {
-        border-radius: 12px;
-        padding: 0.85rem 1rem;
-        font-weight: 700;
-    }
-
-    /* RESPONSIVE */
-    @media (max-width: 991px) {
-        .dash-header { 
-            flex-direction: column; 
-            align-items: flex-start; 
-            gap: 1rem; 
-            margin-bottom: 2rem;
-        }
-        .dash-welcome h1 { font-size: 1.75rem; }
-        .stats-grid { 
-            grid-template-columns: 1fr; 
-            gap: 1.25rem; 
-        }
-    }
-
-    @media (max-width: 576px) {
-        .dashboard-wrapper { padding: 1.5rem 0.5rem 6rem; }
-        .dash-quick-actions { width: 100%; display: grid; grid-template-columns: 1fr; gap: 10px; }
-        .btn-dash { width: 100%; justify-content: center; }
-        .premium-card { padding: 1.5rem 1rem; }
-    }
-</style>
-
-<div class="dashboard-wrapper">
-    <div class="container-fluid px-lg-4 px-xl-5">
-        
-        <!-- HEADER -->
-        <header class="dash-header">
-            <div class="dash-welcome">
-                <h1>Hola, {{ user.first_name|default:user.username }}</h1>
-                <p>Gestión Global de Patrimonio e Inversores</p>
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1">
+        <div class="flex items-start justify-between">
+            <div>
+                <p class="label">Inversores</p>
+                <p class="mt-3 text-2xl md:text-[2rem] font-semibold tabular">{{ dash.active_investors }} <span class="text-base text-slate-400">/ {{ dash.investors|length }}</span></p>
+                <p class="mt-3 text-xs text-slate-400">Con posición / registrados</p>
             </div>
-            <div class="dash-quick-actions">
-                <button class="btn-dash btn-dash-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#valorDiarioModal">
-                    <i class="bi bi-cash-coin"></i> Actualizar valor del fondo
-                </button>
-                <a href="/investors/" class="btn-dash btn-dash-primary shadow-sm">
-                    <i class="bi bi-person-plus-fill"></i> Nuevo Inversor
+            <a href="{% url 'investors:investor_create' %}" class="btn-icon" title="Nuevo inversor"><i class="bi bi-person-plus"></i></a>
+        </div>
+    </div>
+</div>
+
+<!-- ============ FLUJOS DEL MES ============ -->
+<div class="card mt-3 md:mt-4 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-cotton-line/70">
+    <div class="p-4 md:px-6">
+        <p class="label">Suscripciones del mes</p>
+        <p class="mt-2 text-base md:text-xl font-semibold text-emerald-700 tabular">+{{ dash.month_subscriptions|floatformat:"2g" }} €</p>
+    </div>
+    <div class="p-4 md:px-6">
+        <p class="label">Reembolsos del mes</p>
+        <p class="mt-2 text-base md:text-xl font-semibold text-red-600 tabular">−{{ dash.month_redemptions|floatformat:"2g" }} €</p>
+    </div>
+    <div class="p-4 md:px-6">
+        <p class="label">Flujo neto</p>
+        <p class="mt-2 text-base md:text-xl font-semibold tabular {% if dash.month_net_flow >= 0 %}text-cotton-dark{% else %}text-red-600{% endif %}">{{ dash.month_net_flow|floatformat:"2g" }} €</p>
+    </div>
+</div>
+
+<!-- ============ COMISIONES (privado) ============ -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4 mt-3 md:mt-4">
+{% if fees %}
+<a href="{% url 'funds:fees' fund.id %}" class="card block min-w-0 p-4 md:p-5 hover:border-cotton-gold transition-colors">
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-cotton-ink text-cotton-gold flex items-center justify-center"><i class="bi bi-percent"></i></span>
+            <div class="min-w-0">
+                <h3 class="card-title">Comisiones</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Para {{ fees.recipient_name|default:"sin destinatario" }}</p>
+            </div>
+        </div>
+        <span class="text-xs font-semibold text-cotton-gold-dark whitespace-nowrap">Gestionar <i class="bi bi-arrow-right"></i></span>
+    </div>
+    <div class="grid grid-cols-2 gap-4 mt-4">
+        <div><p class="label">Gestión pendiente de cobro</p><p class="mt-1 font-semibold tabular">{{ fees.pending|floatformat:"2g" }} €{% if fees.estimated_since %} <span class="text-xs font-normal text-slate-400">+ {{ fees.estimated_since|floatformat:"2g" }} € est.</span>{% endif %}</p></div>
+        <div><p class="label">Suscripción cobrada {% now "Y" %}</p><p class="mt-1 font-semibold tabular">{{ fees.entry_fees_year|floatformat:"2g" }} €</p></div>
+    </div>
+    <p class="mt-3 pt-3 border-t border-cotton-line/70 text-xs text-slate-500">Suscripción {{ fees.entry_percent }} % · Gestión {{ fees.management_percent }} % anual</p>
+</a>
+{% endif %}
+<div class="card min-w-0 p-4 md:p-5">
+    <div class="flex items-center gap-3">
+        <form method="post" action="{% url 'investors:sync_ibkr_now' %}">
+            {% csrf_token %}
+            <input type="hidden" name="fund" value="{{ fund.pk }}">
+            <button type="submit" class="w-9 h-9 shrink-0 rounded-xl bg-cotton-ink text-cotton-gold flex items-center justify-center hover:bg-cotton-dark transition-colors" title="Sincronizar Interactive Brokers ahora" aria-label="Sincronizar Interactive Brokers ahora"><i class="bi bi-arrow-repeat"></i></button>
+        </form>
+        <div>
+            <h3 class="card-title">Sincronización Interactive Brokers</h3>
+            <p class="text-xs mt-0.5">
+                {% if ibkr_status.state == 'success' %}<span class="text-emerald-700">Descarga correcta</span>
+                {% elif ibkr_status.state == 'retry' %}<span class="text-amber-700">Reintentando</span>
+                {% elif ibkr_status.state == 'failure' %}<span class="text-red-700">Error en la última sincronización</span>
+                {% elif ibkr_status.state == 'previous' %}<span class="text-slate-500">Informe disponible · estado anterior no registrado</span>
+                {% else %}<span class="text-slate-500">Sin descarga registrada</span>{% endif %}
+            </p>
+        </div>
+    </div>
+    <p class="text-xs text-slate-500 mt-4">
+        {% if ibkr_status.downloaded_at %}Última descarga: {{ ibkr_status.downloaded_at|date:"d/m/Y H:i" }} · Informe al {{ ibkr_status.report_date|date:"d/m/Y" }}.
+        {% else %}Todavía no hay ningún informe descargado.{% endif %}
+        {% if ibkr_status.attempt_at and ibkr_status.state != 'success' %}Último intento: {{ ibkr_status.attempt_at|date:"d/m/Y H:i" }}.{% endif %}
+    </p>
+    <p class="text-xs text-slate-400 mt-3 pt-3 border-t border-cotton-line/70">Los gráficos de IBKR usan el informe descargado; el NAV del fondo no se actualiza automáticamente. Binance se introduce por separado.</p>
+</div>
+</div>
+
+{% if ibkr_snapshots.latest %}
+<section class="mt-4">
+    <h2 class="text-lg font-semibold">Datos automáticos de Interactive Brokers</h2>
+    <p class="text-xs text-slate-500 mt-1">Informe al {{ ibkr_snapshots.latest.date }} · Solo IBKR; no incluye Binance ni dinero fuera del bróker. No modifica la valoración del fondo.</p>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-3">
+        <div class="card min-w-0">
+            <div class="card-head"><div><h3 class="card-title">Valor de la cuenta IBKR</h3><p class="text-xs text-slate-400 mt-1">Histórico desde las descargas automáticas; incluye entradas y retiradas, no es rentabilidad.</p></div></div>
+            <div class="p-5"><div class="relative h-[260px]"><canvas id="ibkrValueChart" role="img" aria-label="Valor histórico de la cuenta IBKR"></canvas></div></div>
+        </div>
+        <div class="card min-w-0">
+            <div class="card-head"><div><h3 class="card-title">Posiciones abiertas en IBKR</h3><p class="text-xs text-slate-400 mt-1">Valor en euros; no incluye efectivo.</p></div></div>
+            <div class="p-5"><div class="relative h-[360px]"><canvas id="ibkrPositionsChart" role="img" aria-label="Posiciones abiertas en IBKR"></canvas></div></div>
+        </div>
+    </div>
+    {{ ibkr_snapshots|json_script:"ibkr-snapshot-data" }}
+</section>
+{% endif %}
+
+{% if ibkr_history %}
+<section class="mt-4">
+    <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
+        <div>
+            <h2 class="text-lg font-semibold">Histórico de Interactive Brokers</h2>
+            <p class="text-xs text-slate-500 mt-1">Rentabilidad TWR de la cuenta IBKR · Fuente: PortfolioAnalyst · Hasta el 04/12/2026</p>
+        </div>
+    </div>
+    <p class="text-xs text-slate-500 mb-3">Solo cuenta IBKR: no incluye Binance ni los importes fuera del bróker. Datos históricos importados, no se actualizan automáticamente. Diciembre de 2026 es parcial.</p>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="card min-w-0">
+            <div class="card-head"><div><h3 class="card-title">Rentabilidad mensual</h3><p class="text-xs text-slate-400 mt-1">Rentabilidad ponderada por tiempo (TWR)</p></div></div>
+            <div class="p-5"><div class="relative h-[260px]"><canvas id="ibkrMonthlyChart" aria-label="Rentabilidad mensual de IBKR" role="img"></canvas></div></div>
+        </div>
+        <div class="card min-w-0">
+            <div class="card-head"><div><h3 class="card-title">Evolución acumulada y referencias</h3><p class="text-xs text-slate-400 mt-1">Calculada a partir de rentabilidades mensuales redondeadas</p></div></div>
+            <div class="p-5"><div class="relative h-[260px]"><canvas id="ibkrCumulativeChart" aria-label="Rentabilidad acumulada de IBKR e índices" role="img"></canvas></div></div>
+        </div>
+    </div>
+    {{ ibkr_history.monthly|json_script:"ibkr-history-data" }}
+</section>
+{% endif %}
+
+<!-- ============ GRÁFICAS ============ -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-4">
+    <div class="card xl:col-span-2 min-w-0">
+        <div class="card-head flex-wrap">
+            <div class="flex items-center gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70">
+                <button type="button" class="metric-btn px-3 h-8 rounded-lg text-xs font-semibold" data-metric="nav">Valor participación</button>
+                <button type="button" class="metric-btn px-3 h-8 rounded-lg text-xs font-semibold" data-metric="capital">Patrimonio</button>
+            </div>
+            <div class="flex items-center gap-1">
+                <button type="button" class="range-btn px-2.5 h-8 rounded-lg text-xs font-semibold" data-range="30">1M</button>
+                <button type="button" class="range-btn px-2.5 h-8 rounded-lg text-xs font-semibold" data-range="90">3M</button>
+                <button type="button" class="range-btn px-2.5 h-8 rounded-lg text-xs font-semibold" data-range="365">1A</button>
+                <button type="button" class="range-btn px-2.5 h-8 rounded-lg text-xs font-semibold" data-range="all">Todo</button>
+            </div>
+        </div>
+        <div class="px-5 md:px-6 pt-4 flex items-baseline gap-3">
+            <p class="text-2xl font-semibold tabular" id="chartValue">—</p>
+            <p class="text-sm font-semibold tabular" id="chartChange"></p>
+        </div>
+        <div class="p-3 md:p-5 pt-2">
+            <div class="relative h-[260px] md:h-[320px]">
+                {% if dash.nav_series %}
+                    <canvas id="evolutionChart"></canvas>
+                {% else %}
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 text-sm">
+                        <i class="bi bi-graph-up text-3xl mb-2"></i>Registra la primera valoración para ver la evolución.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card min-w-0">
+        <div class="card-head">
+            <h3 class="card-title">Distribución del capital</h3>
+            <span class="text-xs text-slate-400">{% if dash.last_valuation_date %}{{ dash.last_valuation_date|date:"d/m/Y" }}{% endif %}</span>
+        </div>
+        <div class="p-5 md:p-6">
+            <div class="relative w-48 h-48 mx-auto">
+                <canvas id="capitalChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="label">Total</span>
+                    <span class="text-lg font-semibold tabular mt-1">{{ dash.capital_total|floatformat:"0g" }} €</span>
+                </div>
+            </div>
+            <div class="mt-6 space-y-3">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cotton-gold"></span>Interactive Brokers</span>
+                    <span class="font-semibold tabular">{{ dash.capital_ibkr|floatformat:"2g" }} €</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Binance</span>
+                    <span class="font-semibold tabular">{{ dash.capital_binance|floatformat:"2g" }} €</span>
+                </div>
+            </div>
+            <button type="button" class="btn-soft w-full mt-6" data-open="valuationDialog"><i class="bi bi-pencil-square"></i> Registrar valoración</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ INVERSORES ============ -->
+<div class="card mt-4 min-w-0">
+    <div class="card-head flex-col sm:flex-row !items-stretch sm:!items-center">
+        <div>
+            <h3 class="card-title">Inversores</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Posición de cada inversor en {{ fund.name }}</p>
+        </div>
+        <div class="flex gap-2">
+            <label class="relative flex-1 sm:w-64">
+                <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="search" id="investorSearch" placeholder="Buscar inversor…" class="field !h-10 pl-10">
+            </label>
+            <a href="{% url 'investors:investor_list' %}" class="btn-soft !h-10">Ver todos</a>
+        </div>
+    </div>
+
+    <!-- Móvil: tarjetas -->
+    <div class="md:hidden mt-4 max-h-[30rem] overflow-y-auto border-t border-cotton-line/70 divide-y divide-cotton-line/60" data-investor-list>
+        {% for row in dash.investors %}
+        <div class="investor-row px-5 py-4" data-search="{{ row.investor.user.get_full_name|lower }} {{ row.investor.user.username|lower }} {{ row.investor.client_code|default:''|lower }} {{ row.investor.user.email|lower }}">
+            <a href="{% if row.investor.user_id == request.user.id %}{% url 'investors:manager_position' %}{% else %}{% url 'investors:investor_detail' row.investor.pk %}{% endif %}" class="flex items-center gap-3">
+                <span class="w-10 h-10 shrink-0 rounded-full {% if row.investor.user.is_staff %}bg-cotton-gold text-cotton-ink{% else %}bg-cotton-ink text-cotton-gold{% endif %} text-xs font-semibold flex items-center justify-center">{{ row.investor.user.username|slice:":2"|upper }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold truncate">{{ row.investor.user.get_full_name|default:row.investor.user.username }}</span>
+                    <span class="block text-xs text-slate-400">{{ row.investor.client_code|default:"—" }} · {{ row.weight|floatformat:2 }}% del fondo</span>
+                </span>
+                <span class="text-right shrink-0">
+                    <span class="block font-semibold tabular">{{ row.value|floatformat:"2g" }} €</span>
+                    {% if row.pnl is not None %}
+                    <span class="block text-xs font-semibold tabular {% if row.pnl >= 0 %}text-emerald-700{% else %}text-red-600{% endif %}">{% if row.pnl_pct >= 0 %}+{% endif %}{{ row.pnl_pct|floatformat:2 }}%</span>
+                    {% endif %}
+                </span>
+            </a>
+            <div class="mt-3 flex items-center justify-between gap-2">
+                <span class="text-xs text-slate-400 tabular">{{ row.participations|floatformat:"4g" }} part.</span>
+                <div class="flex gap-1.5">
+                    <a href="{% url 'investors:buy_participations' %}?investor={{ row.investor.pk }}" class="btn-icon" title="Nueva suscripción"><i class="bi bi-plus-lg"></i></a>
+                    <a href="{% url 'investors:communicate_investor' row.investor.pk %}" class="btn-icon" title="Enviar comunicación"><i class="bi bi-envelope"></i></a>
+                    {% if row.can_impersonate %}
+                    <form method="post" action="{% url 'hijack:acquire' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_pk" value="{{ row.investor.user.pk }}">
+                        <input type="hidden" name="next" value="{% url 'investors:dashboard' %}">
+                        <button class="btn-icon" title="Ver como este inversor"><i class="bi bi-person-video3"></i></button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="px-5 py-10 text-center text-sm text-slate-400">No hay inversores registrados.</p>
+        {% endfor %}
+        <p class="no-results hidden px-5 py-10 text-center text-sm text-slate-400">Ningún inversor coincide con la búsqueda.</p>
+    </div>
+
+    <!-- Escritorio: tabla -->
+    <div class="hidden md:block mt-4 max-h-[32rem] overflow-auto" data-investor-list>
+        <table class="w-full min-w-[860px] text-sm">
+            <thead class="sticky top-0 z-10">
+                <tr class="border-y border-cotton-line/70 bg-cotton-cream text-left">
+                    <th class="label py-3 pl-5 md:pl-6">Inversor</th>
+                    <th class="label py-3 text-right">Participaciones</th>
+                    <th class="label py-3 pl-6">% del fondo</th>
+                    <th class="label py-3 text-right">Aportado neto</th>
+                    <th class="label py-3 text-right">Valor actual</th>
+                    <th class="label py-3 text-right">Resultado</th>
+                    <th class="label py-3 pr-5 md:pr-6 text-right">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="investorRows" class="divide-y divide-cotton-line/60">
+                {% for row in dash.investors %}
+                <tr class="investor-row hover:bg-cotton-cream/50 transition-colors" data-search="{{ row.investor.user.get_full_name|lower }} {{ row.investor.user.username|lower }} {{ row.investor.client_code|default:''|lower }} {{ row.investor.user.email|lower }}">
+                    <td class="py-3.5 pl-5 md:pl-6">
+                        <a href="{% if row.investor.user_id == request.user.id %}{% url 'investors:manager_position' %}{% else %}{% url 'investors:investor_detail' row.investor.pk %}{% endif %}" class="flex items-center gap-3 group">
+                            <span class="w-9 h-9 shrink-0 rounded-full {% if row.investor.user.is_staff %}bg-cotton-gold text-cotton-ink{% else %}bg-cotton-ink text-cotton-gold{% endif %} text-xs font-semibold flex items-center justify-center">{{ row.investor.user.username|slice:":2"|upper }}</span>
+                            <span class="min-w-0">
+                                <span class="block font-semibold text-cotton-dark group-hover:text-cotton-gold-dark truncate">{{ row.investor.user.get_full_name|default:row.investor.user.username }}</span>
+                                <span class="block text-xs text-slate-400">{{ row.investor.client_code|default:"—" }}{% if row.investor.user.is_staff %} · Gestor{% endif %}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td class="py-3.5 text-right tabular font-medium">{{ row.participations|floatformat:"4g" }}</td>
+                    <td class="py-3.5 pl-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-20 h-1.5 rounded-full bg-cotton-line/70 overflow-hidden"><div class="h-full bg-cotton-gold rounded-full" style="width: {{ row.weight|stringformat:'s' }}%"></div></div>
+                            <span class="tabular text-xs text-slate-500">{{ row.weight|floatformat:2 }}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 text-right tabular text-slate-500">{{ row.invested|floatformat:"2g" }} €</td>
+                    <td class="py-3.5 text-right tabular font-semibold">{{ row.value|floatformat:"2g" }} €</td>
+                    <td class="py-3.5 text-right tabular">
+                        {% if row.pnl is not None %}
+                            <span class="font-semibold {% if row.pnl >= 0 %}text-emerald-700{% else %}text-red-600{% endif %}">{% if row.pnl >= 0 %}+{% endif %}{{ row.pnl|floatformat:"2g" }} €</span>
+                            <span class="block text-xs {% if row.pnl >= 0 %}text-emerald-600/70{% else %}text-red-500/70{% endif %}">{% if row.pnl_pct >= 0 %}+{% endif %}{{ row.pnl_pct|floatformat:2 }}%</span>
+                        {% else %}
+                            <span class="text-slate-300">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3.5 pr-5 md:pr-6">
+                        <div class="flex items-center justify-end gap-1.5">
+                            {% if row.investor.user_id != request.user.id %}
+                            <a href="{% url 'investors:investor_detail' row.investor.pk %}" class="btn-icon" title="Ver ficha"><i class="bi bi-eye"></i></a>
+                            {% endif %}
+                            <a href="{% url 'investors:buy_participations' %}?investor={{ row.investor.pk }}" class="btn-icon" title="Nueva suscripción"><i class="bi bi-plus-lg"></i></a>
+                            <a href="{% url 'investors:communicate_investor' row.investor.pk %}" class="btn-icon" title="Enviar comunicación"><i class="bi bi-envelope"></i></a>
+                            {% if row.can_impersonate %}
+                            <form method="post" action="{% url 'hijack:acquire' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="user_pk" value="{{ row.investor.user.pk }}">
+                                <input type="hidden" name="next" value="{% url 'investors:dashboard' %}">
+                                <button class="btn-icon" title="Ver la plataforma como este inversor"><i class="bi bi-person-video3"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="py-12 text-center text-slate-400">No hay inversores registrados. <a href="{% url 'investors:investor_create' %}" class="text-cotton-gold-dark font-semibold">Crear el primero</a></td></tr>
+                {% endfor %}
+                <tr class="no-results hidden"><td colspan="7" class="py-10 text-center text-slate-400">Ningún inversor coincide con la búsqueda.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ============ ACTIVIDAD ============ -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-4">
+    <!-- Movimientos de inversores -->
+    <div class="card min-w-0">
+        <div class="card-head">
+            <h3 class="card-title">Últimos movimientos</h3>
+            <a href="{% url 'investors:transaction_list_full' %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ver todos</a>
+        </div>
+        <ul class="mt-3 pb-2 max-h-[20rem] overflow-y-auto divide-y divide-cotton-line/60">
+            {% for tx in dash.recent_movements %}
+            <li class="flex items-center gap-3 px-5 md:px-6 py-3">
+                <span class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center
+                    {% if tx.transaction_type == 'SELL' %}bg-red-50 text-red-500{% elif tx.transaction_type == 'BONUS' %}bg-amber-50 text-amber-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">
+                    <i class="bi {% if tx.transaction_type == 'SELL' %}bi-arrow-up-right{% elif tx.transaction_type == 'BONUS' %}bi-stars{% else %}bi-arrow-down-left{% endif %}"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold truncate">{{ tx.investor.user.get_full_name|default:tx.investor.user.username }}</p>
+                    <p class="text-xs text-slate-400">{{ tx.get_transaction_type_display }} · {{ tx.created_at|date:"d/m/Y H:i" }}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-semibold tabular {% if tx.transaction_type == 'SELL' %}text-red-600{% else %}text-emerald-700{% endif %}">{% if tx.transaction_type == 'SELL' %}−{% else %}+{% endif %}{{ tx.amount|floatformat:"2g" }} €</p>
+                    <p class="text-xs text-slate-400 tabular">{{ tx.participations|floatformat:"4g" }} part.</p>
+                </div>
+            </li>
+            {% empty %}
+            <li class="px-6 py-10 text-center text-sm text-slate-400">Sin movimientos todavía.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- Mensajes -->
+    <div class="card min-w-0">
+        <div class="card-head">
+            <h3 class="card-title">Mensajes de inversores</h3>
+            <a href="{% url 'investors:communication_list' %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ir a comunicaciones</a>
+        </div>
+        <ul class="mt-3 pb-2 divide-y divide-cotton-line/60">
+            {% for msg in dash.investor_messages %}
+            <li>
+                <a href="{% url 'investors:communication_reply' msg.parent_id|default:msg.pk %}" class="flex items-start gap-3 px-5 md:px-6 py-3 hover:bg-cotton-cream/50">
+                    <span class="w-9 h-9 shrink-0 rounded-full bg-cotton-ink text-cotton-gold text-xs font-semibold flex items-center justify-center">{{ msg.sender.username|slice:":2"|upper }}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-semibold truncate">{{ msg.sender.get_full_name|default:msg.sender.username }}</p>
+                            <span class="text-[11px] text-slate-400 shrink-0">{{ msg.created_at|date:"d/m H:i" }}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 truncate">{{ msg.subject }}</p>
+                        <p class="text-xs text-slate-400 truncate">{{ msg.message|truncatechars:90 }}</p>
+                    </div>
                 </a>
-                <a href="{% url 'funds:transaction_list' %}" class="btn-dash btn-dash-outline">
-                    <i class="bi bi-arrow-down-up"></i> Transacción
-                </a>
-            </div>
-        </header>
+            </li>
+            {% empty %}
+            <li class="px-6 py-10 text-center text-sm text-slate-400"><i class="bi bi-inbox text-2xl block mb-2"></i>No hay mensajes de inversores.</li>
+            {% endfor %}
+        </ul>
+    </div>
 
-        <!-- SUMMARY STATS -->
-        <div class="stats-grid">
-            <a href="/investors/" class="stat-card-link">
-                <div class="premium-card stat-box" style="margin-bottom: 0;">
-                    <div class="stat-icon theme-blue">
-                        <i class="bi bi-people-fill"></i>
-                    </div>
-                    <div class="stat-info">
-                        <h3>Inversores</h3>
-                        <p>{{ investors|length }}</p>
-                        <div class="small fw-bold text-muted mt-1">Total de clientes activos.</div>
-                    </div>
-                </div>
-            </a>
-            <a href="{% url 'funds:list' %}" class="stat-card-link">
-                <div class="premium-card stat-box" style="margin-bottom: 0;">
-                    <div class="stat-icon theme-green">
-                        <i class="bi bi-safe-fill"></i>
-                    </div>
-                    <div class="stat-info">
-                        <h3>Fondos Activos</h3>
-                        <p>{{ funds|length }}</p>
-                        <div class="small fw-bold text-muted mt-1">Vehículos en cartera.</div>
-                    </div>
-                </div>
-            </a>
-            <a href="{% url 'funds:transaction_list' %}" class="stat-card-link">
-                <div class="premium-card stat-box" style="margin-bottom: 0;">
-                    <div class="stat-icon theme-purple">
-                        <i class="bi bi-lightning-fill"></i>
-                    </div>
-                    <div class="stat-info">
-                        <h3>Operaciones Hoy</h3>
-                        <p>{{ all_fund_trades|length }}</p>
-                        <div class="small fw-bold text-muted mt-1">Movimientos del día.</div>
-                    </div>
-                </div>
-            </a>
+    <!-- Cartera -->
+    <div class="card min-w-0">
+        <div class="card-head">
+            <div>
+                <h3 class="card-title">Cartera del fondo</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Coste: {{ dash.positions_total|floatformat:"2g" }} €</p>
+            </div>
+            <a href="{% url 'funds:detail' fund.pk %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ficha del fondo</a>
         </div>
+        <ul class="mt-3 pb-2 max-h-[22rem] overflow-y-auto divide-y divide-cotton-line/60">
+            {% for pos in dash.positions %}
+            <li class="px-5 md:px-6 py-3">
+                <div class="flex items-center justify-between gap-3 text-sm">
+                    <a href="{% url 'products:detail' pos.product.pk %}" class="font-semibold truncate hover:text-cotton-gold-dark">{{ pos.product.name }} <span class="text-xs text-slate-400 font-normal">{{ pos.product.ticker|default:"" }}</span></a>
+                    <span class="font-semibold tabular shrink-0">{{ pos.value|floatformat:"2g" }} €</span>
+                </div>
+                <div class="mt-2 flex items-center gap-3">
+                    <div class="flex-1 h-1.5 rounded-full bg-cotton-line/70 overflow-hidden"><div class="h-full bg-cotton-ink rounded-full" style="width: {{ pos.weight|stringformat:'s' }}%"></div></div>
+                    <span class="text-xs text-slate-500 tabular w-14 text-right">{{ pos.weight|floatformat:1 }}%</span>
+                </div>
+            </li>
+            {% empty %}
+            <li class="px-6 py-10 text-center text-sm text-slate-400">Sin posiciones. <a href="{% url 'funds:transaction_create' %}" class="text-cotton-gold-dark font-semibold">Registrar una operación</a></li>
+            {% endfor %}
+        </ul>
+    </div>
 
-        <!-- ACCIONES DE CAPITAL (GESTIÓN PARTICIPACIONES) -->
-        <div class="premium-card mb-5" style="border-left: 5px solid var(--dash-accent); background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);">
-            <div class="p-3 d-flex align-items-center justify-content-between flex-wrap gap-4">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="stat-icon theme-blue" style="width: 48px; height: 48px; font-size: 1.3rem;">
-                        <i class="bi bi-lightning-charge-fill"></i>
-                    </div>
-                    <div>
-                        <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0; color: var(--dash-primary);">Gestión de Capital</h2>
-                        <p class="text-muted mb-0 small" style="font-weight: 600;">Operaciones directas de participaciones sobre los activos.</p>
-                    </div>
-                </div>
-                <div class="d-flex gap-3">
-                    <a href="{% url 'investors:buy_participations' %}" class="btn-dash btn-dash-primary px-4 shadow-sm">
-                        <i class="bi bi-plus-lg"></i> Suscripción (Compra)
-                    </a>
-                    <a href="{% url 'investors:sell_participations' %}" class="btn-dash btn-dash-outline px-4" style="color: #dc2626; border-color: #fecaca; background: #fff5f5;">
-                        <i class="bi bi-dash-lg"></i> Reembolso (Venta)
-                    </a>
-                </div>
-            </div>
+    <!-- Operaciones de cartera -->
+    <div class="card min-w-0">
+        <div class="card-head">
+            <h3 class="card-title">Operaciones de cartera</h3>
+            <a href="{% url 'funds:transaction_list' %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Historial</a>
         </div>
-
-        <div class="row">
-            <!-- LEFT COLUMN: FUNDS & INVESTORS -->
-            <div class="col-lg-8">
-                
-                <!-- SITUACIÓN DE FONDOS -->
-                <div class="section-title">
-                    <i class="bi bi-layers-half"></i>
-                    <h2>Situación de los Fondos</h2>
+        <ul class="mt-3 pb-2 divide-y divide-cotton-line/60">
+            {% for trade in dash.recent_trades %}
+            <li class="flex items-center gap-3 px-5 md:px-6 py-3">
+                <span class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider {% if trade.transaction_type == 'BUY' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}">{{ trade.get_transaction_type_display }}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold truncate">{{ trade.product.name }}</p>
+                    <p class="text-xs text-slate-400 tabular">{{ trade.quantity|floatformat:"4g" }} × {{ trade.price|floatformat:"2g" }} € · {{ trade.created_at|date:"d/m/Y" }}</p>
                 </div>
-                <div class="premium-card p-0 overflow-hidden">
-                    <div class="table-responsive">
-                        <table class="table-dash">
-                            <thead>
-                                <tr>
-                                    <th>Fondo</th>
-                                    <th>Gestor</th>
-                                    <th class="text-end">NAV Actual</th>
-                                    <th class="text-end">Patrimonio (AUM)</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in dashboard_data %}
-                                <tr>
-                                    <td class="fw-bold text-dark">
-                                        <div class="d-flex align-items-center gap-3">
-                                            <button class="collapse-btn" data-bs-toggle="collapse" data-bs-target="#fundDet{{ item.fund.id }}">
-                                                <i class="bi bi-chevron-down"></i>
-                                            </button>
-                                            <span style="color: var(--dash-primary);">{{ item.fund.name }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="text-muted small fw-bold">{{ item.fund.manager|default:"FondoCapital" }}</td>
-                                    <td class="text-end fw-bold" style="color: var(--dash-accent);">{{ item.nav_actual|floatformat:4 }} €</td>
-                                    <td class="text-end text-primary fw-bold" style="font-size: 1.1rem; color: var(--dash-primary) !important;">
-                                        {{ item.aum|floatformat:4 }} €
-                                    </td>
-                                    <td class="text-end">
-                                        <a href="{% url 'funds:detail' item.fund.pk %}" class="btn btn-sm btn-light border fw-bold">
-                                            <i class="bi bi-bar-chart"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                                <!-- COLLAPSIBLE ASSETS -->
-                                <tr class="collapse" id="fundDet{{ item.fund.id }}">
-                                    <td colspan="5" class="asset-detail-row">
-                                        <div class="asset-detail-card">
-                                            <div class="mb-3 d-flex justify-content-between align-items-center">
-                                                <h6 class="small fw-bold text-uppercase text-muted">Desglose de Cartera</h6>
-                                                <span class="badge bg-white text-dark border small shadow-sm">{{ item.fund_positions|length }} posiciones</span>
-                                            </div>
-                                            {% if item.fund_positions %}
-                                            <div class="table-responsive border rounded-3 bg-white shadow-sm">
-                                                <table class="table-dash mb-0">
-                                                    <thead class="table-light">
-                                                        <tr style="font-size: 0.7rem;">
-                                                            <th>Activo</th>
-                                                            <th class="text-end">Cantidad</th>
-                                                            <th class="text-end">P. Medio</th>
-                                                            <th class="text-end">Valoración</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {% for pos in item.fund_positions %}
-                                                        <tr>
-                                                            <td class="py-2 fw-bold text-dark">{{ pos.product.name }}</td>
-                                                            <td class="py-2 text-end">{{ pos.quantity|floatformat:4 }}</td>
-                                                            <td class="py-2 text-end">{{ pos.avg_price|floatformat:4 }} €</td>
-                                                            <td class="py-2 text-end fw-bold" style="color: var(--dash-primary);">{{ pos.total_value|floatformat:4 }} €</td>
-                                                        </tr>
-                                                        {% endfor %}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            {% else %}
-                                            <p class="text-center text-muted small py-3 fw-bold">Sin activos registrados en este fondo.</p>
-                                            {% endif %}
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- CARTERA DE CLIENTES -->
-                <div class="section-title mt-5">
-                    <i class="bi bi-people"></i>
-                    <h2>Cartera de Inversores</h2>
-                </div>
-                <div class="premium-card p-0 overflow-hidden">
-                    <div class="table-responsive">
-                        <table class="table-dash">
-                            <thead>
-                                <tr>
-                                    <th>Identificación</th>
-                                    <th>DNI / DOC</th>
-                                    <th>Producto</th>
-                                    <th class="text-end">Participaciones</th>
-                                    <th class="text-end">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for investor in investors %}
-                                    {% for pos in investor.fund_positions.all %}
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <div class="avatar-circle">
-                                                    {{ investor.user.username|slice:":2"|upper }}
-                                                </div>
-                                                <div>
-                                                    <div class="fw-bold" style="color: var(--dash-primary);">{{ investor.user.get_full_name|default:investor.user.username }}</div>
-                                                    <div class="small text-muted fw-bold" style="font-size: 0.7rem;">{{ investor.user.email }}</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><span class="document-badge">{{ investor.document_id|default:"—" }}</span></td>
-                                        <td>
-                                            <span class="fund-tag">
-                                                <i class="bi bi-diamond-fill" style="font-size: 0.5rem; color: var(--dash-accent);"></i>
-                                                {{ pos.fund.name }}
-                                            </span>
-                                        </td>
-                                        <td class="text-end"><span class="badge-units">{{ pos.participations|floatformat:4 }}</span></td>
-                                        <td class="text-end">
-                                            <div class="dropdown">
-                                                <button class="btn btn-sm btn-light border-0" data-bs-toggle="dropdown">
-                                                    <i class="bi bi-three-dots-vertical"></i>
-                                                </button>
-                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 p-2" style="border-radius: 12px; border: 1px solid #e2e8f0 !important;">
-                                                    <li><a class="dropdown-item rounded-3 fw-bold" href="{% url 'investors:investor_detail' investor.id %}"><i class="bi bi-eye"></i> Detalle</a></li>
-                                                    <li><a class="dropdown-item rounded-3 fw-bold text-primary" href="{% url 'investors:buy_participations' %}?investor={{ investor.id }}"><i class="bi bi-plus-circle"></i> Suscribir</a></li>
-                                                </ul>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- RIGHT COLUMN: RECENT ACTIVITY & TOOLS -->
-            <div class="col-lg-4">
-                
-                <div class="section-title">
-                    <i class="bi bi-journal-text"></i>
-                    <h2>Actividad Reciente</h2>
-                </div>
-                <div class="premium-card">
-                    <div class="p-1">
-                        <div class="list-group list-group-flush gap-3">
-                            {% for trade in all_fund_trades %}
-                            <div class="list-group-item px-0 border-0 pb-3 border-bottom">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <span class="badge-premium {% if trade.transaction_type == 'BUY' %}bg-buy{% else %}bg-sell{% endif %}">
-                                        <i class="bi {% if trade.transaction_type == 'BUY' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i>
-                                        {{ trade.get_transaction_type_display }}
-                                    </span>
-                                    <span class="small fw-bold text-muted">{{ trade.created_at|date:"d M, H:i" }}</span>
-                                </div>
-                                <div class="fw-bold" style="font-size: 0.95rem; color: var(--dash-primary);">{{ trade.product.name }}</div>
-                                <div class="d-flex justify-content-between align-items-center mt-1">
-                                    <span class="small fw-bold text-muted">{{ trade.fund.name }}</span>
-                                    <span class="fw-bold text-primary">{{ trade.total|floatformat:4 }} €</span>
-                                </div>
-                            </div>
-                            {% empty %}
-                            <p class="text-center text-muted py-4 small fw-bold">Sin operaciones recientes.</p>
-                            {% endfor %}
-                        </div>
-                        <a href="{% url 'funds:transaction_list' %}" class="btn btn-light w-100 mt-4 border small fw-bold" style="border-radius: 10px;">Ver Historial Completo</a>
-                    </div>
-                </div>
-
-                <!-- TOOLS & LINKS -->
-                <div class="section-title mt-5">
-                    <i class="bi bi-tools"></i>
-                    <h2>Herramientas</h2>
-                </div>
-                <div class="premium-card mb-3 d-flex flex-column align-items-start p-4">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="stat-icon theme-amber" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                            <i class="bi bi-calculator"></i>
-                        </div>
-                        <div class="fw-bold" style="color: var(--dash-primary);">Proyección Rentabilidad</div>
-                    </div>
-                    <a href="{% url 'home:simulador_rentabilidad' %}" target="_blank" class="btn btn-dash btn-dash-primary w-100 justify-content-center">
-                        <i class="bi bi-play-fill"></i> Lanzar Simulador
-                    </a>
-                </div>
-
-                <div class="premium-card d-flex flex-column align-items-start p-4">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="stat-icon theme-purple" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                            <i class="bi bi-geo-alt"></i>
-                        </div>
-                        <div class="fw-bold" style="color: var(--dash-primary);">Mapa de Activos</div>
-                    </div>
-                    <a href="{% url 'home:map' %}" target="_blank" class="btn btn-dash btn-dash-outline w-100 justify-content-center">
-                        <i class="bi bi-map"></i> Ver Mapa Global
-                    </a>
-                </div>
-
-            </div>
-        </div>
+                <span class="text-sm font-semibold tabular">{{ trade.total|floatformat:"2g" }} €</span>
+            </li>
+            {% empty %}
+            <li class="px-6 py-10 text-center text-sm text-slate-400">Sin operaciones registradas.</li>
+            {% endfor %}
+        </ul>
     </div>
 </div>
 
-<!-- MODAL: VALOR DIARIO DEL FONDO -->
-<div class="modal fade valor-modal" id="valorDiarioModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header pb-3">
-                <h5 class="modal-title fw-bold">Actualizar valor diario</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+<!-- ============ DIÁLOGO: VALORACIÓN ============ -->
+<dialog id="valuationDialog" class="w-[calc(100%-2rem)] max-w-lg rounded-2xl p-0 shadow-2xl">
+    <form method="post" action="{% url 'funds:crear_valor_diario' %}" id="valuationForm">
+        {% csrf_token %}
+        <input type="hidden" name="fund_id" value="{{ fund.id }}">
+        <div class="flex items-start justify-between px-6 pt-6">
+            <div>
+                <h3 class="text-lg font-semibold">Registrar valoración</h3>
+                <p class="text-sm text-slate-500 mt-1">{{ fund.name }} · si la fecha ya existe, se sobrescribe.</p>
             </div>
-            <div class="modal-body pt-3">
-                <form id="valorDiarioForm" method="post" action="{% url 'funds:crear_valor_diario' %}">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Fondo</label>
-                        <select name="fund_id" class="form-select form-select-lg" required>
-                            {% for fund in funds %}
-                                <option value="{{ fund.id }}">{{ fund.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Capital Broker</label>
-                        <input type="number" step="0.0001" min="0" name="capital_ibkr" class="form-control form-control-lg" placeholder="Ej: 125000.5000" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Capital Binance</label>
-                        <input type="number" step="0.0001" min="0" name="capital_binance" class="form-control form-control-lg" placeholder="Ej: 2500.0000" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Fecha</label>
-                        <input type="date" name="fecha" class="form-control form-control-lg" value="{% now 'Y-m-d' %}">
-                    </div>
-                    <div class="d-flex gap-2 pt-2 border-top mt-4">
-                        <button type="button" class="btn btn-light w-100 mt-3" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary w-100 mt-3">Guardar</button>
-                    </div>
-                </form>
-            </div>
+            <button type="button" class="btn-icon" data-close aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
         </div>
-    </div>
-</div>
+        <div class="px-6 py-5 space-y-4">
+            <label class="block">
+                <span class="text-sm font-medium">Fecha</span>
+                <input type="date" name="fecha" value="{% now 'Y-m-d' %}" max="{% now 'Y-m-d' %}" class="field mt-1.5" required>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="block">
+                    <span class="text-sm font-medium">Capital Interactive Brokers</span>
+                    <div class="relative mt-1.5">
+                        <input type="number" step="any" min="0" name="capital_ibkr" inputmode="decimal" class="field pr-8 tabular" value="{{ dash.capital_ibkr|stringformat:'s' }}" required>
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">€</span>
+                    </div>
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium">Capital Binance</span>
+                    <div class="relative mt-1.5">
+                        <input type="number" step="any" min="0" name="capital_binance" inputmode="decimal" class="field pr-8 tabular" value="{{ dash.capital_binance|stringformat:'s' }}" required>
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">€</span>
+                    </div>
+                </label>
+            </div>
 
-<!-- MODAL: CONFIRMACION -->
-<div class="modal fade valor-modal" id="confirmValorDiarioModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-body text-center p-4">
-                <div class="fw-bold mb-2" style="color: var(--dash-primary); font-size: 1.1rem;">¿Confirmas que los valores introducidos son correctos?</div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="button" class="btn btn-light w-100" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary w-100" id="confirmValorDiarioBtn">Confirmar</button>
+            <p class="text-xs text-slate-500 -mt-1"><i class="bi bi-currency-euro"></i> Pon los saldos <b>en euros</b> (en Binance, elige ver el valor en EUR).</p>
+            <p class="text-xs text-slate-500 hidden" id="pvFeeRow"><i class="bi bi-percent"></i> Se descuenta la comisión de gestión pendiente: <b class="tabular" id="pvFee">—</b></p>
+            <div class="rounded-xl bg-cotton-cream border border-cotton-line/70 p-4 grid grid-cols-3 gap-3">
+                <div>
+                    <p class="label !text-[10px]">Patrimonio</p>
+                    <p class="mt-1 font-semibold tabular text-sm" id="pvTotal">—</p>
+                </div>
+                <div>
+                    <p class="label !text-[10px]">Nuevo valor part.</p>
+                    <p class="mt-1 font-semibold tabular text-sm" id="pvNav">—</p>
+                </div>
+                <div>
+                    <p class="label !text-[10px]">Variación</p>
+                    <p class="mt-1 font-semibold tabular text-sm" id="pvChange">—</p>
                 </div>
             </div>
-        </div>
-    </div>
-</div>
+            <p class="text-xs text-slate-400">Valor por participación = patrimonio / {{ dash.total_participations|floatformat:"2g" }} participaciones en circulación.</p>
 
+            <label class="flex items-start gap-3 text-sm">
+                <input type="checkbox" required class="mt-0.5 w-4 h-4 accent-[#C5A059]">
+                <span>He comprobado que los importes coinciden con los extractos de los brókers.</span>
+            </label>
+        </div>
+        <div class="flex gap-2 px-6 pb-6">
+            <button type="button" class="btn-soft flex-1" data-close>Cancelar</button>
+            <button type="submit" class="btn-primary flex-1"><i class="bi bi-check2"></i> Guardar valoración</button>
+        </div>
+    </form>
+</dialog>
+
+{{ dash.nav_series|json_script:"nav-series" }}
+<script id="valuation-context" type="application/json">{"participations": {{ dash.total_participations|stringformat:"s" }}, "nav": {{ dash.nav|stringformat:"s" }}}</script>
+{{ accrual|json_script:"accrual-context" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        const form = document.getElementById("valorDiarioForm");
-        const confirmModalEl = document.getElementById("confirmValorDiarioModal");
-        const confirmBtn = document.getElementById("confirmValorDiarioBtn");
-        const valorModalEl = document.getElementById("valorDiarioModal");
+(() => {
+    const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const pct = (v) => `${v > 0 ? '+' : ''}${eur(v, 2)}%`;
 
-        if (!form || !confirmModalEl || !confirmBtn || !valorModalEl) {
-            return;
-        }
+    const snapshotEl = document.getElementById('ibkr-snapshot-data');
+    if (snapshotEl && window.Chart) {
+        const snapshot = JSON.parse(snapshotEl.textContent);
+        const euroTicks = { ticks: { callback: (v) => `${eur(v, 0)} €` } };
+        new Chart(document.getElementById('ibkrValueChart'), {
+            type: 'line',
+            data: { labels: snapshot.series.map((s) => s.date), datasets: [{
+                label: 'Valor IBKR', data: snapshot.series.map((s) => s.total),
+                borderColor: '#C5A059', backgroundColor: '#C5A059', pointRadius: 4, tension: 0.2,
+            }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: euroTicks }, plugins: { legend: { display: false } } },
+        });
+        new Chart(document.getElementById('ibkrPositionsChart'), {
+            type: 'bar',
+            data: { labels: snapshot.latest.positions.map((p) => p.symbol), datasets: [{
+                label: 'Valor en euros', data: snapshot.latest.positions.map((p) => p.value), backgroundColor: '#C5A059',
+            }] },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: euroTicks }, plugins: { legend: { display: false } } },
+        });
+    }
 
-        const confirmModal = new bootstrap.Modal(confirmModalEl);
-        const valorModal = new bootstrap.Modal(valorModalEl);
+    const ibkrData = document.getElementById('ibkr-history-data');
+    if (ibkrData && window.Chart) {
+        const rows = JSON.parse(ibkrData.textContent);
+        const labels = rows.map((r) => {
+            const [year, month] = r.date.split('-');
+            return `${month}/${year.slice(-2)}`;
+        });
+        const options = {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { ticks: { callback: (v) => `${v}%` } }, x: { ticks: { maxTicksLimit: 12 } } },
+            plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${eur(ctx.parsed.y)}%` } } },
+        };
+        new Chart(document.getElementById('ibkrMonthlyChart'), {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'IBKR', data: rows.map((r) => r.account), backgroundColor: rows.map((r) => r.account >= 0 ? '#15803d' : '#dc2626') }] },
+            options: { ...options, plugins: { ...options.plugins, legend: { display: false } } },
+        });
+        const definitions = [['account', 'IBKR', '#06142A'], ['spxtr', 'S&P 500 TR', '#C5A059'], ['efa', 'EFA', '#0ea5e9'], ['vt', 'VT', '#a855f7']];
+        const datasets = definitions.map(([key, label, color]) => {
+            let factor = 1;
+            return { label, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, tension: 0.2,
+                data: rows.map((r) => { factor *= 1 + r[key] / 100; return (factor - 1) * 100; }) };
+        });
+        new Chart(document.getElementById('ibkrCumulativeChart'), {
+            type: 'line', data: { labels, datasets }, options,
+        });
+    }
 
-        form.addEventListener("submit", (event) => {
-            event.preventDefault();
-            confirmModal.show();
+    // Saludo según la hora
+    const greeting = document.getElementById('greeting');
+    if (greeting) {
+        const h = new Date().getHours();
+        greeting.textContent = h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
+    }
+
+    // ---------- Diálogos ----------
+    document.querySelectorAll('[data-open]').forEach((btn) =>
+        btn.addEventListener('click', () => document.getElementById(btn.dataset.open)?.showModal())
+    );
+    document.querySelectorAll('dialog [data-close]').forEach((btn) =>
+        btn.addEventListener('click', () => btn.closest('dialog').close())
+    );
+
+    // ---------- Vista previa de la valoración ----------
+    const ctxEl = document.getElementById('valuation-context');
+    const form = document.getElementById('valuationForm');
+    if (ctxEl && form) {
+        const ctx = JSON.parse(ctxEl.textContent);
+        const accrualEl = document.getElementById('accrual-context');
+        const accrual = accrualEl ? JSON.parse(accrualEl.textContent) : null;
+        const update = () => {
+            const gross = (parseFloat(form.capital_ibkr.value) || 0) + (parseFloat(form.capital_binance.value) || 0);
+            // Igual que fees.pending_after_today(): patrimonio = capital - comision de gestion pendiente.
+            const a = accrual || { pending_before: 0, paid_today: 0, rate: 0, days: 0 };
+            const base = gross - a.pending_before;
+            const pending = Math.max(a.pending_before + (base > 0 && a.days ? base * a.rate * a.days / 365 : 0) - (a.paid_today || 0), 0);
+            const total = gross - pending;
+            document.getElementById('pvFeeRow').classList.toggle('hidden', !(pending > 0));
+            document.getElementById('pvFee').textContent = `${eur(pending)} €`;
+            document.getElementById('pvTotal').textContent = `${eur(total)} €`;
+            if (ctx.participations > 0) {
+                const nav = total / ctx.participations;
+                document.getElementById('pvNav').textContent = `${eur(nav, 4)} €`;
+                const change = document.getElementById('pvChange');
+                if (ctx.nav > 0) {
+                    const c = (nav / ctx.nav - 1) * 100;
+                    change.textContent = pct(c);
+                    change.className = `mt-1 font-semibold tabular text-sm ${c >= 0 ? 'text-emerald-700' : 'text-red-600'}`;
+                } else {
+                    change.textContent = '—';
+                }
+            } else {
+                document.getElementById('pvNav').textContent = 'Sin participaciones';
+            }
+        };
+        form.capital_ibkr.addEventListener('input', update);
+        form.capital_binance.addEventListener('input', update);
+        update();
+    }
+
+    // ---------- Búsqueda de inversores ----------
+    const search = document.getElementById('investorSearch');
+    if (search) {
+        search.addEventListener('input', () => {
+            const q = search.value.trim().toLowerCase();
+            document.querySelectorAll('[data-investor-list]').forEach((list) => {
+                const rows = list.querySelectorAll('.investor-row');
+                let visible = 0;
+                rows.forEach((r) => {
+                    const show = !q || r.dataset.search.includes(q);
+                    r.classList.toggle('hidden', !show);
+                    if (show) visible++;
+                });
+                list.querySelector('.no-results')?.classList.toggle('hidden', visible > 0 || rows.length === 0);
+            });
+        });
+    }
+
+    if (!window.Chart) return;
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.color = '#94A3B8';
+
+    // ---------- Distribución del capital ----------
+    const capitalEl = document.getElementById('capitalChart');
+    if (capitalEl) {
+        const ibkr = {{ dash.capital_ibkr|default:0|stringformat:"s" }};
+        const binance = {{ dash.capital_binance|default:0|stringformat:"s" }};
+        const empty = ibkr + binance === 0;
+        new Chart(capitalEl, {
+            type: 'doughnut',
+            data: {
+                labels: ['Interactive Brokers', 'Binance'],
+                datasets: [{
+                    data: empty ? [1] : [ibkr, binance],
+                    backgroundColor: empty ? ['#E8E4DA'] : ['#C5A059', '#38BDF8'],
+                    borderWidth: 0,
+                    borderRadius: 4,
+                    spacing: empty ? 0 : 3,
+                }],
+            },
+            options: {
+                cutout: '78%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { enabled: !empty, callbacks: { label: (c) => ` ${c.label}: ${eur(c.parsed)} €` } },
+                },
+            },
+        });
+    }
+
+    // ---------- Evolución ----------
+    const seriesEl = document.getElementById('nav-series');
+    const evoEl = document.getElementById('evolutionChart');
+    if (seriesEl && evoEl) {
+        const series = JSON.parse(seriesEl.textContent);
+        const toDate = (iso) => new Date(iso + 'T00:00:00');
+        let metric = 'nav';
+        let range = 'all';
+
+        const g = evoEl.getContext('2d').createLinearGradient(0, 0, 0, 320);
+        g.addColorStop(0, 'rgba(197,160,89,0.28)');
+        g.addColorStop(1, 'rgba(197,160,89,0)');
+
+        const chart = new Chart(evoEl, {
+            type: 'line',
+            data: { labels: [], datasets: [{ data: [], borderColor: '#C5A059', backgroundColor: g, fill: true, borderWidth: 2.25, tension: 0.3, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#06142A', pointHoverBorderColor: '#C5A059', pointHoverBorderWidth: 2 }] },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#06142A', padding: 12, cornerRadius: 10, displayColors: false,
+                        callbacks: { label: (c) => metric === 'nav' ? `${eur(c.parsed.y, 4)} €` : `${eur(c.parsed.y)} €` },
+                    },
+                },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: window.innerWidth < 640 ? 4 : 8, maxRotation: 0, font: { size: 11 } } },
+                    y: { position: 'right', grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: (v) => metric === 'nav' ? eur(v, 2) : eur(v, 0) } },
+                },
+            },
         });
 
-        confirmBtn.addEventListener("click", () => {
-            confirmModal.hide();
-            valorModal.hide();
-            form.submit();
-        });
-    });
+        const setActive = (selector, attr, value) =>
+            document.querySelectorAll(selector).forEach((b) => {
+                const on = b.dataset[attr] === String(value);
+                b.classList.toggle('bg-cotton-ink', on);
+                b.classList.toggle('text-white', on);
+                b.classList.toggle('text-slate-500', !on);
+            });
+
+        const render = () => {
+            let pts = series;
+            if (range !== 'all') {
+                const from = toDate(series[series.length - 1].d);
+                from.setDate(from.getDate() - Number(range));
+                pts = series.filter((p) => toDate(p.d) >= from);
+            }
+            if (!pts.length) pts = series;
+            const values = pts.map((p) => p[metric]);
+            chart.data.labels = pts.map((p) => toDate(p.d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }));
+            chart.data.datasets[0].data = values;
+            chart.update();
+
+            const last = values[values.length - 1];
+            const first = values[0];
+            document.getElementById('chartValue').textContent = metric === 'nav' ? `${eur(last, 4)} €` : `${eur(last)} €`;
+            const changeEl = document.getElementById('chartChange');
+            if (first > 0) {
+                const c = (last / first - 1) * 100;
+                changeEl.textContent = `${pct(c)} en el periodo`;
+                changeEl.className = `text-sm font-semibold tabular ${c >= 0 ? 'text-emerald-700' : 'text-red-600'}`;
+            } else {
+                changeEl.textContent = '';
+            }
+            setActive('.metric-btn', 'metric', metric);
+            setActive('.range-btn', 'range', range);
+        };
+
+        document.querySelectorAll('.metric-btn').forEach((b) => b.addEventListener('click', () => { metric = b.dataset.metric; render(); }));
+        document.querySelectorAll('.range-btn').forEach((b) => b.addEventListener('click', () => { range = b.dataset.range; render(); }));
+        render();
+    }
+})();
 </script>
-
-<!-- LEAFLET INLINE INITIALIZATION -->
 {% endblock %}

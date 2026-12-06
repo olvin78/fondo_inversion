@@ -1,0 +1,143 @@
+{% load static fc_format %}
+{# Confirmacion de operacion (compra o venta), A4, misma plantilla que el extracto mensual. Datos: services/trade_confirmation.py #}
+{% with tx=c.tx %}
+{% include "investors/_doc_styles.html" %}
+<style>
+    .em-alert { margin-top: 3.5mm; padding: 2.6mm 3.5mm; border-radius: 2.5mm; background: #fef2f2; border: .25mm solid #fecaca; color: #991b1b; font-size: 8.2pt; font-weight: 600; }
+    .em-chart svg .em-mark-line { stroke: #0b1f3a; stroke-dasharray: 3 3; }
+    .em-pos-table td:first-child { color: #64748b; }
+    .em-pos-table th.c, .em-pos-table td.c { background: rgba(197,160,89,.08); }
+    .em-pos-table thead th.c { background: #a68646; }
+</style>
+
+<div class="em-page">
+    <!-- Cabecera -->
+    <div class="em-top">
+        <div class="em-brand"><span class="em-mark">F</span><span class="em-name">Fondo<b>Capital</b></span></div>
+        <div class="em-doc">Documento <b>{{ c.document_id }}</b><br>Emitido el <b>{{ c.issued|date:"d/m/Y" }}</b><br>Titular <b>{{ investor.client_code }}</b></div>
+        <div class="em-title">
+            <div>
+                <div class="em-kicker">{{ c.meta.title }}</div>
+                <div class="em-h1">{% if c.is_buy %}Compra{% else %}Venta{% endif %} del {{ c.day|date:"j \d\e F \d\e Y" }}</div>
+                <div class="em-who">Preparado para <b>{{ investor_display_name }}</b>{% if investor.document_id %} · {{ investor.document_id }}{% endif %}</div>
+            </div>
+            <div class="em-value">
+                <small>{% if c.is_buy %}Importe invertido{% else %}Importe reembolsado{% endif %}</small>
+                <strong>{{ c.net|eur }}</strong>
+                <em style="color: {% if c.is_buy %}#6ee7b7{% else %}#fca5a5{% endif %} !important;">{% if c.is_buy %}+{% else %}-{% endif %}{{ tx.participations|num:4 }} participaciones</em>
+            </div>
+        </div>
+    </div>
+
+    <div class="em-body">
+        <!-- Cifras clave -->
+        <div class="em-kpis">
+            <div class="em-kpi"><b>Fecha de la operación</b><span>{{ c.day|date:"d/m/Y" }}</span><i>{{ tx.fund.name }}</i></div>
+            <div class="em-kpi"><b>Valor liquidativo aplicado</b><span>{{ tx.nav_price|eur:4 }}</span><i>Por participación</i></div>
+            <div class="em-kpi"><b>Participaciones {% if c.is_buy %}asignadas{% else %}reembolsadas{% endif %}</b><span>{{ tx.participations|num:4 }}</span><i>Total tras la operación: {{ c.parts_after|num:4 }}</i></div>
+            <div class="em-kpi"><b>{% if c.is_buy %}Valor hoy de esta compra{% else %}Ganancia realizada{% endif %}</b>{% if c.is_buy %}<span>{{ c.operation_value_now|eur }}</span><i class="{% if c.operation_result > 0 %}em-pos{% elif c.operation_result < 0 %}em-neg{% endif %}">{{ c.operation_result|signed_eur }} ({{ c.nav_change_pct|signed_pct }})</i>{% else %}<span class="{% if c.realized_gain > 0 %}em-pos{% elif c.realized_gain < 0 %}em-neg{% endif %}">{{ c.realized_gain|signed_eur }}</span><i>{{ c.realized_gain_pct|signed_pct }} sobre lo invertido</i>{% endif %}</div>
+        </div>
+
+        {% if c.reversed_on %}
+        <div class="em-alert">Esta operación fue anulada el {{ c.reversed_on|date:"d/m/Y" }} y no forma parte de su posición actual. Este documento se conserva como registro.</div>
+        {% endif %}
+
+        <!-- Que ha supuesto la operacion -->
+        <div class="em-flow em-flow-{% if c.is_buy %}in{% else %}out{% endif %}">
+            <span class="em-flow-icon">{% if c.is_buy %}+{% else %}−{% endif %}</span>
+            <div>
+                {% if c.is_buy %}
+                <b>Ha aportado {{ c.gross|eur }}{% if c.fee %} ({{ c.net|eur }} invertidos tras la comisión de entrada){% endif %}.</b>
+                Su capital invertido pasa de {{ c.contributed_before|eur }} a <b>{{ c.contributed_after|eur }}</b> y sus participaciones de {{ c.parts_before|num:4 }} a <b>{{ c.parts_after|num:4 }}</b>.
+                {% else %}
+                <b>Ha retirado {{ c.net|eur }}:</b> {{ c.cost_sold|eur }} de capital invertido y {{ c.realized_gain|signed_eur }} de {% if c.realized_gain < 0 %}pérdida{% else %}ganancia{% endif %}.
+                Su capital invertido pasa de {{ c.contributed_before|eur }} a <b>{{ c.contributed_after|eur }}</b> y sus participaciones de {{ c.parts_before|num:4 }} a <b>{% if c.parts_after %}{{ c.parts_after|num:4 }}{% else %}0 (reembolso total){% endif %}</b>.
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="em-grid">
+            <!-- Detalle de la operacion -->
+            <div>
+                <div class="em-h2">Detalle de la operación</div>
+                <table class="em-rows">
+                    <tr><td class="em-muted">Tipo</td><td>{% if c.is_buy %}Suscripción (compra){% else %}Reembolso (venta){% endif %}</td></tr>
+                    <tr><td class="em-muted">Fecha y hora</td><td>{{ tx.created_at|date:"d/m/Y · H:i" }}</td></tr>
+                    {% if c.is_buy %}
+                    <tr><td class="em-muted">Importe entregado</td><td>{{ c.gross|eur }}</td></tr>
+                    <tr><td class="em-muted">Comisión de entrada{% if c.fee_pct %} ({{ c.fee_pct|num:2 }} %){% endif %}</td><td {% if c.fee %}class="em-neg"{% endif %}>{% if c.fee %}-{{ c.fee|eur }}{% else %}{{ 0|eur }}{% endif %}</td></tr>
+                    <tr><td class="em-muted">Importe invertido</td><td>{{ c.net|eur }}</td></tr>
+                    {% else %}
+                    <tr><td class="em-muted">Participaciones reembolsadas</td><td>{{ tx.participations|num:4 }}</td></tr>
+                    {% endif %}
+                    <tr><td class="em-muted">Valor liquidativo aplicado</td><td>{{ tx.nav_price|eur:4 }}</td></tr>
+                    <tr class="em-total"><td>{% if c.is_buy %}Participaciones asignadas{% else %}Importe reembolsado{% endif %}</td><td>{% if c.is_buy %}{{ tx.participations|num:4 }}{% else %}{{ c.net|eur }}{% endif %}</td></tr>
+                    {% if not c.is_buy %}
+                    <tr><td class="em-muted">Capital invertido recuperado</td><td>{{ c.cost_sold|eur }}</td></tr>
+                    <tr><td class="em-muted">Ganancia realizada</td><td class="{% if c.realized_gain > 0 %}em-pos{% elif c.realized_gain < 0 %}em-neg{% endif %}">{{ c.realized_gain|signed_eur }}</td></tr>
+                    {% endif %}
+                </table>
+                <p class="em-muted" style="margin:1.5mm 0 0;font-size:6.8pt;">{% if c.is_buy %}Participaciones = importe invertido ÷ valor liquidativo.{% else %}Importe = participaciones × valor liquidativo.{% endif %}</p>
+            </div>
+
+            <!-- Grafico con la operacion marcada -->
+            <div>
+                <div class="em-h2">Valor de la participación</div>
+                <div class="em-chart">
+                    {% if c.chart %}
+                    <svg viewBox="0 0 {{ c.chart.w }} {{ c.chart.h }}" preserveAspectRatio="none" aria-hidden="true">
+                        <defs><linearGradient id="etg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5a059" stop-opacity=".35"/><stop offset="1" stop-color="#c5a059" stop-opacity="0"/></linearGradient></defs>
+                        <polygon points="{{ c.chart.area }}" fill="url(#etg)"/>
+                        <polyline points="{{ c.chart.line }}" fill="none" stroke="#a68646" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                        {% if c.chart.mark_x %}
+                        <line x1="{{ c.chart.mark_x }}" x2="{{ c.chart.mark_x }}" y1="0" y2="{{ c.chart.h }}" class="em-mark-line" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                        <circle cx="{{ c.chart.mark_x }}" cy="{{ c.chart.mark_y }}" r="5" fill="{% if c.is_buy %}#059669{% else %}#dc2626{% endif %}" stroke="#fff" stroke-width="2"/>
+                        {% endif %}
+                        <circle cx="{{ c.chart.last_x }}" cy="{{ c.chart.last_y }}" r="4" fill="#0b1f3a"/>
+                    </svg>
+                    <div class="em-chart-foot"><span><span style="color:{% if c.is_buy %}#059669{% else %}#dc2626{% endif %}">●</span> Su {{ c.meta.verb }} · {{ tx.nav_price|eur:4 }} &nbsp; <span style="color:#0b1f3a">●</span> Hoy · {{ c.nav_now|eur:4 }}</span><span class="{% if c.nav_change_pct >= 0 %}em-pos{% else %}em-neg{% endif %}" style="font-weight:700">{{ c.nav_change_pct|signed_pct }}</span></div>
+                    {% else %}
+                    <div style="height:26mm;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:7.5pt;text-align:center;">El gráfico aparecerá cuando haya<br>varios valores publicados.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Posicion antes / despues / hoy -->
+        <div class="em-section">
+            <div class="em-h2">Su posición en {{ tx.fund.name }}</div>
+            <table class="em-table em-pos-table">
+                <thead><tr><th></th><th class="r">Antes</th><th class="r c">Esta operación</th><th class="r">Después</th><th class="r">Hoy{% if c.nav_now_date %} ({{ c.nav_now_date|date:"d/m/Y" }}){% endif %}</th></tr></thead>
+                <tbody>
+                    <tr><td>Participaciones</td><td class="r">{{ c.parts_before|num:4 }}</td><td class="r c {% if c.is_buy %}em-pos{% else %}em-neg{% endif %}"><b>{% if c.is_buy %}+{% else %}-{% endif %}{{ tx.participations|num:4 }}</b></td><td class="r">{{ c.parts_after|num:4 }}</td><td class="r"><b>{{ c.parts_now|num:4 }}</b></td></tr>
+                    <tr><td>Capital invertido</td><td class="r">{{ c.contributed_before|eur }}</td><td class="r c {% if c.is_buy %}em-pos{% else %}em-neg{% endif %}"><b>{% if c.is_buy %}+{{ c.net|eur }}{% else %}-{{ c.cost_sold|eur }}{% endif %}</b></td><td class="r">{{ c.contributed_after|eur }}</td><td class="r"><b>{{ c.contributed_now|eur }}</b></td></tr>
+                    <tr><td>Valor liquidativo</td><td class="r">{{ tx.nav_price|eur:4 }}</td><td class="r c">—</td><td class="r">{{ tx.nav_price|eur:4 }}</td><td class="r"><b>{{ c.nav_now|eur:4 }}</b></td></tr>
+                    <tr><td>Valor de la posición</td><td class="r">{{ c.value_before|eur }}</td><td class="r c">—</td><td class="r">{{ c.value_after|eur }}</td><td class="r"><b>{{ c.value_now|eur }}</b></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Datos del titular -->
+        <div class="em-holder">
+            <div><b>Titular</b><span>{{ investor_display_name }}</span></div>
+            <div><b>Documento</b><span>{{ investor.document_id|default:"—" }}</span></div>
+            <div><b>Email</b><span>{{ investor.user.email|default:"—" }}</span></div>
+            <div><b>Fondo</b><span>{{ tx.fund.name }}</span></div>
+            <div><b>Divisa</b><span>EUR</span></div>
+        </div>
+
+        <!-- Carta del gestor -->
+        <div class="em-letter">
+            <div class="em-photo"><img src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Gestor del fondo"></div>
+            <div>
+                <p>Estimado/a {{ investor.user.first_name|default:investor_display_name }}: le confirmamos que su {{ c.meta.verb }} del <b>{{ c.day|date:"d/m/Y" }}</b> ha quedado registrada en el fondo. {% if c.is_buy %}Gracias por su confianza.{% endif %} Puede consultar su posición en todo momento desde su panel y escribirnos para cualquier duda.</p>
+                <p class="em-sign">Olvin Daniel · Gestor de FondoCapital</p>
+            </div>
+        </div>
+
+        <p class="em-legal">{% if c.is_buy %}La comisión de entrada es la aplicada a esta suscripción y se descuenta del importe entregado.{% else %}Capital invertido a coste medio: el reembolso recupera la parte proporcional del capital y el resto es ganancia (o pérdida) realizada.{% endif %} La operación se liquida al valor liquidativo indicado, neto de gastos. Los valores "hoy" usan el último valor liquidativo publicado. El valor de la participación puede subir o bajar; las rentabilidades pasadas no garantizan resultados futuros. FondoCapital es un proyecto de inversión privada entre particulares; documento informativo.</p>
+    </div>
+
+    <div class="em-foot"><span><b>FondoCapital</b> · {{ c.meta.title }} del {{ c.day|date:"d/m/Y" }}</span><span>{{ c.document_id }} · Página 1 de 1</span></div>
+</div>
+{% endwith %}

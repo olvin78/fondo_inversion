@@ -1,0 +1,15 @@
+<div class="flex items-center justify-end gap-1.5">
+    {% if row.investor.user_id != request.user.id %}
+    <a href="{% url 'investors:investor_detail' row.investor.pk %}" class="btn-icon" title="Ver ficha" aria-label="Ver ficha"><i class="bi bi-eye"></i></a>
+    {% endif %}
+    <a href="{% url 'investors:buy_participations' %}?investor={{ row.investor.pk }}" class="btn-icon" title="Suscripción" aria-label="Suscripción"><i class="bi bi-plus-lg"></i></a>
+    <a href="{% url 'investors:communicate_investor' row.investor.pk %}" class="btn-icon" title="Enviar comunicación" aria-label="Enviar comunicación"><i class="bi bi-envelope"></i></a>
+    {% if row.can_impersonate %}
+    <form method="post" action="{% url 'hijack:acquire' %}" class="m-0">
+        {% csrf_token %}
+        <input type="hidden" name="user_pk" value="{{ row.investor.user.pk }}">
+        <input type="hidden" name="next" value="{% url 'investors:dashboard' %}">
+        <button class="btn-icon" title="Ver la plataforma como este inversor" aria-label="Ver como inversor"><i class="bi bi-person-video3"></i></button>
+    </form>
+    {% endif %}
+</div>

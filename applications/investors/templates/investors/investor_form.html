@@ -1,321 +1,268 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
+{# Alta de inversor por el gestor. Validacion en InvestorCreateForm. #}
 
-{% block title %}Alta de Inversor | FondoCapital{% endblock %}
+{% block title %}Nuevo inversor{% endblock %}
+{% block breadcrumb %}Gestión · Inversores{% endblock %}
+{% block page_title %}Nuevo inversor{% endblock %}
 
-{% block content %}
-<style>
-    /* =========================================
-       ULTRA-MINIMAL HUD ENROLLMENT (NO CARD)
-       ========================================= */
-    .enroll-viewport {
-        position: relative;
-        width: 100vw;
-        left: 50%;
-        right: 50%;
-        margin-left: -50vw;
-        margin-right: -50vw;
-        min-height: calc(100vh - 65px);
-        margin-top: -2rem;
-        background: #020617;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-    }
-
-    /* FULL SCREEN BACKGROUND IMAGE - TOTALLY VISIBLE */
-    .enroll-hero-bg {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        z-index: 1;
-    }
-
-    .enroll-hero-bg img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        opacity: 0.9; /* Casi total visibilidad */
-    }
-
-    .enroll-hero-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, rgba(2, 6, 23, 0.9) 0%, rgba(2, 6, 23, 0.4) 40%, transparent 100%);
-        z-index: 2;
-    }
-
-    /* FLOATING FORM CONTENT */
-    .enroll-hud-content {
-        position: relative;
-        z-index: 10;
-        width: 100%;
-        max-width: 550px;
-        padding: 4rem 4rem 4rem 6rem;
-    }
-
-    .hud-header {
-        margin-bottom: 4rem;
-    }
-
-    .hud-tag {
-        font-size: 0.75rem;
-        font-weight: 800;
-        color: #3b82f6;
-        text-transform: uppercase;
-        letter-spacing: 0.3em;
-        margin-bottom: 1rem;
-        display: block;
-    }
-
-    .hud-title {
-        font-size: 3rem;
-        font-weight: 900;
-        color: #fff;
-        letter-spacing: -0.05em;
-        line-height: 1;
-        margin-bottom: 1rem;
-    }
-
-    .hud-desc {
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 1rem;
-        line-height: 1.6;
-        max-width: 400px;
-    }
-
-    /* HUD INPUTS - INCRUSTADOS */
-    .hud-section-label {
-        font-size: 0.65rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        color: rgba(255, 255, 255, 0.4);
-        margin: 3rem 0 1.5rem;
-        display: flex;
-        align-items: center;
-        gap: 15px;
-    }
-
-    .hud-section-label::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    .form-group-hud {
-        margin-bottom: 1.5rem;
-    }
-
-    .label-hud {
-        display: block;
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: rgba(255, 255, 255, 0.5);
-        margin-bottom: 8px;
-        padding-left: 2px;
-    }
-
-    .control-hud {
-        width: 100%;
-        background: rgba(255, 255, 255, 0.03);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        padding: 12px 18px;
-        font-size: 1rem;
-        font-weight: 600;
-        color: #fff;
-        transition: all 0.3s ease;
-    }
-
-    .control-hud:focus {
-        outline: none;
-        background: rgba(255, 255, 255, 0.08);
-        border-color: #3b82f6;
-        box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
-    }
-
-    .control-hud::placeholder {
-        color: rgba(255, 255, 255, 0.2);
-    }
-
-    /* ACTIONS */
-    .hud-actions {
-        margin-top: 4rem;
-        display: flex;
-        align-items: center;
-        gap: 30px;
-    }
-
-    .btn-hud-submit {
-        background: #3b82f6;
-        color: #fff;
-        border: none;
-        padding: 1.1rem 2.5rem;
-        border-radius: 14px;
-        font-weight: 800;
-        font-size: 1rem;
-        box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
-        transition: all 0.3s ease;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        white-space: nowrap; /* Fuerza una sola fila */
-    }
-
-    .btn-hud-submit:hover {
-        background: #2563eb;
-        transform: translateY(-3px);
-        box-shadow: 0 15px 40px rgba(59, 130, 246, 0.4);
-    }
-
-    .btn-hud-cancel {
-        color: #fff;
-        font-weight: 700;
-        text-decoration: none;
-        font-size: 0.9rem;
-        transition: all 0.2s ease;
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        padding: 1.1rem 2rem;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
-        white-space: nowrap; /* Fuerza una sola fila */
-    }
-
-    .btn-hud-cancel:hover {
-        background: rgba(255, 255, 255, 0.15);
-        border-color: #fff;
-        transform: translateY(-2px);
-    }
-
-    /* CUSTOM SELECT HUD */
-    select.control-hud {
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='white' stroke-opacity='0.5' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-        background-repeat: no-repeat;
-        background-position: right 1rem center;
-        background-size: 12px;
-        padding-right: 2.5rem;
-    }
-
-    select.control-hud option {
-        background: #0f172a;
-        color: #fff;
-    }
-
-    @media (max-width: 991px) {
-        .enroll-hero-overlay { background: rgba(2, 6, 23, 0.85); }
-        .enroll-hud-content { padding: 4rem 2rem; max-width: 100%; }
-        .hud-title { font-size: 2.5rem; }
-    }
-</style>
-
-<div class="enroll-viewport">
-    <!-- BACKGROUND -->
-    <div class="enroll-hero-bg">
-        <img src="/media/branding/welcome_investor.png" alt="Institutional Background">
-    </div>
-    <div class="enroll-hero-overlay"></div>
-
-    <!-- HUD INTERFACE -->
-    <div class="enroll-hud-content">
-        <header class="hud-header">
-            <span class="hud-tag">Mandato de Inversión</span>
-            <h1 class="hud-title">Alta de<br>Inversor</h1>
-            <p class="hud-desc">Inicie el registro institucional. El sistema cifrará los datos sensibles automáticamente.</p>
-        </header>
-
-        <form method="POST">
-            {% csrf_token %}
-
-            <div class="hud-section-label">01. Identidad</div>
-            
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Nombre</label>
-                        <input type="text" name="first_name" class="control-hud" placeholder="Real name" required>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Apellidos</label>
-                        <input type="text" name="last_name" class="control-hud" placeholder="Full name" required>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Email</label>
-                        <input type="email" name="email" class="control-hud" placeholder="institutional@mail.com" required>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Contraseña</label>
-                        <input type="password" name="password" class="control-hud" placeholder="••••••••" required>
-                    </div>
-                </div>
-            </div>
-
-            <div class="hud-section-label">02. Datos Técnicos</div>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Documento ID</label>
-                        <input type="text" name="document_id" class="control-hud" placeholder="DNI / NIE / Passport" required>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Teléfono</label>
-                        <input type="text" name="phone" class="control-hud" placeholder="+00 000 000 000">
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Nivel de Riesgo</label>
-                        <select name="risk_level" class="control-hud">
-                            {% for val, label in risk_levels %}
-                                <option value="{{ val }}" {% if val == "MEDIUM" %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group-hud">
-                        <label class="label-hud">Nacimiento</label>
-                        <input type="date" name="birth_date" class="control-hud">
-                    </div>
-                </div>
-            </div>
-
-            <div class="hud-actions">
-                <button type="submit" class="btn-hud-submit">
-                    Crear Inversor <i class="bi bi-plus-lg"></i>
-                </button>
-                <a href="{% url 'investors:investor_list' %}" class="btn-hud-cancel">
-                    Abortar alta
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
+{% block topbar_actions %}
+<a href="{% url 'investors:investor_list' %}" class="btn-soft"><i class="bi bi-arrow-left"></i><span class="hidden sm:inline">Volver a inversores</span></a>
 {% endblock %}
 
+{% block content %}
+<form method="post" id="investorForm" data-check-url="{% url 'investors:investor_create_check' %}" class="pb-20 xl:pb-0 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start" novalidate>
+    {% csrf_token %}
+    <div class="space-y-4 min-w-0">
+        {% if form.non_field_errors %}
+        <div class="px-4 py-3 rounded-xl border bg-red-50 border-red-200 text-red-700 text-sm">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <!-- 1. Datos personales -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">1</span>Datos personales</h2>
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% include "investors/_form_field.html" with field=form.first_name required=True %}
+                {% include "investors/_form_field.html" with field=form.last_name required=True %}
+                {% include "investors/_form_field.html" with field=form.document_id label="DNI / Pasaporte" %}
+                {% include "investors/_form_field.html" with field=form.birth_date label="Fecha de nacimiento" %}
+            </div>
+        </section>
+
+        <!-- 2. Contacto y acceso -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">2</span>Contacto y acceso</h2>
+            <p class="mt-1 ml-[34px] text-xs text-slate-400">El inversor entrará con este email. Su usuario será el propio email.</p>
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% include "investors/_form_field.html" with field=form.email required=True %}
+                {% include "investors/_form_field.html" with field=form.phone label="Teléfono" %}
+                <div class="md:col-span-2">
+                    <label class="label block mb-2" for="{{ form.password.id_for_label }}">Contraseña inicial <span class="text-cotton-gold-dark">*</span></label>
+                    <div class="relative">
+                        {{ form.password }}
+                        <div class="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
+                            <button type="button" id="togglePwd" class="w-8 h-8 rounded-lg text-slate-400 hover:text-cotton-dark hover:bg-cotton-cream" title="Mostrar/ocultar"><i class="bi bi-eye"></i></button>
+                            <button type="button" id="copyPwd" class="w-8 h-8 rounded-lg text-slate-400 hover:text-cotton-dark hover:bg-cotton-cream" title="Copiar"><i class="bi bi-clipboard"></i></button>
+                            <button type="button" id="genPwd" class="h-8 px-2.5 rounded-lg text-xs font-semibold text-cotton-gold-dark hover:bg-cotton-cream" title="Generar contraseña segura"><i class="bi bi-magic"></i> Generar</button>
+                        </div>
+                    </div>
+                    <div class="mt-2 h-1.5 rounded-full bg-cotton-line/60 overflow-hidden"><div id="pwdBar" class="h-full w-0 rounded-full transition-all"></div></div>
+                    <p id="pwdHint" class="mt-1.5 text-[11px] text-slate-400">Mínimo 8 caracteres. Compártela por un canal seguro.</p>
+                    {% for e in form.password.errors %}<p class="mt-1.5 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Perfil y dirección -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">3</span>Perfil inversor y dirección</h2>
+            <div class="mt-5">
+                <p class="label mb-2">Perfil de riesgo</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="riskCards">
+                    {% for value, text in form.fields.risk_level.choices %}{% if value %}
+                    <label class="risk-card">
+                        <input type="radio" name="risk_level" value="{{ value }}" class="sr-only" {% if form.risk_level.value == value %}checked{% endif %}>
+                        <span class="flex items-center justify-between"><b class="text-sm">{{ text }}</b><i class="bi {% if value == 'LOW' %}bi-shield{% elif value == 'MEDIUM' %}bi-speedometer2{% else %}bi-lightning-charge{% endif %} text-cotton-gold-dark"></i></span>
+                        <span class="block mt-1 text-[11px] text-slate-400">{% if value == 'LOW' %}Prioriza preservar capital{% elif value == 'MEDIUM' %}Equilibrio rentabilidad / riesgo{% else %}Acepta volatilidad alta{% endif %}</span>
+                    </label>
+                    {% endif %}{% endfor %}
+                </div>
+                {% for e in form.risk_level.errors %}<p class="mt-1.5 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+            </div>
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">{% include "investors/_form_field.html" with field=form.address label="Dirección" %}</div>
+                {% include "investors/_form_field.html" with field=form.city label="Ciudad" %}
+                {% include "investors/_form_field.html" with field=form.postal_code label="Código postal" %}
+                {% include "investors/_form_field.html" with field=form.country label="País" %}
+            </div>
+        </section>
+    </div>
+
+    <!-- Barra de acciones fija en movil -->
+    <div class="xl:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 backdrop-blur border-t border-cotton-line flex gap-2 shadow-[0_-8px_24px_rgba(6,20,42,.08)]">
+        <button type="submit" name="next" value="detail" class="btn-soft flex-1 !h-11">Crear</button>
+        <button type="submit" name="next" value="subscribe" class="btn-gold flex-[2] !h-11"><i class="bi bi-arrow-down-left"></i> Crear y suscribir</button>
+    </div>
+
+    <!-- Ficha previa -->
+    <aside class="xl:sticky xl:top-[96px] min-w-0 space-y-4">
+        <div class="card overflow-hidden">
+            <div class="px-6 pt-6 pb-6 bg-cotton-ink text-white relative overflow-hidden">
+                <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-cotton-gold/15 blur-2xl"></div>
+                <p class="label !text-white/45">Ficha del inversor</p>
+                <div class="mt-4 flex items-center gap-4">
+                    <span id="pAvatar" class="w-14 h-14 shrink-0 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink font-semibold text-lg flex items-center justify-center">?</span>
+                    <div class="min-w-0">
+                        <p id="pName" class="text-lg font-semibold truncate">Nuevo inversor</p>
+                        <p id="pEmail" class="text-xs text-white/55 truncate">sin email</p>
+                    </div>
+                </div>
+                <p class="mt-4 text-[11px] text-white/45"><i class="bi bi-hash"></i> El código de cliente (INV-…) se asigna al guardar.</p>
+            </div>
+            <div class="px-6 py-5">
+                <div class="flex items-center justify-between"><p class="label">Datos completados</p><p class="text-sm font-semibold tabular" id="pPct">0%</p></div>
+                <div class="mt-2 h-1.5 rounded-full bg-cotton-line/60 overflow-hidden"><div id="pBar" class="h-full rounded-full bg-gradient-to-r from-[#A68646] to-[#E5C992] transition-all" style="width:0"></div></div>
+                <ul class="mt-4 space-y-2 text-sm" id="pChecks"></ul>
+            </div>
+            <div class="hidden xl:block px-6 pb-6 space-y-2">
+                <button type="submit" name="next" value="subscribe" class="btn-gold w-full !h-12"><i class="bi bi-arrow-down-left"></i> Crear y registrar suscripción</button>
+                <button type="submit" name="next" value="detail" class="btn-primary w-full !h-11"><i class="bi bi-person-check"></i> Crear inversor</button>
+            </div>
+        </div>
+        <p class="px-2 text-[11px] text-slate-400 leading-relaxed"><i class="bi bi-shield-lock"></i> El inversor podrá cambiar su nombre y teléfono desde su perfil. DNI, perfil de riesgo y dirección solo los puedes modificar tú.</p>
+    </aside>
+</form>
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .step-title { @apply flex items-center text-[15px] font-semibold text-cotton-dark; }
+    .step-num { @apply inline-flex items-center justify-center w-6 h-6 mr-2.5 rounded-full bg-cotton-ink text-cotton-gold text-[11px] font-bold; }
+    .risk-card { @apply block p-4 rounded-2xl border border-cotton-line bg-white cursor-pointer transition-colors hover:border-cotton-gold; }
+    .risk-card:has(input:checked) { @apply border-cotton-ink ring-2 ring-cotton-ink/10 bg-cotton-cream; }
+    .risk-card:has(input:focus-visible) { @apply ring-4 ring-cotton-gold/30; }
+    #investorForm .field.is-invalid { @apply border-red-300 bg-red-50/40; }
+    #investorForm #id_password { @apply pr-44; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const val = (id) => ($(id)?.value || '').trim();
+    const pwd = $('id_password');
+
+    // Contraseña: mostrar, generar y medir fuerza
+    $('togglePwd').addEventListener('click', () => {
+        pwd.type = pwd.type === 'password' ? 'text' : 'password';
+        $('togglePwd').firstElementChild.className = pwd.type === 'password' ? 'bi bi-eye' : 'bi bi-eye-slash';
+    });
+    $('genPwd').addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+        const bytes = crypto.getRandomValues(new Uint32Array(14));
+        const raw = Array.from(bytes, (b) => chars[b % chars.length]).join('');
+        pwd.value = `Fc-${raw.slice(0, 7)}-${raw.slice(7)}`;
+        pwd.type = 'text';
+        $('togglePwd').firstElementChild.className = 'bi bi-eye-slash';
+        refresh();
+    });
+    const strength = (p) => {
+        let s = 0;
+        if (p.length >= 8) s++;
+        if (p.length >= 12) s++;
+        if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++;
+        if (/\d/.test(p)) s++;
+        if (/[^A-Za-z0-9]/.test(p)) s++;
+        return s;
+    };
+
+    const checks = [
+        ['Nombre y apellidos', () => val('id_first_name') && val('id_last_name')],
+        ['Email de acceso', () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('id_email'))],
+        ['Contraseña (8+ caracteres)', () => pwd.value.length >= 8],
+        ['DNI / Pasaporte', () => val('id_document_id')],
+        ['Teléfono', () => val('id_phone')],
+        ['Fecha de nacimiento', () => val('id_birth_date')],
+        ['Dirección completa', () => val('id_address') && val('id_city') && val('id_postal_code')],
+    ];
+
+    function refresh() {
+        const name = `${val('id_first_name')} ${val('id_last_name')}`.trim();
+        $('pName').textContent = name || 'Nuevo inversor';
+        $('pEmail').textContent = val('id_email') || 'sin email';
+        $('pAvatar').textContent = name ? name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : '?';
+
+        const list = $('pChecks');
+        list.replaceChildren();
+        let done = 0;
+        checks.forEach(([label, ok], i) => {
+            const pass = !!ok();
+            if (pass) done++;
+            const li = document.createElement('li');
+            li.className = `flex items-center gap-2 ${pass ? 'text-cotton-dark' : 'text-slate-400'}`;
+            const icon = document.createElement('i');
+            icon.className = pass ? 'bi bi-check-circle-fill text-emerald-600' : `bi bi-circle ${i < 3 ? 'text-red-300' : ''}`;
+            const text = document.createElement('span');
+            text.textContent = label + (i < 3 && !pass ? ' · obligatorio' : '');
+            li.append(icon, text);
+            list.appendChild(li);
+        });
+        const pct = Math.round((done / checks.length) * 100);
+        $('pPct').textContent = `${pct}%`;
+        $('pBar').style.width = `${pct}%`;
+
+        const s = strength(pwd.value);
+        const colors = ['#EF4444', '#EF4444', '#F59E0B', '#F59E0B', '#10B981', '#10B981'];
+        $('pwdBar').style.width = pwd.value ? `${Math.max(s, 1) * 20}%` : '0';
+        $('pwdBar').style.background = colors[s];
+    }
+
+    // ---------- Avisos en vivo ----------
+    const form = $('investorForm');
+    const hint = (name, text, ok = false) => {
+        const p = $(`hint-${name}`);
+        const input = $(`id_${name}`);
+        if (!p) return;
+        p.textContent = text || '';
+        p.className = `live-hint mt-1.5 text-xs font-semibold ${text ? '' : 'hidden'} ${ok ? 'text-emerald-700' : 'text-red-600'}`;
+        input?.classList.toggle('is-invalid', !!text && !ok);
+    };
+    const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+    const docLocalError = (raw) => {
+        const doc = raw.replace(/[\s.-]/g, '').toUpperCase();
+        if (!doc) return '';
+        if (/^\d{8}[A-Z]$/.test(doc) || /^[XYZ]\d{7}[A-Z]$/.test(doc)) {
+            const n = parseInt(doc.slice(0, -1).replace('X', '0').replace('Y', '1').replace('Z', '2'), 10);
+            return DNI_LETTERS[n % 23] === doc.slice(-1) ? '' : `La letra no es correcta (debería ser ${DNI_LETTERS[n % 23]}).`;
+        }
+        return /^[A-Z0-9]{5,20}$/.test(doc) ? '' : 'Usa un DNI, NIE o número de pasaporte.';
+    };
+    let timer;
+    const remoteCheck = () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const email = val('id_email');
+            const doc = val('id_document_id');
+            const params = new URLSearchParams();
+            if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) params.set('email', email);
+            if (doc && !docLocalError(doc)) params.set('doc', doc);
+            if (![...params.keys()].length) return;
+            try {
+                const res = await fetch(`${form.dataset.checkUrl}?${params}`, { headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                if ('email_taken' in data) hint('email', data.email_taken ? 'Ya existe un usuario con este email.' : 'Email disponible', !data.email_taken);
+                if ('doc_taken' in data) hint('document_id', data.doc_error || (data.doc_taken ? 'Ya existe un inversor con este documento.' : 'Documento válido'), !data.doc_error && !data.doc_taken);
+            } catch (e) { /* la validacion definitiva la hace el servidor */ }
+        }, 400);
+    };
+    $('id_email').addEventListener('input', () => { hint('email', ''); remoteCheck(); });
+    $('id_document_id').addEventListener('input', () => {
+        const err = docLocalError(val('id_document_id'));
+        hint('document_id', err);
+        if (!err) remoteCheck();
+    });
+    $('id_phone').addEventListener('change', () => {
+        const v = val('id_phone');
+        hint('phone', v && v.replace(/\D/g, '').length < 9 ? 'Mínimo 9 dígitos.' : '');
+    });
+    $('id_birth_date').addEventListener('change', () => {
+        const v = val('id_birth_date');
+        const max = $('id_birth_date').max;
+        hint('birth_date', v && max && v > max ? 'El inversor debe ser mayor de edad.' : '');
+    });
+    $('copyPwd').addEventListener('click', async () => {
+        if (!pwd.value) return;
+        try {
+            await navigator.clipboard.writeText(pwd.value);
+            $('copyPwd').firstElementChild.className = 'bi bi-clipboard-check text-emerald-600';
+            setTimeout(() => { $('copyPwd').firstElementChild.className = 'bi bi-clipboard'; }, 1500);
+        } catch (e) { pwd.select(); }
+    });
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('submit', () => form.querySelectorAll('button[type=submit]').forEach((b) => b.classList.add('pointer-events-none', 'opacity-60')));
+    refresh();
+})();
+</script>
+{% endblock %}

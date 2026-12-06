@@ -1,338 +1,281 @@
-{% extends "base.html" %}
+{% extends base_template %}
+{# El gestor lo ve dentro de su panel; el inversor, con la web de cliente. Estilos propios (fcp-) validos en ambos. #}
 
-{% block content %}
+{% block title %}Mi perfil{% endblock %}
+{% block breadcrumb %}Cuenta{% endblock %}
+{% block page_title %}Mi perfil{% endblock %}
+{% block container_class %}p-0{% endblock %}
+
+{% block head %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
 <style>
-    body {
-        background-color: #ffffff;
-    }
+    .fcp { --ink:#06142A; --navy:#0B1F3A; --gold:#C5A059; --gold-d:#A68646; --gold-l:#E5C992; --cream:#FAF8F3; --line:#E8E4DA; --muted:#64748B; --soft:#94A3B8;
+        font-family:'Inter',system-ui,sans-serif; color:var(--navy); width:100%; padding:clamp(1rem,2vw,2rem) clamp(1rem,2.5vw,2.5rem) 4rem; }
+    .fcp--panel { padding:0 0 3rem; }
+    .fcp *, .fcp *::before, .fcp *::after { box-sizing:border-box; }
+    .fcp h1, .fcp h2, .fcp p { margin:0; }
+    .fcp a { text-decoration:none; }
+    .fcp-label { font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:var(--soft); }
 
-    .profile-wrapper {
-        max-width: 860px;
-        margin: 0 auto;
-        padding: 1rem 0 6rem;
-    }
-    
-    .profile-title-area {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 3rem;
-        padding-bottom: 1.5rem;
-        border-bottom: 2px solid #f1f5f9;
-    }
+    /* Cabecera */
+    .fcp-hero { position:relative; overflow:hidden; border-radius:24px; padding:clamp(1.5rem,3vw,2.5rem);
+        background:radial-gradient(120% 140% at 100% 0%, #1B3B66 0%, var(--navy) 45%, var(--ink) 100%); color:#fff;
+        display:grid; grid-template-columns:auto minmax(0,1fr) minmax(240px,320px); gap:clamp(1.25rem,3vw,2.5rem); align-items:center; }
+    .fcp-avatar { width:88px; height:88px; border-radius:999px; background:linear-gradient(135deg,var(--gold-l),var(--gold-d)); color:var(--ink);
+        display:flex; align-items:center; justify-content:center; font:500 2rem 'Playfair Display',serif; box-shadow:0 0 0 6px rgba(197,160,89,.15); }
+    .fcp-name { font:500 clamp(1.7rem,3vw,2.4rem)/1.1 'Playfair Display',serif; }
+    .fcp-meta { margin-top:.6rem !important; display:flex; flex-wrap:wrap; gap:.5rem; }
+    .fcp-tag { display:inline-flex; align-items:center; gap:.4rem; padding:.3rem .7rem; border-radius:999px; font-size:12px; font-weight:600; background:rgba(255,255,255,.08); color:rgba(255,255,255,.8); }
+    .fcp-tag--gold { background:rgba(197,160,89,.18); color:var(--gold-l); }
+    .fcp-progress { padding:1.2rem 1.3rem; border-radius:18px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
+    .fcp-progress .fcp-label { color:rgba(255,255,255,.45); }
+    .fcp-progress-value { display:flex; align-items:baseline; justify-content:space-between; margin-top:.4rem; font-size:1.6rem; font-weight:600; }
+    .fcp-progress-value small { font-size:12px; color:rgba(255,255,255,.5); font-weight:500; }
+    .fcp-bar { margin-top:.7rem; height:6px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; }
+    .fcp-bar div { height:100%; background:linear-gradient(90deg,var(--gold-d),var(--gold-l)); border-radius:999px; }
+    .fcp-progress p { margin-top:.6rem !important; font-size:12px; color:rgba(255,255,255,.55); line-height:1.5; }
 
-    .profile-title-area h1 {
-        font-size: 2.25rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0;
-        letter-spacing: -0.03em;
-    }
+    /* Rejilla */
+    .fcp-grid { margin-top:1.25rem; display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,360px); gap:1.25rem; align-items:start; }
+    .fcp-col { display:flex; flex-direction:column; gap:1.25rem; min-width:0; }
+    .fcp-card { background:#fff; border:1px solid var(--line); border-radius:22px; box-shadow:0 1px 2px rgba(11,31,58,.04); min-width:0; }
+    .fcp-card-head { display:flex; align-items:center; gap:.8rem; padding:1.4rem 1.6rem 0; }
+    .fcp-card-icon { width:38px; height:38px; border-radius:12px; background:var(--cream); border:1px solid var(--line); color:var(--gold-d); display:flex; align-items:center; justify-content:center; font-size:1.05rem; flex-shrink:0; }
+    .fcp-card-title { font-size:15px; font-weight:600; }
+    .fcp-card-sub { font-size:12px; color:var(--soft); margin-top:.1rem !important; }
+    .fcp-fields { padding:1.3rem 1.6rem 1.6rem; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem 1.2rem; }
+    .fcp-field--full { grid-column:1 / -1; }
+    .fcp-field label { display:flex; align-items:center; gap:.4rem; margin-bottom:.45rem; font-size:12px; font-weight:600; color:var(--muted); }
+    .fcp-input { width:100%; height:46px; padding:0 .95rem; border-radius:13px; border:1px solid var(--line); background:#fff; font:500 14px 'Inter',sans-serif; color:var(--navy); outline:none; transition:border-color .15s, box-shadow .15s; }
+    .fcp-input:focus { border-color:var(--gold); box-shadow:0 0 0 4px rgba(197,160,89,.15); }
+    .fcp-input:disabled, .fcp-input[readonly] { background:var(--cream); color:var(--muted); cursor:not-allowed; }
+    select.fcp-input { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394A3B8' viewBox='0 0 16 16'%3E%3Cpath d='M1.6 5.1a.5.5 0 0 1 .7 0L8 10.8l5.7-5.7a.5.5 0 0 1 .7.7l-6 6a.5.5 0 0 1-.7 0l-6-6a.5.5 0 0 1 0-.7z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .9rem center; padding-right:2.2rem; }
+    .fcp-lock { font-size:11px; color:var(--soft); }
+    .fcp-error { margin-top:.35rem; font-size:12px; color:#DC2626; }
+    .fcp-error ul { margin:0; padding:0; list-style:none; }
+    .fcp-note { margin:0 1.6rem 1.4rem; padding:.8rem 1rem; border-radius:13px; background:var(--cream); font-size:12px; color:var(--muted); display:flex; gap:.6rem; line-height:1.5; }
+    .fcp-email { display:flex; align-items:center; justify-content:space-between; gap:.75rem; height:46px; padding:0 .95rem; border-radius:13px; border:1px solid var(--line); background:var(--cream); font-size:14px; font-weight:500; }
+    .fcp-email span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .fcp-ok { font-size:11px; font-weight:700; color:#047857; white-space:nowrap; }
+    .fcp-warn { font-size:11px; font-weight:700; color:#B45309; white-space:nowrap; }
 
-    .profile-title-area p {
-        color: #64748b;
-        margin: 0.5rem 0 0;
-        font-size: 1rem;
-    }
+    /* Lateral */
+    .fcp-list { padding:.8rem; }
+    .fcp-item { display:flex; align-items:center; gap:.85rem; padding:.85rem; border-radius:14px; color:var(--navy); transition:background .15s; }
+    .fcp-item:hover { background:var(--cream); color:var(--navy); }
+    .fcp-item i.lead { width:36px; height:36px; border-radius:11px; background:var(--cream); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; color:var(--gold-d); flex-shrink:0; }
+    .fcp-item b { display:block; font-size:13.5px; font-weight:600; }
+    .fcp-item small { display:block; font-size:12px; color:var(--soft); }
+    .fcp-item .chev { margin-left:auto; color:var(--soft); }
+    .fcp-item--danger i.lead { color:#DC2626; background:#FEF2F2; border-color:#FEE2E2; }
+    .fcp-item--danger button { all:unset; display:flex; align-items:center; gap:.85rem; width:100%; cursor:pointer; }
+    .fcp-missing { padding:1.1rem 1.6rem 1.5rem; display:flex; flex-wrap:wrap; gap:.4rem; }
+    .fcp-missing span { padding:.3rem .65rem; border-radius:8px; background:#FFFBEB; color:#B45309; font-size:12px; font-weight:600; }
 
-    .profile-status {
-        display: flex;
-        gap: 0.75rem;
-    }
+    /* Barra de guardado */
+    .fcp-save { position:sticky; bottom:1rem; z-index:20; margin-top:1.25rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+        padding:.9rem .9rem .9rem 1.4rem; border-radius:18px; background:rgba(6,20,42,.94); backdrop-filter:blur(10px); color:#fff; box-shadow:0 12px 40px rgba(6,20,42,.25);
+        transform:translateY(0); transition:opacity .2s, transform .2s; }
+    .fcp-save.is-idle { opacity:.0; transform:translateY(12px); pointer-events:none; }
+    .fcp-save p { font-size:13px; color:rgba(255,255,255,.75); }
+    .fcp-save-actions { display:flex; gap:.5rem; }
+    .fcp-btn { display:inline-flex; align-items:center; gap:.5rem; height:42px; padding:0 1.2rem; border-radius:12px; border:0; font:600 13.5px 'Inter',sans-serif; cursor:pointer; }
+    .fcp-btn--gold { background:var(--gold); color:var(--ink); }
+    .fcp-btn--gold:hover { background:var(--gold-l); }
+    .fcp-btn--ghost { background:transparent; color:rgba(255,255,255,.7); }
+    .fcp-btn--ghost:hover { color:#fff; }
+    .fcp-flash { margin-bottom:1rem; padding:.85rem 1.1rem; border-radius:14px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; font-size:14px; display:flex; gap:.6rem; }
 
-    .status-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0.5rem 0.85rem;
-        border-radius: 8px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.02em;
+    @media (max-width:1100px) {
+        .fcp-hero { grid-template-columns:auto minmax(0,1fr); }
+        .fcp-progress { grid-column:1 / -1; }
+        .fcp-grid { grid-template-columns:1fr; }
     }
-
-    .pill-user {
-        background: #f8fafc;
-        color: #475569;
-        border: 1px solid #e2e8f0;
-    }
-
-    .pill-active {
-        background: #ecfdf5;
-        color: #059669;
-        border: 1px solid #a7f3d0;
-    }
-
-    .form-section {
-        margin-bottom: 3.5rem;
-    }
-
-    .form-section-header {
-        margin-bottom: 2rem;
-    }
-
-    .form-section-header h3 {
-        font-size: 1.35rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0 0 0.35rem;
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        letter-spacing: -0.01em;
-    }
-    
-    .form-section-header h3 i {
-        color: #3b82f6;
-        font-size: 1.25rem;
-    }
-
-    .form-section-header p {
-        color: #64748b;
-        font-size: 0.95rem;
-        margin: 0;
-    }
-
-    .form-label-premium {
-        display: block;
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: #1e293b;
-        margin-bottom: 0.5rem;
-    }
-
-    .embedded-form .form-control,
-    .embedded-form .form-select {
-        border-radius: 10px;
-        border: 1px solid #cbd5e1;
-        background-color: #ffffff;
-        padding: 0.85rem 1rem;
-        font-size: 0.95rem;
-        color: #0f172a;
-        transition: all 0.2s ease;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-    }
-
-    .embedded-form .form-control:focus,
-    .embedded-form .form-select:focus {
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
-        outline: none;
-    }
-
-    .embedded-form .form-control:disabled {
-        background-color: #f8fafc;
-        color: #94a3b8;
-        border-color: #e2e8f0;
-        cursor: not-allowed;
-        opacity: 1;
-    }
-
-    .btn-premium-save {
-        background-color: #0f172a;
-        color: #ffffff;
-        border: none;
-        border-radius: 10px;
-        padding: 0.85rem 2.5rem;
-        font-weight: 600;
-        font-size: 1rem;
-        box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.1);
-        transition: all 0.2s ease;
-    }
-
-    .btn-premium-save:hover {
-        background-color: #1e293b;
-        transform: translateY(-1px);
-        box-shadow: 0 6px 8px -1px rgba(15, 23, 42, 0.15);
-        color: #ffffff;
-    }
-
-    .divider {
-        height: 1px;
-        background-color: #e2e8f0;
-        margin: 3.5rem 0;
-    }
-
-    .empty-state {
-        padding: 1.5rem 0;
-        color: #64748b;
-    }
-
-    .empty-state strong {
-        display: block;
-        color: #334155;
-        font-size: 1.05rem;
-        margin-bottom: 0.25rem;
-    }
-
-    .alert-premium {
-        border: none;
-        border-radius: 12px;
-        background: #ecfdf5;
-        color: #065f46;
-        padding: 1rem 1.25rem;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        font-weight: 500;
-        margin-bottom: 2rem;
-    }
-
-    .alert-premium i {
-        font-size: 1.25rem;
-        color: #10b981;
-    }
-
-    .errorlist {
-        list-style: none;
-        padding: 0;
-        margin: 0.4rem 0 0;
-        color: #e11d48;
-        font-size: 0.85rem;
-        font-weight: 500;
-    }
-
-    @media (max-width: 768px) {
-        .profile-title-area {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 1.25rem;
-        }
+    @media (max-width:640px) {
+        .fcp-hero { grid-template-columns:1fr; text-align:left; }
+        .fcp-avatar { width:68px; height:68px; font-size:1.6rem; }
+        .fcp-fields { grid-template-columns:1fr; padding:1.2rem; }
+        .fcp-card-head { padding:1.2rem 1.2rem 0; }
+        .fcp-note { margin:0 1.2rem 1.2rem; }
     }
 </style>
+{% endblock %}
 
-<div class="container pt-3">
-    <div class="profile-wrapper embedded-form">
-        
-        <div class="profile-title-area">
-            <div>
-                <h1>Ajustes de Perfil</h1>
-                <p>Gestiona tu información personal y configuración de inversión.</p>
-            </div>
-            <div class="profile-status">
-                <div class="status-pill pill-user">
-                    <i class="bi bi-person-fill"></i> {{ request.user.username }}
-                </div>
-                <div class="status-pill pill-active">
-                    <i class="bi bi-shield-check"></i> Activo
-                </div>
+{% block content %}
+<div class="fcp {% if in_panel %}fcp--panel{% endif %}">
+    {% if messages and not in_panel %}
+        {% for message in messages %}<div class="fcp-flash"><i class="bi bi-check-circle-fill"></i>{{ message }}</div>{% endfor %}
+    {% endif %}
+
+    <!-- ============ CABECERA ============ -->
+    <section class="fcp-hero">
+        <div class="fcp-avatar">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":2"|upper }}{% endif %}</div>
+        <div style="min-width:0">
+            <p class="fcp-label" style="color:rgba(255,255,255,.45)">Mi perfil</p>
+            <h1 class="fcp-name" style="margin-top:.4rem">{{ user.get_full_name|default:user.username }}</h1>
+            <div class="fcp-meta">
+                {% if user.is_staff %}<span class="fcp-tag fcp-tag--gold"><i class="bi bi-shield-check"></i> Gestor</span>{% else %}<span class="fcp-tag fcp-tag--gold"><i class="bi bi-person-check"></i> Inversor</span>{% endif %}
+                {% if investor %}<span class="fcp-tag"><i class="bi bi-hash"></i>{{ investor.client_code }}</span>{% endif %}
+                <span class="fcp-tag"><i class="bi bi-calendar3"></i> Desde {{ user.date_joined|date:"F Y" }}</span>
             </div>
         </div>
+        <div class="fcp-progress">
+            <p class="fcp-label" style="margin:0 !important">Perfil completado</p>
+            <div class="fcp-progress-value"><span>{{ completeness.percent }}%</span><small>{% if completeness.missing %}{{ completeness.missing|length }} dato{{ completeness.missing|length|pluralize }} pendiente{{ completeness.missing|length|pluralize }}{% else %}Completo{% endif %}</small></div>
+            <div class="fcp-bar"><div style="width: {{ completeness.percent }}%"></div></div>
+            <p>{% if completeness.missing %}Completar sus datos agiliza la emisión de informes y certificados fiscales.{% else %}Todos sus datos están al día.{% endif %}</p>
+        </div>
+    </section>
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-premium" role="alert">
-                    <i class="bi bi-check-circle-fill"></i>
-                    <div>{{ message }}</div>
-                </div>
-            {% endfor %}
-        {% endif %}
+    <form method="post" id="profileForm" novalidate>
+        {% csrf_token %}
+        <div class="fcp-grid">
+            <div class="fcp-col">
+                {% if user_form.non_field_errors or investor_form.non_field_errors %}
+                <div class="fcp-error">{{ user_form.non_field_errors }}{{ investor_form.non_field_errors }}</div>
+                {% endif %}
 
-        <form method="post" novalidate>
-            {% csrf_token %}
-            {{ user_form.non_field_errors }}
-            {% if investor_form %}
-                {{ investor_form.non_field_errors }}
-            {% endif %}
+                <!-- Datos personales -->
+                <section class="fcp-card">
+                    <div class="fcp-card-head">
+                        <span class="fcp-card-icon"><i class="bi bi-person"></i></span>
+                        <div><h2 class="fcp-card-title">Datos personales</h2><p class="fcp-card-sub">Cómo le identificamos en informes y comunicaciones</p></div>
+                    </div>
+                    <div class="fcp-fields">
+                        <div class="fcp-field"><label for="{{ user_form.first_name.id_for_label }}">Nombre</label>{{ user_form.first_name }}{% if user_form.first_name.errors %}<div class="fcp-error">{{ user_form.first_name.errors }}</div>{% endif %}</div>
+                        <div class="fcp-field"><label for="{{ user_form.last_name.id_for_label }}">Apellidos</label>{{ user_form.last_name }}{% if user_form.last_name.errors %}<div class="fcp-error">{{ user_form.last_name.errors }}</div>{% endif %}</div>
+                        <div class="fcp-field">
+                            <label>Email de acceso</label>
+                            <div class="fcp-email"><span>{{ primary_email.email|default:"—" }}</span>{% if primary_email.verified %}<span class="fcp-ok"><i class="bi bi-patch-check-fill"></i> Verificado</span>{% else %}<span class="fcp-warn">Sin verificar</span>{% endif %}</div>
+                        </div>
+                        {% if google_available or google_connected %}
+                        <div class="fcp-field">
+                            <label>Acceso con Google</label>
+                            <div class="fcp-email">
+                                {% if google_connected %}
+                                <span class="fcp-ok"><i class="bi bi-patch-check-fill"></i> Google vinculado</span>
+                                <a href="{% url 'socialaccount_connections' %}">Gestionar conexión</a>
+                                {% else %}
+                                <a href="{% url 'google_login' %}?process=connect">Vincular mi cuenta de Google</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div class="fcp-field">
+                            <label>Usuario <span class="fcp-lock"><i class="bi bi-lock"></i></span></label>
+                            <input class="fcp-input" value="{{ user.username }}" disabled>
+                        </div>
+                        {% if investor %}
+                        <div class="fcp-field"><label for="{{ investor_form.phone.id_for_label }}">Teléfono</label>{{ investor_form.phone }}{% if investor_form.phone.errors %}<div class="fcp-error">{{ investor_form.phone.errors }}</div>{% endif %}</div>
+                        <div class="fcp-field"><label for="{{ investor_form.birth_date.id_for_label }}">Fecha de nacimiento</label>{{ investor_form.birth_date }}{% if investor_form.birth_date.errors %}<div class="fcp-error">{{ investor_form.birth_date.errors }}</div>{% endif %}</div>
+                        {% endif %}
+                    </div>
+                </section>
 
-            <div class="form-section">
-                <div class="form-section-header">
-                    <h3><i class="bi bi-person-vcard"></i> Información Personal</h3>
-                    <p>Actualiza tus credenciales y datos básicos de contacto.</p>
-                </div>
+                {% if investor %}
+                <!-- Identificación y perfil -->
+                <section class="fcp-card">
+                    <div class="fcp-card-head">
+                        <span class="fcp-card-icon"><i class="bi bi-person-vcard"></i></span>
+                        <div><h2 class="fcp-card-title">Identificación y perfil inversor</h2><p class="fcp-card-sub">Datos regulatorios de su cuenta</p></div>
+                    </div>
+                    <div class="fcp-fields">
+                        <div class="fcp-field">
+                            <label for="{{ investor_form.document_id.id_for_label }}">DNI / Pasaporte {% if investor_form.document_id.field.disabled %}<span class="fcp-lock"><i class="bi bi-lock"></i></span>{% endif %}</label>
+                            {{ investor_form.document_id }}{% if investor_form.document_id.errors %}<div class="fcp-error">{{ investor_form.document_id.errors }}</div>{% endif %}
+                        </div>
+                        <div class="fcp-field">
+                            <label for="{{ investor_form.risk_level.id_for_label }}">Perfil de riesgo {% if investor_form.risk_level.field.disabled %}<span class="fcp-lock"><i class="bi bi-lock"></i></span>{% endif %}</label>
+                            {{ investor_form.risk_level }}{% if investor_form.risk_level.errors %}<div class="fcp-error">{{ investor_form.risk_level.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                </section>
 
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Nombre</label>
-                        {{ user_form.first_name }}
-                        {{ user_form.first_name.errors }}
+                <!-- Dirección -->
+                <section class="fcp-card">
+                    <div class="fcp-card-head">
+                        <span class="fcp-card-icon"><i class="bi bi-geo-alt"></i></span>
+                        <div><h2 class="fcp-card-title">Dirección postal</h2><p class="fcp-card-sub">Para el envío de documentación oficial</p></div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Apellidos</label>
-                        {{ user_form.last_name }}
-                        {{ user_form.last_name.errors }}
+                    <div class="fcp-fields">
+                        <div class="fcp-field fcp-field--full"><label for="{{ investor_form.address.id_for_label }}">Dirección</label>{{ investor_form.address }}{% if investor_form.address.errors %}<div class="fcp-error">{{ investor_form.address.errors }}</div>{% endif %}</div>
+                        <div class="fcp-field"><label for="{{ investor_form.city.id_for_label }}">Ciudad</label>{{ investor_form.city }}</div>
+                        <div class="fcp-field"><label for="{{ investor_form.postal_code.id_for_label }}">Código postal</label>{{ investor_form.postal_code }}</div>
+                        <div class="fcp-field"><label for="{{ investor_form.country.id_for_label }}">País</label>{{ investor_form.country }}</div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Correo Electrónico</label>
-                        {{ user_form.email }}
-                        {{ user_form.email.errors }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Nombre de Usuario</label>
-                        <input type="text" class="form-control" value="{{ request.user.username }}" disabled>
-                    </div>
-                </div>
+                    {% if investor_form.address.field.disabled %}
+                    <p class="fcp-note"><i class="bi bi-info-circle" style="color:var(--gold-d)"></i><span>Por seguridad, su identificación, perfil de riesgo y dirección solo puede modificarlos el gestor. Escríbanos desde <a href="{% url 'investors:communication_list' %}" style="color:var(--gold-d);font-weight:600">Comunicaciones</a> si necesita cambiarlos.</span></p>
+                    {% endif %}
+                </section>
+                {% endif %}
             </div>
 
-            <div class="divider"></div>
+            <!-- ============ LATERAL ============ -->
+            <aside class="fcp-col">
+                {% if completeness.missing %}
+                <section class="fcp-card">
+                    <div class="fcp-card-head">
+                        <span class="fcp-card-icon"><i class="bi bi-list-check"></i></span>
+                        <div><h2 class="fcp-card-title">Datos pendientes</h2><p class="fcp-card-sub">Para tener el perfil completo</p></div>
+                    </div>
+                    <div class="fcp-missing">{% for item in completeness.missing %}<span>{{ item }}</span>{% endfor %}</div>
+                </section>
+                {% endif %}
 
-            {% if investor %}
-            <div class="form-section">
-                <div class="form-section-header">
-                    <h3><i class="bi bi-briefcase"></i> Perfil de Inversor</h3>
-                    <p>Detalles administrativos, fiscales y de riesgo asignados a tu cuenta.</p>
-                </div>
+                <section class="fcp-card">
+                    <div class="fcp-card-head">
+                        <span class="fcp-card-icon"><i class="bi bi-shield-lock"></i></span>
+                        <div><h2 class="fcp-card-title">Seguridad</h2><p class="fcp-card-sub">Acceso a su cuenta</p></div>
+                    </div>
+                    <div class="fcp-list">
+                        <a href="{% url 'account_change_password' %}" class="fcp-item"><i class="bi bi-key lead"></i><span><b>Cambiar contraseña</b><small>Recomendado cada pocos meses</small></span><i class="bi bi-chevron-right chev"></i></a>
+                        <a href="{% url 'account_email' %}" class="fcp-item"><i class="bi bi-envelope lead"></i><span><b>Gestionar email</b><small>Cambiar o verificar su dirección</small></span><i class="bi bi-chevron-right chev"></i></a>
+                    </div>
+                </section>
 
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Código de Cliente</label>
-                        <input type="text" class="form-control" value="{{ investor.client_code }}" disabled>
+                <section class="fcp-card">
+                    <div class="fcp-list">
+                        {% if in_panel %}
+                        <a href="{% url 'investors:manager_position' %}" class="fcp-item"><i class="bi bi-wallet2 lead"></i><span><b>Mi inversión</b><small>Su posición en el fondo</small></span><i class="bi bi-chevron-right chev"></i></a>
+                        {% else %}
+                        <a href="{% url 'investors:dashboard' %}" class="fcp-item"><i class="bi bi-graph-up-arrow lead"></i><span><b>Mi cartera</b><small>Posición y evolución</small></span><i class="bi bi-chevron-right chev"></i></a>
+                        <a href="{% url 'investors:communication_list' %}" class="fcp-item"><i class="bi bi-chat-square-text lead"></i><span><b>Comunicaciones</b><small>Mensajes con el gestor</small></span><i class="bi bi-chevron-right chev"></i></a>
+                        {% endif %}
+                        <div class="fcp-item fcp-item--danger">
+                            <button type="submit" form="logoutForm"><i class="bi bi-box-arrow-right lead"></i><span><b style="color:#DC2626">Cerrar sesión</b><small>Salir de forma segura</small></span></button>
+                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Documento de Identidad</label>
-                        {{ investor_form.document_id }}
-                        {{ investor_form.document_id.errors }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Teléfono Móvil</label>
-                        {{ investor_form.phone }}
-                        {{ investor_form.phone.errors }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Fecha de Nacimiento</label>
-                        {{ investor_form.birth_date }}
-                        {{ investor_form.birth_date.errors }}
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label-premium">Dirección Completa</label>
-                        {{ investor_form.address }}
-                        {{ investor_form.address.errors }}
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label-premium">Ciudad</label>
-                        {{ investor_form.city }}
-                        {{ investor_form.city.errors }}
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label-premium">Código Postal</label>
-                        {{ investor_form.postal_code }}
-                        {{ investor_form.postal_code.errors }}
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label-premium">País de Residencia</label>
-                        {{ investor_form.country }}
-                        {{ investor_form.country.errors }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label-premium">Nivel de Riesgo</label>
-                        {{ investor_form.risk_level }}
-                        {{ investor_form.risk_level.errors }}
-                    </div>
-                </div>
-            </div>
-            {% else %}
-            <div class="form-section">
-                <div class="empty-state">
-                    <strong><i class="bi bi-folder-x me-2"></i> Perfil de inversor no asignado</strong>
-                    <span>Este usuario no tiene un perfil de inversor vinculado en este momento.</span>
-                </div>
-            </div>
-            {% endif %}
+                </section>
+            </aside>
+        </div>
 
-            <div class="d-flex justify-content-end mt-4">
-                <button type="submit" class="btn btn-premium-save"><i class="bi bi-check2-circle me-1"></i> Guardar Cambios</button>
+        <div class="fcp-save is-idle" id="saveBar">
+            <p><i class="bi bi-pencil"></i> Tiene cambios sin guardar</p>
+            <div class="fcp-save-actions">
+                <button type="button" class="fcp-btn fcp-btn--ghost" id="discardBtn">Descartar</button>
+                <button type="submit" class="fcp-btn fcp-btn--gold"><i class="bi bi-check2"></i> Guardar cambios</button>
             </div>
-        </form>
-    </div>
+        </div>
+    </form>
+    <form method="post" action="{% url 'account_logout' %}" id="logoutForm">{% csrf_token %}</form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const form = document.getElementById('profileForm');
+    const bar = document.getElementById('saveBar');
+    const fields = [...form.querySelectorAll('input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea')];
+    const initial = new Map(fields.map((f) => [f, f.value]));
+    const dirty = () => fields.some((f) => f.value !== initial.get(f));
+    const refresh = () => bar.classList.toggle('is-idle', !dirty());
+    fields.forEach((f) => f.addEventListener('input', refresh));
+    document.getElementById('discardBtn').addEventListener('click', () => { fields.forEach((f) => { f.value = initial.get(f); }); refresh(); });
+    // Si hay errores de validación, mostrar la barra para reintentar.
+    if (document.querySelector('.fcp-error')) bar.classList.remove('is-idle');
+    window.addEventListener('beforeunload', (e) => { if (dirty() && !form.dataset.submitting) { e.preventDefault(); e.returnValue = ''; } });
+    form.addEventListener('submit', () => { form.dataset.submitting = '1'; });
+})();
+</script>
 {% endblock %}

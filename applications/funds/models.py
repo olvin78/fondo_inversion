@@ -90,6 +90,24 @@ class Fund(models.Model):
         help_text="Indica si el fondo acepta nuevas aportaciones"
     )
 
+    # Comisiones (informacion privada del gestor)
+    entry_fee_rate = models.DecimalField(
+        max_digits=6, decimal_places=4, default=Decimal("0.0100"),
+        help_text="Comisión de suscripción sobre el importe aportado (0.0100 = 1 %)",
+    )
+    management_fee_rate = models.DecimalField(
+        max_digits=6, decimal_places=4, default=Decimal("0.0000"),
+        help_text="Comisión de gestión anual sobre el patrimonio (0.0100 = 1 % anual). Se devenga por días en cada valoración.",
+    )
+    management_fee_start = models.DateField(
+        null=True, blank=True,
+        help_text="Fecha desde la que se devenga la comisión de gestión",
+    )
+    fee_recipient = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, blank=True, related_name="fee_funds",
+        help_text="Usuario que recibe las comisiones (en participaciones del fondo)",
+    )
+
     # Tracking
     created_by = models.ForeignKey(
         User,
@@ -464,12 +482,24 @@ class ValorDiarioFondo(models.Model):
         help_text="Capital total en Binance"
     )
 
+    valor_bruto = models.DecimalField(
+        max_digits=20, decimal_places=6, default=Decimal("0.0000"), editable=False,
+        help_text="Capital en brókers (Interactive Brokers + Binance), en euros",
+    )
+    comision_devengada = models.DecimalField(
+        max_digits=20, decimal_places=6, default=Decimal("0.0000"), editable=False,
+        help_text="Comisión de gestión devengada desde la valoración anterior",
+    )
+    comision_pendiente = models.DecimalField(
+        max_digits=20, decimal_places=6, default=Decimal("0.0000"), editable=False,
+        help_text="Comisión de gestión acumulada y no cobrada a esta fecha",
+    )
     valor_total = models.DecimalField(
         max_digits=20,
         decimal_places=6,
         default=Decimal("0.0000"),
         editable=False,
-        help_text="Valor total del fondo (Broker + Binance)"
+        help_text="Patrimonio neto del fondo (capital en brókers - comisión pendiente)"
     )
 
     participaciones = models.DecimalField(
@@ -505,14 +535,23 @@ class ValorDiarioFondo(models.Model):
     def __str__(self):
         return f"{self.fund.name} · {self.fecha}"
 
-    def save(self, *args, **kwargs):
-        self.valor_total = round4(
+    def save(self, *args, keep_participations=False, keep_accrual=False, **kwargs):
+        from applications.funds.services import fees
+
+        self.valor_bruto = round4(
             (self.capital_interactive_broker or Decimal("0.0000"))
             + (self.capital_binance or Decimal("0.0000"))
         )
-
-        total_participations = self.fund.total_participations
-        self.participaciones = round4(total_participations or Decimal("0.0000"))
+        if not keep_participations:
+            self.participaciones = fees.participations_on(self.fund, self.fecha)
+        self.comision_devengada, self.comision_pendiente = fees.accrual_for(
+            self, fixed_accrual=self.comision_devengada if keep_accrual else None)
+        self.valor_total = round4(self.valor_bruto - self.comision_pendiente)
+        if kwargs.get("update_fields") is not None:
+            # update_or_create solo pasa los campos de capital: se guardan tambien los calculados.
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {
+                "valor_bruto", "participaciones", "comision_devengada", "comision_pendiente", "valor_total", "nav",
+            }
 
         if self.participaciones > 0:
             self.nav = round4(self.valor_total / self.participaciones)
@@ -523,3 +562,46 @@ class ValorDiarioFondo(models.Model):
 
         self.fund.nav_actual = self.nav
         self.fund.save(update_fields=["nav_actual"])
+
+
+# =========================
+# COBRO DE LA COMISION DE GESTION
+# =========================
+
+class ManagementFeePayment(models.Model):
+    """
+    Cobro de la comision de gestion acumulada (pendiente) de un fondo.
+
+    - CASH: el gestor retira el importe de los brokers; las siguientes
+      valoraciones ya reflejan el capital sin ese dinero.
+    - UNITS: el importe se reinvierte y el destinatario recibe participaciones
+      al valor del dia (no sale dinero del fondo).
+    En ambos casos la comision pendiente baja en `amount` y el valor de la
+    participacion no cambia.
+    """
+
+    CASH = "CASH"
+    UNITS = "UNITS"
+    METHODS = [(CASH, "En dinero"), (UNITS, "En participaciones")]
+
+    fund = models.ForeignKey(Fund, on_delete=models.PROTECT, related_name="fee_payments")
+    fecha = models.DateField()
+    amount = models.DecimalField(max_digits=20, decimal_places=6)
+    method = models.CharField(max_length=5, choices=METHODS)
+    recipient = models.ForeignKey(User, on_delete=models.PROTECT, related_name="fee_payments_received")
+    transaction = models.OneToOneField(
+        "investors.InvestorFundTransaction", on_delete=models.PROTECT,
+        null=True, blank=True, related_name="fee_payment",
+        help_text="Movimiento de participaciones (solo cobro en participaciones)",
+    )
+    note = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Cobro de comisión de gestión"
+        verbose_name_plural = "Cobros de comisión de gestión"
+        ordering = ("-fecha", "-created_at")
+
+    def __str__(self):
+        return f"{self.fund.name} · {self.fecha} · {self.amount} €"

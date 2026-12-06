@@ -1,963 +1,592 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends base_template %}
+{# El gestor lo ve dentro de su panel (gestor/layout.html); los visitantes, con la web publica (base.html). #}
+{# Estilos propios con prefijo fcs-: no depende ni de Tailwind ni de Bootstrap, funciona igual en ambos. #}
+
+{% block title %}Simulador de rentabilidad{% endblock %}
+{% block breadcrumb %}Herramientas{% endblock %}
+{% block page_title %}Simulador de rentabilidad{% endblock %}
+{% block container_class %}p-0{% endblock %}
 
 {% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
-    .simulator-container {
-        max-width: 1180px;
-        margin: 0 auto;
-    }
-
-    .sim-page {
-        padding: 1rem 0 3rem;
-    }
-
-    .sim-hero {
-        background: linear-gradient(135deg, #0b1f3a 0%, #16345f 55%, #244f85 100%);
-        color: #fff;
-        border-radius: 28px;
-        padding: 2rem;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 28px 60px rgba(11, 31, 58, 0.18);
-        margin-bottom: 1.5rem;
-    }
-
-    .sim-hero::before,
-    .sim-hero::after {
-        content: "";
-        position: absolute;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.07);
-        pointer-events: none;
-    }
-
-    .sim-hero::before {
-        width: 320px;
-        height: 320px;
-        top: -120px;
-        right: -80px;
-    }
-
-    .sim-hero::after {
-        width: 200px;
-        height: 200px;
-        bottom: -90px;
-        right: 130px;
-    }
-
-    .sim-hero-content {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1.25rem;
-        justify-content: space-between;
-        align-items: flex-end;
-    }
-
-    .sim-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-        color: #d4e2fa;
-        margin-bottom: 0.9rem;
-    }
-
-    .sim-title {
-        font-size: clamp(2rem, 4vw, 3.2rem);
-        font-weight: 800;
-        letter-spacing: -0.04em;
-        margin: 0 0 0.65rem;
-    }
-
-    .sim-subtitle {
-        margin: 0;
-        max-width: 680px;
-        color: rgba(255, 255, 255, 0.82);
-        line-height: 1.7;
-    }
-
-    .sim-hero-badges {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.75rem;
-        min-width: min(100%, 520px);
-    }
-
-    .sim-hero-badge {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 18px;
-        padding: 1rem;
-        backdrop-filter: blur(10px);
-    }
-
-    .sim-hero-badge-label {
-        display: block;
-        font-size: 0.68rem;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: rgba(255, 255, 255, 0.68);
-        margin-bottom: 0.35rem;
-    }
-
-    .sim-hero-badge-value {
-        font-weight: 700;
-        color: #fff;
-    }
-
-    .sim-card {
-        background: #fff;
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 24px;
-        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.07);
-    }
-
-    .sim-card-body {
-        padding: 1.5rem;
-    }
-
-    .sim-section-label {
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.16em;
-        color: #3b82f6;
-        margin-bottom: 0.35rem;
-    }
-
-    .sim-section-title {
-        margin: 0;
-        font-size: 1.7rem;
-        font-weight: 800;
-        color: #0b1f3a;
-        letter-spacing: -0.03em;
-    }
-
-    .sim-section-copy {
-        margin: 0;
-        color: #64748b;
-        font-size: 0.95rem;
-    }
-
-    .sim-control-label {
-        font-size: 0.74rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #64748b;
-        margin-bottom: 0.55rem;
-    }
-
-    .sim-input-wrap {
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        border-radius: 16px;
-        background: #f8fafc;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-        overflow: hidden;
-    }
-
-    .sim-input-wrap:focus-within {
-        border-color: #3b82f6;
-        background: #fff;
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-    }
-
-    .sim-input-icon {
-        background: transparent;
-        border: 0;
-        color: #64748b;
-        padding-left: 1.1rem;
-        padding-right: 0.8rem;
-        display: flex;
-        align-items: center;
-    }
-
-    .sim-input {
-        border: 0;
-        background: transparent;
-        min-height: 52px;
-        box-shadow: none !important;
-        padding-right: 1rem;
-        cursor: text;
-        font-weight: 600;
-        color: #0b1f3a;
-    }
-
-    .sim-input:focus {
-        background: transparent;
-    }
-
-    .sim-button {
-        min-height: 54px;
-        border-radius: 999px;
-        border: 0;
-        background: linear-gradient(135deg, #0b1f3a 0%, #1d4f91 100%);
-        color: #fff;
-        font-weight: 700;
-        box-shadow: 0 16px 28px rgba(11, 31, 58, 0.18);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        cursor: pointer;
-    }
-
-    /* CUSTOM DROPDOWNS PRO */
-    .sim-custom-select-wrapper {
-        position: relative;
-        cursor: pointer;
-    }
-
-    .sim-custom-select-trigger {
-        display: flex;
-        align-items: center;
-        background: #f8fafc;
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        border-radius: 16px;
-        min-height: 52px;
-        transition: all 0.2s ease;
-    }
-
-    .sim-custom-select-trigger:hover {
-        border-color: #3b82f6;
-        background: #fff;
-    }
-
-    .sim-selected-text {
-        font-weight: 700;
-        color: #0b1f3a;
-        font-size: 0.95rem;
-    }
-
-    .sim-custom-dropdown {
-        position: absolute;
-        top: calc(100% + 8px);
-        left: 0;
-        right: 0;
-        background: rgba(255, 255, 255, 0.98);
-        backdrop-filter: blur(15px);
-        -webkit-backdrop-filter: blur(15px);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 20px;
-        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
-        z-index: 1000;
-        max-height: 350px;
-        overflow-y: auto;
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(10px);
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        padding: 10px;
-    }
-
-    .sim-custom-dropdown.active {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0);
-    }
-
-    .sim-dropdown-header {
-        padding: 12px 16px 6px;
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: #94a3b8;
-    }
-
-    .sim-dropdown-item {
-        padding: 10px 16px;
-        border-radius: 12px;
-        font-size: 0.92rem;
-        font-weight: 600;
-        color: #334155;
-        transition: all 0.2s ease;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .sim-dropdown-item small {
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: #94a3b8;
-        margin-left: 8px;
-    }
-
-    .sim-dropdown-item:hover {
-        background: rgba(59, 130, 246, 0.08);
-        color: #3b82f6;
-    }
-
-    .sim-dropdown-item.selected {
-        background: #3b82f6;
-        color: #fff;
-    }
-
-    .sim-dropdown-item.selected small {
-        color: rgba(255, 255, 255, 0.8);
-    }
-
-    .sim-button {
-        min-height: 54px;
-        border-radius: 999px;
-        border: 0;
-        background: linear-gradient(135deg, #0b1f3a 0%, #1d4f91 100%);
-        color: #fff;
-        font-weight: 700;
-        box-shadow: 0 16px 28px rgba(11, 31, 58, 0.18);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .sim-button:hover {
-        color: #fff;
-        transform: translateY(-1px);
-        box-shadow: 0 18px 32px rgba(11, 31, 58, 0.24);
-    }
-
-    .sim-helper-list {
-        display: grid;
-        gap: 1rem;
-        margin-top: 1.5rem;
-    }
-
-    .sim-helper-item {
-        display: flex;
-        gap: 0.9rem;
-        align-items: flex-start;
-    }
-
-    .sim-helper-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 14px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        font-size: 1.05rem;
-    }
-
-    .sim-helper-title {
-        font-weight: 700;
-        color: #0b1f3a;
-        margin-bottom: 0.2rem;
-    }
-
-    .sim-helper-text {
-        margin: 0;
-        color: #64748b;
-        font-size: 0.93rem;
-        line-height: 1.65;
-    }
-
-    .sim-result-investor {
-        border: 1px solid rgba(16, 185, 129, 0.16);
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(255, 255, 255, 1) 62%);
-    }
-
-    .sim-result-manager {
-        border: 1px solid rgba(239, 68, 68, 0.16);
-        background: linear-gradient(135deg, rgba(239, 68, 68, 0.07) 0%, rgba(255, 255, 255, 1) 62%);
-    }
-
-    .sim-result-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .sim-result-tag {
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.16em;
-        margin-bottom: 0.35rem;
-    }
-
-    .sim-result-title {
-        margin: 0;
-        font-size: 1.35rem;
-        font-weight: 800;
-        color: #0b1f3a;
-        letter-spacing: -0.03em;
-    }
-
-    .sim-result-icon {
-        width: 50px;
-        height: 50px;
-        border-radius: 16px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.2rem;
-    }
-
-    .sim-metric-label {
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #64748b;
-        margin-bottom: 0.35rem;
-    }
-
-    .sim-metric-value {
-        font-size: 1.28rem;
-        font-weight: 800;
-        color: #0b1f3a;
-    }
-
-    .sim-metric-final {
-        margin-top: 1rem;
-        padding-top: 1rem;
-        border-top: 1px solid rgba(148, 163, 184, 0.18);
-    }
-
-    .sim-metric-final .sim-metric-value {
-        font-size: 2.1rem;
-    }
-
-    .sim-table-wrap {
-        overflow: hidden;
-    }
-
-    .sim-table-head {
-        padding: 1.35rem 1.5rem;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .table-sim {
-        font-size: 0.92rem;
-        margin-bottom: 0;
-    }
-
-    .table-sim thead th {
-        background: #f8fafc;
-        color: #64748b;
-        text-transform: uppercase;
-        font-size: 0.74rem;
-        letter-spacing: 0.08em;
-        border-bottom-width: 1px;
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-    }
-
-    .table-sim tbody td {
-        vertical-align: middle;
-        padding-top: 0.9rem;
-        padding-bottom: 0.9rem;
-    }
-
-    .year-marker {
-        background: linear-gradient(90deg, rgba(59, 130, 246, 0.09), rgba(197, 160, 89, 0.08)) !important;
-        font-weight: 700;
-        color: #0b1f3a;
-    }
-
-    .sim-mobile-table {
-        padding: 1rem;
-        display: none;
-    }
-
-    .sim-mobile-row {
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 18px;
-        background: #f8fafc;
-        padding: 1rem;
-    }
-
-    .sim-mobile-year {
-        border: 1px solid rgba(59, 130, 246, 0.18);
-        border-radius: 18px;
-        background: linear-gradient(90deg, rgba(59, 130, 246, 0.09), rgba(197, 160, 89, 0.08));
-        padding: 1rem;
-    }
-
-    @media (max-width: 991px) {
-        .sim-hero {
-            padding: 1.5rem;
-        }
-
-        .sim-hero-badges {
-            grid-template-columns: 1fr;
-            min-width: 100%;
-        }
-    }
-
-    @media (max-width: 767px) {
-        .sim-page {
-            padding-top: 0;
-        }
-
-        .sim-card-body,
-        .sim-table-head {
-            padding: 1rem;
-        }
-
-        .sim-mobile-table {
-            display: grid;
-            gap: 0.85rem;
-        }
+    .fcs {
+        --ink: #06142A; --navy: #0B1F3A; --navy-2: #12305A; --gold: #C5A059; --gold-d: #A68646; --gold-l: #E5C992;
+        --cream: #FAF8F3; --line: #E8E4DA; --muted: #64748B; --soft: #94A3B8; --green: #047857; --red: #DC2626;
+        font-family: 'Inter', system-ui, sans-serif; color: var(--navy); width: 100%; padding: clamp(1rem, 2vw, 2rem) clamp(1rem, 2.5vw, 2.5rem) 4rem;
+    }
+    .fcs--panel { padding: 0 0 3rem; }
+    .fcs *, .fcs *::before, .fcs *::after { box-sizing: border-box; }
+    .fcs h1, .fcs h2, .fcs h3, .fcs p { margin: 0; }
+    .fcs button { font-family: inherit; cursor: pointer; }
+    .fcs .tab { font-variant-numeric: tabular-nums; }
+    .fcs-serif { font-family: 'Playfair Display', Georgia, serif; }
+    .fcs-label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--soft); }
+
+    /* ---------- HERO ---------- */
+    .fcs-hero {
+        position: relative; overflow: hidden; border-radius: 24px; padding: clamp(1.75rem, 3vw, 2.75rem) clamp(1.5rem, 3.5vw, 3.5rem);
+        background: radial-gradient(120% 140% at 100% 0%, #1B3B66 0%, var(--navy) 45%, var(--ink) 100%);
+        color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 460px); gap: clamp(1.5rem, 4vw, 5rem); align-items: center;
+    }
+    .fcs-hero::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+        background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+        background-size: 44px 44px; mask-image: radial-gradient(70% 90% at 80% 20%, #000 20%, transparent 75%);
+    }
+    .fcs-hero > * { position: relative; }
+    .fcs-kicker { display: inline-flex; align-items: center; gap: .6rem; color: var(--gold-l); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
+    .fcs-kicker::before { content: ""; width: 28px; height: 1px; background: var(--gold); }
+    .fcs-title { margin-top: 1.1rem !important; font-size: clamp(2.1rem, 4.2vw, 3.4rem); line-height: 1.05; font-weight: 500; letter-spacing: -.01em; }
+    .fcs-title em { color: var(--gold); font-style: italic; }
+    .fcs-lead { margin-top: 1.1rem !important; color: rgba(255,255,255,.62); font-size: 15px; line-height: 1.65; max-width: 36rem; }
+    .fcs-live {
+        border-radius: 22px; padding: 1.75rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+        backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .fcs-live .fcs-label { color: rgba(255,255,255,.45); }
+    .fcs-live-value { margin-top: .6rem !important; font-size: clamp(2.2rem, 4vw, 3.1rem); font-weight: 600; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
+    .fcs-live-value small { font-size: .45em; color: rgba(255,255,255,.45); font-weight: 500; margin-left: .2rem; }
+    .fcs-live-sub { margin-top: .75rem !important; color: rgba(255,255,255,.55); font-size: 13px; }
+    .fcs-live-row { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.1); display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .fcs-live-row strong { display: block; margin-top: .3rem; font-size: 1.05rem; font-weight: 600; }
+    .fcs-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border-radius: 999px; background: rgba(197,160,89,.16); color: var(--gold-l); font-size: 12px; font-weight: 600; }
+
+    /* ---------- LAYOUT ---------- */
+    .fcs-grid { margin-top: 1.25rem; display: grid; grid-template-columns: clamp(340px, 27vw, 460px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+    .fcs-card { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 1px 2px rgba(11,31,58,.04); min-width: 0; }
+    .fcs-card-pad { padding: 1.6rem; }
+    .fcs-card-title { font-size: 15px; font-weight: 600; color: var(--navy); }
+    .fcs-card-sub { margin-top: .2rem !important; font-size: 12px; color: var(--soft); }
+
+    /* ---------- CONTROLES ---------- */
+    .fcs-controls { position: sticky; top: 92px; }
+    .fcs-step + .fcs-step { margin-top: 1.6rem; padding-top: 1.6rem; border-top: 1px dashed var(--line); }
+    .fcs-step-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .fcs-step-num { display: inline-flex; width: 22px; height: 22px; border-radius: 999px; background: var(--ink); color: var(--gold); font-size: 11px; font-weight: 700; align-items: center; justify-content: center; margin-right: .55rem; }
+    .fcs-step-name { display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; }
+    .fcs-step-value { font-size: 13px; font-weight: 700; color: var(--gold-d); }
+    .fcs-money { margin-top: .9rem; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 0 1rem; height: 60px; background: var(--cream); transition: border-color .2s, box-shadow .2s; }
+    .fcs-money:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(197,160,89,.15); background: #fff; }
+    .fcs-money span { color: var(--soft); font-weight: 600; font-size: 1.1rem; }
+    .fcs-money input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 1.6rem 'Inter', sans-serif; color: var(--navy); padding: 0 .5rem; font-variant-numeric: tabular-nums; }
+    .fcs-money em { font-style: normal; font-size: 12px; color: var(--soft); white-space: nowrap; }
+    .fcs-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; margin-top: 1rem; outline: none; cursor: pointer;
+        background: linear-gradient(90deg, var(--gold) 0%, var(--gold) var(--p, 0%), var(--line) var(--p, 0%)); }
+    .fcs-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 999px; background: #fff; border: 2px solid var(--gold); box-shadow: 0 2px 8px rgba(6,20,42,.2); transition: transform .15s; }
+    .fcs-range::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    .fcs-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 999px; background: #fff; border: 2px solid var(--gold); box-shadow: 0 2px 8px rgba(6,20,42,.2); }
+    .fcs-chips { margin-top: .9rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+    .fcs-chip { height: 32px; padding: 0 .8rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; transition: border-color .15s, color .15s; }
+    .fcs-chip:hover { border-color: var(--gold); color: var(--navy); }
+    .fcs-chip.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .fcs-profiles { margin-top: .9rem; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .fcs-profile { text-align: left; padding: .7rem .8rem; border-radius: 14px; border: 1px solid var(--line); background: #fff; transition: border-color .15s; }
+    .fcs-profile:hover { border-color: var(--gold); }
+    .fcs-profile b { display: block; font-size: 1rem; color: var(--navy); }
+    .fcs-profile span { display: block; margin-top: .1rem; font-size: 11px; color: var(--soft); }
+    .fcs-profile i { display: flex; gap: 3px; margin-top: .45rem; font-style: normal; }
+    .fcs-profile i u { width: 100%; height: 3px; border-radius: 3px; background: var(--line); text-decoration: none; }
+    .fcs-profile i u.on { background: var(--gold); }
+    .fcs-profile.is-on { background: var(--ink); border-color: var(--ink); }
+    .fcs-profile.is-on b { color: #fff; }
+    .fcs-profile.is-on span { color: rgba(255,255,255,.55); }
+    .fcs-profile.is-on i u { background: rgba(255,255,255,.15); }
+    .fcs-profile.is-on i u.on { background: var(--gold); }
+    .fcs-hint { margin-top: 1.4rem !important; padding: .85rem 1rem; border-radius: 14px; background: var(--cream); font-size: 12px; color: var(--muted); line-height: 1.55; display: flex; gap: .6rem; }
+    .fcs-hint b { color: var(--gold-d); }
+
+    /* ---------- RESULTADOS ---------- */
+    .fcs-results { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+    .fcs-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .fcs-kpi { padding: 1.3rem 1.4rem; }
+    .fcs-kpi-value { margin-top: .55rem !important; font-size: 1.55rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+    .fcs-kpi-value small { font-size: .6em; color: var(--soft); font-weight: 500; }
+    .fcs-kpi-foot { margin-top: .45rem !important; font-size: 12px; color: var(--soft); }
+    .fcs-kpi--gold { background: linear-gradient(135deg, #FBF6EA 0%, #fff 70%); border-color: rgba(197,160,89,.45); }
+    .fcs-kpi--gold .fcs-kpi-value { color: var(--gold-d); }
+    .fcs-up { color: var(--green); font-weight: 600; }
+    .fcs-chart-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.4rem 1.6rem 0; }
+    .fcs-legend { display: flex; gap: 1.1rem; font-size: 12px; color: var(--muted); }
+    .fcs-legend span { display: inline-flex; align-items: center; gap: .45rem; }
+    .fcs-legend i { width: 18px; height: 3px; border-radius: 3px; display: inline-block; }
+    .fcs-chart { position: relative; height: clamp(300px, 40vh, 520px); padding: .75rem 1rem 1rem; }
+    .fcs-split { padding: 1.4rem 1.6rem; }
+    .fcs-bar { margin-top: 1rem; display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); }
+    .fcs-bar div { height: 100%; transition: width .5s cubic-bezier(.2,.7,.2,1); }
+    .fcs-bar-legend { margin-top: .9rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: 12px; color: var(--muted); }
+    .fcs-bar-legend span { display: inline-flex; align-items: center; gap: .45rem; }
+    .fcs-bar-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    .fcs-bar-legend b { color: var(--navy); font-variant-numeric: tabular-nums; }
+
+    /* ---------- GESTOR ---------- */
+    .fcs-fees { margin-top: 1.25rem; padding: 1.6rem; background: var(--ink); border-color: var(--ink); color: #fff; position: relative; overflow: hidden; }
+    .fcs-fees::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 999px; background: rgba(197,160,89,.12); filter: blur(30px); }
+    .fcs-fees .fcs-card-title { color: #fff; }
+    .fcs-fees .fcs-card-sub { color: rgba(255,255,255,.45); }
+    .fcs-fees-grid { margin-top: 1.3rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; position: relative; z-index: 1; }
+    .fcs-fee { padding: 1rem 1.1rem; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+    .fcs-fee .fcs-label { color: rgba(255,255,255,.45); }
+    .fcs-fee strong { display: block; margin-top: .45rem; font-size: 1.25rem; font-weight: 600; white-space: nowrap; }
+    .fcs-fee small { display: block; margin-top: .25rem; font-size: 11px; color: rgba(255,255,255,.45); }
+    .fcs-fee--total { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+    .fcs-fee--total .fcs-label, .fcs-fee--total small { color: rgba(6,20,42,.6); }
+    .fcs-badge { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: 8px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: rgba(197,160,89,.18); color: var(--gold-l); }
+
+    /* ---------- TABLA ---------- */
+    .fcs-table-wrap { margin-top: 1.25rem; }
+    .fcs-table-scroll { overflow-x: auto; }
+    .fcs-table { width: 100%; border-collapse: collapse; font-size: 13.5px; white-space: nowrap; }
+    .fcs-table th { text-align: right; padding: .8rem 1.2rem; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); font-weight: 600; border-bottom: 1px solid var(--line); }
+    .fcs-table th:first-child, .fcs-table td:first-child { text-align: left; padding-left: 1.6rem; }
+    .fcs-table th:last-child, .fcs-table td:last-child { padding-right: 1.6rem; }
+    .fcs-table td { text-align: right; padding: .85rem 1.2rem; border-bottom: 1px solid #F1EEE6; font-variant-numeric: tabular-nums; }
+    .fcs-table tbody tr:hover { background: var(--cream); }
+    .fcs-table tbody tr:last-child td { border-bottom: 0; }
+    .fcs-year { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; }
+    .fcs-year i { width: 28px; height: 28px; border-radius: 9px; background: var(--cream); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; color: var(--gold-d); font-weight: 700; }
+    .fcs-table .fcs-final td { background: #FBF6EA; font-weight: 600; }
+    .fcs-table .fcs-final td:last-child { color: var(--gold-d); }
+    .fcs-table-foot { padding: 1rem 1.6rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; font-size: 12px; color: var(--soft); }
+
+    /* ---------- CIERRE ---------- */
+    .fcs-cta { margin-top: 1.25rem; border-radius: 22px; padding: 2rem 2.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
+        background: linear-gradient(120deg, var(--gold-l) 0%, var(--gold) 55%, var(--gold-d) 100%); color: var(--ink); }
+    .fcs-cta h3 { font-size: 1.6rem; font-weight: 500; }
+    .fcs-cta p { margin-top: .35rem !important; font-size: 14px; color: rgba(6,20,42,.7); }
+    .fcs-cta a { display: inline-flex; align-items: center; gap: .6rem; height: 50px; padding: 0 1.6rem; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; transition: transform .2s; }
+    .fcs-cta a:hover { transform: translateY(-2px); color: #fff; }
+    .fcs-disclaimer { margin-top: 1.25rem !important; font-size: 11.5px; line-height: 1.6; color: var(--soft); text-align: center; max-width: 52rem; margin-left: auto !important; margin-right: auto !important; }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 1100px) {
+        .fcs-grid { grid-template-columns: 1fr; }
+        .fcs-controls { position: static; }
+        .fcs-profiles { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 900px) {
+        .fcs-hero { grid-template-columns: 1fr; padding: 2rem 1.5rem; border-radius: 22px; gap: 1.75rem; }
+        .fcs-fees-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+        .fcs { padding-top: .5rem; }
+        .fcs-kpis { grid-template-columns: 1fr; gap: .75rem; }
+        .fcs-profiles { grid-template-columns: 1fr 1fr; }
+        .fcs-card-pad, .fcs-split { padding: 1.25rem; }
+        .fcs-chart-head { padding: 1.25rem 1.25rem 0; }
+        .fcs-chart { height: 260px; padding: .5rem .5rem .75rem; }
+        .fcs-cta { padding: 1.6rem; }
+        .fcs-table th:first-child, .fcs-table td:first-child { padding-left: 1.25rem; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="simulator-container sim-page fade-in-premium">
-    <section class="sim-hero">
-        <div class="sim-hero-content">
-            <div>
-                <div class="sim-kicker">
-                    <i class="bi bi-calculator-fill"></i>
-                    Simulador Premium
-                </div>
-                <h2 class="sim-title">Simulador de Rentabilidad</h2>
-                <p class="sim-subtitle">Proyecte el crecimiento de su capital con una lectura más limpia de aportaciones, evolución acumulada y costes de gestión, sin alterar el cálculo existente.</p>
-            </div>
+<div class="fcs {% if in_panel %}fcs--panel{% endif %}">
 
-            <div class="sim-hero-badges">
-                <div class="sim-hero-badge">
-                    <span class="sim-hero-badge-label">Proyección</span>
-                    <span class="sim-hero-badge-value">Mensual y acumulada</span>
-                </div>
-                <div class="sim-hero-badge">
-                    <span class="sim-hero-badge-label">Horizonte</span>
-                    <span class="sim-hero-badge-value">Hasta 30 años</span>
-                </div>
-                <div class="sim-hero-badge">
-                    <span class="sim-hero-badge-label">Lectura</span>
-                    <span class="sim-hero-badge-value">Inversor y gestor</span>
-                </div>
+    <!-- ============ HERO + RESULTADO EN VIVO ============ -->
+    <section class="fcs-hero">
+        <div>
+            <span class="fcs-kicker">Simulador de rentabilidad</span>
+            <h1 class="fcs-title fcs-serif">Visualice el futuro<br>de su <em>capital</em>.</h1>
+            <p class="fcs-lead">Elija cuánto aportar cada mes, durante cuánto tiempo y con qué perfil. La proyección se actualiza al instante.</p>
+        </div>
+        <div class="fcs-live" aria-live="polite">
+            <p class="fcs-label">Capital estimado</p>
+            <p class="fcs-live-value tab"><span id="heroValue">0</span><small>€</small></p>
+            <p class="fcs-live-sub" id="heroSub">—</p>
+            <div class="fcs-live-row">
+                <div><span class="fcs-label">Beneficio neto</span><strong class="tab" id="heroProfit">0 €</strong></div>
+                <div><span class="fcs-label">Multiplicador</span><strong><span class="fcs-pill tab" id="heroMultiple">×1,00</span></strong></div>
             </div>
         </div>
     </section>
 
-    <div class="row g-4 mb-4 align-items-stretch">
-        <div class="col-lg-8">
-            <div class="sim-card h-100">
-                <div class="sim-card-body">
-                    <div class="d-flex flex-column flex-md-row gap-2 justify-content-between align-items-md-end mb-4">
-                        <div>
-                            <div class="sim-section-label">Configuración</div>
-                            <h5 class="sim-section-title">Parámetros de Simulación</h5>
-                        </div>
-                        <p class="sim-section-copy">Complete los campos para calcular la proyección.</p>
-                    </div>
-
-                    <div class="row g-4">
-                        <div class="col-md-4">
-                            <label class="form-label sim-control-label">Aportación Mensual (€)</label>
-                            <div class="input-group sim-input-wrap">
-                                <span class="input-group-text sim-input-icon"><i class="bi bi-currency-euro"></i></span>
-                                <input type="number" id="aportacion" class="form-control sim-input" placeholder="100.00">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label sim-control-label">Horizonte Temporal</label>
-                            <div class="sim-custom-select-wrapper">
-                                <div class="sim-input-wrap sim-custom-select-trigger" id="añosTrigger">
-                                    <span class="sim-input-icon"><i class="bi bi-calendar-range"></i></span>
-                                    <span class="sim-selected-text" id="añosText">5 años</span>
-                                    <i class="bi bi-chevron-down ms-auto me-3 text-muted"></i>
-                                </div>
-                                <div class="sim-custom-dropdown" id="añosDropdown">
-                                    <div class="sim-dropdown-header">Corto Plazo</div>
-                                    <div class="sim-dropdown-item" data-value="1">1 año <small>· Test inicial</small></div>
-                                    <div class="sim-dropdown-item" data-value="2">2 años <small>· Ciclo corto</small></div>
-                                    <div class="sim-dropdown-item" data-value="3">3 años <small>· Consolidación</small></div>
-                                    
-                                    <div class="sim-dropdown-header">Medio Plazo</div>
-                                    <div class="sim-dropdown-item selected" data-value="5">5 años <small>· Objetivo estándar</small></div>
-                                    <div class="sim-dropdown-item" data-value="7">7 años <small>· Crecimiento base</small></div>
-                                    <div class="sim-dropdown-item" data-value="10">10 años <small>· Década de inversión</small></div>
-                                    
-                                    <div class="sim-dropdown-header">Largo Plazo</div>
-                                    <div class="sim-dropdown-item" data-value="15">15 años <small>· Planificación</small></div>
-                                    <div class="sim-dropdown-item" data-value="20">20 años <small>· Futuro lejano</small></div>
-                                    <div class="sim-dropdown-item" data-value="30">30 años <small>· Generacional</small></div>
-                                </div>
-                                <input type="hidden" id="años" value="5">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label sim-control-label">Rentabilidad Objetivo (%)</label>
-                            <div class="sim-custom-select-wrapper">
-                                <div class="sim-input-wrap sim-custom-select-trigger" id="rentTrigger">
-                                    <span class="sim-input-icon"><i class="bi bi-graph-up-arrow"></i></span>
-                                    <span class="sim-selected-text" id="rentText">8% anual</span>
-                                    <i class="bi bi-chevron-down ms-auto me-3 text-muted"></i>
-                                </div>
-                                <div class="sim-custom-dropdown" id="rentDropdown">
-                                    <div class="sim-dropdown-header">Perfil Conservador</div>
-                                    <div class="sim-dropdown-item" data-value="2">2% <small>· Preservación</small></div>
-                                    <div class="sim-dropdown-item" data-value="4">4% <small>· Estable</small></div>
-                                    
-                                    <div class="sim-dropdown-header">Perfil Equilibrado</div>
-                                    <div class="sim-dropdown-item" data-value="6">6% <small>· Moderado</small></div>
-                                    <div class="sim-dropdown-item selected" data-value="8">8% <small>· Dinámico</small></div>
-                                    <div class="sim-dropdown-item" data-value="10">10% <small>· Avanzado</small></div>
-                                    
-                                    <div class="sim-dropdown-header">Perfil Agresivo</div>
-                                    <div class="sim-dropdown-item" data-value="12">12% <small>· Alto rendimiento</small></div>
-                                    <div class="sim-dropdown-item" data-value="15">15% <small>· Oportunista</small></div>
-                                    <div class="sim-dropdown-item" data-value="20">20% <small>· Riesgo elevado</small></div>
-                                </div>
-                                <input type="hidden" id="rentabilidad" value="8">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-4">
-                        <button class="btn sim-button w-100" onclick="simular()">
-                            <i class="bi bi-play-fill me-2"></i> Calcular Proyección
-                        </button>
-                    </div>
+    <div class="fcs-grid">
+        <!-- ============ CONTROLES ============ -->
+        <aside class="fcs-card fcs-card-pad fcs-controls">
+            <div class="fcs-step">
+                <div class="fcs-step-head">
+                    <span class="fcs-step-name"><span class="fcs-step-num">1</span>Aportación mensual</span>
                 </div>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="sim-card h-100">
-                <div class="sim-card-body">
-                    <div class="sim-section-label">Lectura rápida</div>
-                    <h5 class="sim-section-title">Qué verá en la simulación</h5>
-
-                    <div class="sim-helper-list">
-                        <div class="sim-helper-item">
-                            <div class="sim-helper-icon" style="background: rgba(11, 31, 58, 0.06); color: #0b1f3a;">
-                                <i class="bi bi-wallet2"></i>
-                            </div>
-                            <div>
-                                <div class="sim-helper-title">Capital aportado y capital final</div>
-                                <p class="sim-helper-text">Resumen inmediato del esfuerzo de inversión frente al resultado estimado.</p>
-                            </div>
-                        </div>
-                        <div class="sim-helper-item">
-                            <div class="sim-helper-icon" style="background: rgba(16, 185, 129, 0.1); color: #059669;">
-                                <i class="bi bi-graph-up"></i>
-                            </div>
-                            <div>
-                                <div class="sim-helper-title">Evolución por meses y cierres anuales</div>
-                                <p class="sim-helper-text">Seguimiento detallado de aportaciones, capital acumulado y aplicación de rentabilidad.</p>
-                            </div>
-                        </div>
-                        <div class="sim-helper-item">
-                            <div class="sim-helper-icon" style="background: rgba(239, 68, 68, 0.1); color: #dc2626;">
-                                <i class="bi bi-briefcase"></i>
-                            </div>
-                            <div>
-                                <div class="sim-helper-title">Costes de gestión</div>
-                                <p class="sim-helper-text">Si es staff, también verá el resumen de comisiones de forma separada.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="resultado" class="d-none">
-        <div class="row g-4 mb-4">
-            <div class="col-lg-6">
-                <div class="sim-card sim-result-investor h-100">
-                    <div class="sim-card-body">
-                        <div class="sim-result-head">
-                            <div>
-                                <div class="sim-result-tag text-success">Resumen Inversor</div>
-                                <h6 class="sim-result-title">Visión del patrimonio estimado</h6>
-                            </div>
-                            <div class="sim-result-icon bg-success-subtle text-success">
-                                <i class="bi bi-person-check"></i>
-                            </div>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-6">
-                                <div class="sim-metric-label">Capital Aportado</div>
-                                <div class="sim-metric-value" id="invAportadoTop">0 €</div>
-                            </div>
-                            <div class="col-6">
-                                <div class="sim-metric-label">Cto. Patrimonio</div>
-                                <div class="sim-metric-value text-primary" id="invBeneficioNetoTop">0 €</div>
-                            </div>
-                            <div class="col-12 sim-metric-final">
-                                <div class="sim-metric-label">Capital Final Estimado</div>
-                                <div class="sim-metric-value text-success" id="invCapitalTop">0 €</div>
-                            </div>
-                        </div>
-                    </div>
+                <label class="fcs-money">
+                    <span>€</span>
+                    <input id="aportacion" type="number" inputmode="decimal" min="10" max="100000" step="10" value="250" aria-label="Aportación mensual en euros">
+                    <em>/ mes</em>
+                </label>
+                <input id="aportacionRange" class="fcs-range" type="range" min="50" max="5000" step="50" value="250" aria-label="Ajustar aportación mensual">
+                <div class="fcs-chips" data-target="aportacion">
+                    <button type="button" class="fcs-chip" data-value="100">100 €</button>
+                    <button type="button" class="fcs-chip" data-value="250">250 €</button>
+                    <button type="button" class="fcs-chip" data-value="500">500 €</button>
+                    <button type="button" class="fcs-chip" data-value="1000">1.000 €</button>
+                    <button type="button" class="fcs-chip" data-value="2500">2.500 €</button>
                 </div>
             </div>
 
-            {% if user.is_staff %}
-            <div class="col-lg-6">
-                <div class="sim-card sim-result-manager h-100">
-                    <div class="sim-card-body">
-                        <div class="sim-result-head">
-                            <div>
-                                <div class="sim-result-tag text-danger">Resumen Gestión</div>
-                                <h6 class="sim-result-title">Costes y comisiones estimadas</h6>
-                            </div>
-                            <div class="sim-result-icon bg-danger-subtle text-danger">
-                                <i class="bi bi-briefcase"></i>
-                            </div>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-6">
-                                <div class="sim-metric-label">Comisión Gestión</div>
-                                <div class="sim-metric-value" id="gesAnualTop">0 €</div>
-                            </div>
-                            <div class="col-6">
-                                <div class="sim-metric-label">Comisión Éxito</div>
-                                <div class="sim-metric-value" id="gesExitoTop">0 €</div>
-                            </div>
-                            <div class="col-12 sim-metric-final">
-                                <div class="sim-metric-label">Total Costes Gestión</div>
-                                <div class="sim-metric-value text-danger" id="gesTotalTop">0 €</div>
-                            </div>
-                        </div>
-                    </div>
+            <div class="fcs-step">
+                <div class="fcs-step-head">
+                    <span class="fcs-step-name"><span class="fcs-step-num">2</span>Horizonte</span>
+                    <span class="fcs-step-value" id="añosLabel">10 años</span>
                 </div>
-            </div>
-            {% endif %}
-        </div>
-
-        <div class="sim-card sim-table-wrap">
-            <div class="sim-table-head">
-                <div>
-                    <div class="sim-section-label mb-1">Detalle mensual</div>
-                    <h5 class="sim-section-title" style="font-size: 1.45rem;">Cronología de la Inversión</h5>
-                </div>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-sm btn-light rounded-pill px-3" onclick="window.print()">
-                        <i class="bi bi-download me-1"></i> Exportar
-                    </button>
+                <input id="años" class="fcs-range" type="range" min="1" max="30" step="1" value="10" aria-label="Horizonte en años">
+                <div class="fcs-chips" data-target="años">
+                    <button type="button" class="fcs-chip" data-value="1">1 año</button>
+                    <button type="button" class="fcs-chip" data-value="3">3</button>
+                    <button type="button" class="fcs-chip" data-value="5">5</button>
+                    <button type="button" class="fcs-chip" data-value="10">10</button>
+                    <button type="button" class="fcs-chip" data-value="20">20</button>
+                    <button type="button" class="fcs-chip" data-value="30">30 años</button>
                 </div>
             </div>
 
-            <!-- EXPLICACIÓN DE CONCEPTOS (LEYENDA) -->
-            <div class="px-4 py-3 bg-light border-bottom">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary-subtle text-primary rounded-circle p-1"><i class="bi bi-info-circle" style="font-size: 0.7rem;"></i></span>
-                            <span class="small fw-bold text-dark">Aportación:</span>
-                            <span class="small text-muted">Dinero que ingresas.</span>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-danger-subtle text-danger rounded-circle p-1"><i class="bi bi-info-circle" style="font-size: 0.7rem;"></i></span>
-                            <span class="small fw-bold text-dark">Entrada:</span>
-                            <span class="small text-muted">Gasto de gestión (1%).</span>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-success-subtle text-success rounded-circle p-1"><i class="bi bi-info-circle" style="font-size: 0.7rem;"></i></span>
-                            <span class="small fw-bold text-dark">Invertido:</span>
-                            <span class="small text-muted">Lo que realmente trabaja.</span>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-dark-subtle text-dark rounded-circle p-1"><i class="bi bi-info-circle" style="font-size: 0.7rem;"></i></span>
-                            <span class="small fw-bold text-dark">Acumulado:</span>
-                            <span class="small text-muted">Tu hucha total actual.</span>
-                        </div>
-                    </div>
+            <div class="fcs-step">
+                <div class="fcs-step-head">
+                    <span class="fcs-step-name"><span class="fcs-step-num">3</span>Rentabilidad objetivo</span>
+                    <span class="fcs-step-value" id="rentLabel">8% anual</span>
+                </div>
+                <input type="hidden" id="rentabilidad" value="8">
+                <div class="fcs-profiles" role="radiogroup" aria-label="Perfil de rentabilidad">
+                    <button type="button" class="fcs-profile" data-value="2" data-risk="1" role="radio"><b>2%</b><span>Preservación</span></button>
+                    <button type="button" class="fcs-profile" data-value="4" data-risk="1" role="radio"><b>4%</b><span>Estable</span></button>
+                    <button type="button" class="fcs-profile" data-value="6" data-risk="2" role="radio"><b>6%</b><span>Moderado</span></button>
+                    <button type="button" class="fcs-profile" data-value="8" data-risk="3" role="radio"><b>8%</b><span>Dinámico</span></button>
+                    <button type="button" class="fcs-profile" data-value="10" data-risk="3" role="radio"><b>10%</b><span>Avanzado</span></button>
+                    <button type="button" class="fcs-profile" data-value="12" data-risk="4" role="radio"><b>12%</b><span>Alto rendimiento</span></button>
+                    <button type="button" class="fcs-profile" data-value="15" data-risk="4" role="radio"><b>15%</b><span>Oportunista</span></button>
+                    <button type="button" class="fcs-profile" data-value="20" data-risk="5" role="radio"><b>20%</b><span>Riesgo elevado</span></button>
                 </div>
             </div>
 
-            <div class="table-responsive d-none d-md-block">
-                <table class="table table-hover align-middle table-sim">
-                    <thead>
-                        <tr>
-                            <th class="ps-4">Mes</th>
-                            <th>Aportación <i class="bi bi-question-circle text-muted ms-1" title="El capital mensual que decides aportar"></i></th>
-                            <th>Entrada (1%) <i class="bi bi-question-circle text-muted ms-1" title="Comisión de gestión aplicada a cada entrada"></i></th>
-                            <th>Invertido <i class="bi bi-question-circle text-muted ms-1" title="Capital neto que se suma a tu inversión"></i></th>
-                            <th class="pe-4 text-end">Cap. Acumulado <i class="bi bi-question-circle text-muted ms-1" title="Suma total de tu capital más rentabilidades aplicadas"></i></th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabla"></tbody>
-                </table>
+            <p class="fcs-hint"><span>💡</span><span>Aportando <b id="hintExtra">50 €</b> más al mes, su capital final sería <b id="hintValue">—</b>.</span></p>
+        </aside>
+
+        <!-- ============ RESULTADOS ============ -->
+        <section class="fcs-results">
+            <div class="fcs-kpis">
+                <div class="fcs-card fcs-kpi">
+                    <p class="fcs-label">Capital aportado</p>
+                    <p class="fcs-kpi-value tab" id="kpiAportado">0 <small>€</small></p>
+                    <p class="fcs-kpi-foot" id="kpiAportadoFoot">—</p>
+                </div>
+                <div class="fcs-card fcs-kpi">
+                    <p class="fcs-label">Beneficio neto</p>
+                    <p class="fcs-kpi-value tab" id="kpiBeneficio">0 <small>€</small></p>
+                    <p class="fcs-kpi-foot"><span class="fcs-up" id="kpiBeneficioPct">+0%</span> sobre lo aportado</p>
+                </div>
+                <div class="fcs-card fcs-kpi fcs-kpi--gold">
+                    <p class="fcs-label">Capital final</p>
+                    <p class="fcs-kpi-value tab" id="kpiCapital">0 <small>€</small></p>
+                    <p class="fcs-kpi-foot" id="kpiCapitalFoot">—</p>
+                </div>
             </div>
 
-            <div id="tablaMobile" class="sim-mobile-table d-md-none"></div>
-        </div>
-    </div>
-</div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // CUSTOM SELECT LOGIC
-    function initCustomSelect(triggerId, dropdownId, textId, inputId) {
-        const trigger = document.getElementById(triggerId);
-        const dropdown = document.getElementById(dropdownId);
-        const text = document.getElementById(textId);
-        const input = document.getElementById(inputId);
-
-        trigger.addEventListener('click', function(e) {
-            e.stopPropagation();
-            // Close other dropdowns
-            document.querySelectorAll('.sim-custom-dropdown').forEach(d => {
-                if(d.id !== dropdownId) d.classList.remove('active');
-            });
-            dropdown.classList.toggle('active');
-        });
-
-        dropdown.querySelectorAll('.sim-dropdown-item').forEach(item => {
-            item.addEventListener('click', function() {
-                const val = this.getAttribute('data-value');
-                const label = this.childNodes[0].textContent.trim();
-                
-                input.value = val;
-                text.textContent = label + (triggerId === 'rentTrigger' ? '% anual' : ' años');
-                
-                dropdown.querySelectorAll('.sim-dropdown-item').forEach(i => i.classList.remove('selected'));
-                this.classList.add('selected');
-                dropdown.classList.remove('active');
-            });
-        });
-    }
-
-    initCustomSelect('añosTrigger', 'añosDropdown', 'añosText', 'años');
-    initCustomSelect('rentTrigger', 'rentDropdown', 'rentText', 'rentabilidad');
-
-    // Close on click outside
-    document.addEventListener('click', () => {
-        document.querySelectorAll('.sim-custom-dropdown').forEach(d => d.classList.remove('active'));
-    });
-});
-
-function simular() {
-    const aportacion = parseFloat(document.getElementById("aportacion").value);
-    const años = parseInt(document.getElementById("años").value);
-    const rentabilidad = parseFloat(document.getElementById("rentabilidad").value) / 100;
-
-    if (!aportacion || aportacion <= 0) {
-        alert("Por favor, introduzca una aportación mensual válida.");
-        return;
-    }
-
-    const tabla = document.getElementById("tabla");
-    const tablaMobile = document.getElementById("tablaMobile");
-    tabla.innerHTML = "";
-    if (tablaMobile) {
-        tablaMobile.innerHTML = "";
-    }
-
-    document.getElementById("resultado").classList.remove("d-none");
-    
-    let capital = 0;
-    let totalAportado = 0;
-    let comEntrada = 0;
-    let comAnual = 0;
-
-    for (let mes = 1; mes <= años * 12; mes++) {
-        const entrada = aportacion * 0.01;
-        const neto = aportacion - entrada;
-
-        totalAportado += aportacion;
-        comEntrada += entrada;
-        capital += neto;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td class="ps-4 text-muted small">${mes}</td>
-            <td class="fw-medium">${aportacion.toFixed(4)} €</td>
-            <td class="text-danger small">${entrada.toFixed(4)} €</td>
-            <td class="text-success">${neto.toFixed(4)} €</td>
-            <td class="pe-4 text-end fw-bold">${capital.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4})} €</td>
-        `;
-        tabla.appendChild(tr);
-
-        if (tablaMobile) {
-            const card = document.createElement('div');
-            card.className = 'sim-mobile-row';
-            card.innerHTML = `
-                <div class="d-flex justify-content-between align-items-start gap-3">
+            <div class="fcs-card">
+                <div class="fcs-chart-head">
                     <div>
-                        <div class="sim-metric-label mb-1">Mes ${mes}</div>
-                        <div class="fw-bold text-dark fs-6">${capital.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4})} €</div>
+                        <h2 class="fcs-card-title">Evolución estimada</h2>
+                        <p class="fcs-card-sub">Valor de su inversión frente al dinero aportado</p>
                     </div>
-                    <span class="badge rounded-pill text-bg-light px-3 py-2 text-dark">Acumulado</span>
-                </div>
-                <div class="row g-3 mt-1">
-                    <div class="col-6">
-                        <div class="sim-metric-label mb-1">Aportación</div>
-                        <div class="fw-semibold text-dark">${aportacion.toFixed(4)} €</div>
-                    </div>
-                    <div class="col-6">
-                        <div class="sim-metric-label mb-1">Entrada</div>
-                        <div class="fw-semibold text-danger">${entrada.toFixed(4)} €</div>
-                    </div>
-                    <div class="col-12">
-                        <div class="sim-metric-label mb-1">Invertido</div>
-                        <div class="fw-semibold text-success">${neto.toFixed(4)} €</div>
+                    <div class="fcs-legend">
+                        <span><i style="background:#C5A059"></i>Valor estimado</span>
+                        <span><i style="background:#06142A"></i>Aportado</span>
                     </div>
                 </div>
-            `;
-            tablaMobile.appendChild(card);
-        }
+                <div class="fcs-chart"><canvas id="simChart" aria-label="Gráfica de evolución estimada"></canvas></div>
+            </div>
 
-        if (mes % 12 === 0) {
-            capital += capital * rentabilidad;
-            const anual = capital * 0.01;
-            capital -= anual;
-            comAnual += anual;
+            <div class="fcs-card fcs-split">
+                <h2 class="fcs-card-title">¿De dónde sale su capital final?</h2>
+                <div class="fcs-bar" aria-hidden="true">
+                    <div id="barAport" style="background:#06142A"></div>
+                    <div id="barProfit" style="background:#C5A059"></div>
+                    {% if in_panel %}<div id="barFees" style="background:#E5C992;opacity:.55"></div>{% endif %}
+                </div>
+                <div class="fcs-bar-legend">
+                    <span><i style="background:#06142A"></i>Su dinero <b id="legAport">0%</b></span>
+                    <span><i style="background:#C5A059"></i>Rentabilidad generada <b id="legProfit">0%</b></span>
+                    {% if in_panel %}<span><i style="background:#E5C992"></i>Comisiones de gestión <b id="legFees">0%</b></span>{% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
 
-            const trYear = document.createElement('tr');
-            trYear.className = 'year-marker';
-            trYear.innerHTML = `
-                <td colspan="4" class="ps-4">CIERRE EJERCICIO ${mes / 12} (Rentabilidad aplicada)</td>
-                <td class="pe-4 text-end">${capital.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4})} €</td>
-            `;
-            tabla.appendChild(trYear);
+    {% if in_panel %}
+    <!-- ============ SOLO GESTOR: COMISIONES ============ -->
+    <section class="fcs-card fcs-fees">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:relative;z-index:1">
+            <div>
+                <h2 class="fcs-card-title">Ingresos de gestión estimados</h2>
+                <p class="fcs-card-sub">Lo que generaría este cliente para la gestora durante todo el periodo</p>
+            </div>
+            <span class="fcs-badge">🔒 Solo visible para el gestor</span>
+        </div>
+        <div class="fcs-fees-grid">
+            <div class="fcs-fee"><span class="fcs-label">Entrada · 1%</span><strong class="tab" id="feeEntrada">0 €</strong><small>Sobre cada aportación</small></div>
+            <div class="fcs-fee"><span class="fcs-label">Gestión · 1% anual</span><strong class="tab" id="feeAnual">0 €</strong><small>Sobre el capital al cierre</small></div>
+            <div class="fcs-fee"><span class="fcs-label">Éxito · 15%</span><strong class="tab" id="feeExito">0 €</strong><small>Sobre el beneficio final</small></div>
+            <div class="fcs-fee fcs-fee--total"><span class="fcs-label">Total gestora</span><strong class="tab" id="feeTotal">0 €</strong><small id="feeTotalFoot">—</small></div>
+        </div>
+    </section>
+    {% endif %}
 
-            if (tablaMobile) {
-                const yearCard = document.createElement('div');
-                yearCard.className = 'sim-mobile-year';
-                yearCard.innerHTML = `
-                    <div class="sim-metric-label mb-1">Cierre Ejercicio ${mes / 12}</div>
-                    <div class="fw-bold fs-5 text-dark">${capital.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4})} €</div>
-                `;
-                tablaMobile.appendChild(yearCard);
+    <!-- ============ TABLA ANUAL ============ -->
+    <section class="fcs-card fcs-table-wrap">
+        <div class="fcs-chart-head" style="padding-bottom:1rem">
+            <div>
+                <h2 class="fcs-card-title">Evolución año a año</h2>
+                <p class="fcs-card-sub">Cierre de cada ejercicio, con la rentabilidad ya aplicada</p>
+            </div>
+        </div>
+        <div class="fcs-table-scroll">
+            <table class="fcs-table">
+                <thead>
+                    <tr>
+                        <th>Año</th>
+                        <th>Aportado acumulado</th>
+                        <th>Rentabilidad del año</th>
+                        {% if in_panel %}<th>Comisiones del año</th>{% endif %}
+                        <th>Capital estimado</th>
+                    </tr>
+                </thead>
+                <tbody id="yearTable"></tbody>
+            </table>
+        </div>
+        <div class="fcs-table-foot">
+            <span>El capital estimado ya descuenta todos los costes{% if in_panel %} (incluida la comisión de éxito sobre el beneficio acumulado){% endif %}.</span>
+            <span id="tableFoot"></span>
+        </div>
+    </section>
+
+    {% if not in_panel %}
+    <section class="fcs-cta">
+        <div>
+            <h3 class="fcs-serif">¿Hablamos de su plan?</h3>
+            <p>Le explicamos la estrategia del fondo y resolvemos sus dudas sin compromiso.</p>
+        </div>
+        <a href="{% url 'home:index' %}#contacto">Contactar con el gestor →</a>
+    </section>
+    {% endif %}
+
+    <p class="fcs-disclaimer">Simulación orientativa con fines informativos. Supone aportaciones mensuales constantes y una rentabilidad anual fija aplicada al cierre de cada año. Las rentabilidades pasadas no garantizan rentabilidades futuras y el valor de la inversión puede fluctuar. No constituye una recomendación ni una oferta de inversión.</p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const IN_PANEL = {{ in_panel|yesno:"true,false" }};
+    const ENTRY_FEE = 0.01;
+    const ANNUAL_FEE = 0.01;
+    const SUCCESS_FEE = 0.15;
+
+    const $ = (id) => document.getElementById(id);
+    const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const pct = (v, d = 1) => `${eur(v, d)}%`;
+
+    const netOf = (capital, aportado) => capital - Math.max(0, capital - aportado) * SUCCESS_FEE;
+
+    {# Mismo calculo que el simulador original: entrada mensual, rentabilidad y gestion al cierre de cada año, exito al final. #}
+    function simulate(aportacion, años, rentabilidad) {
+        let capital = 0, totalAportado = 0, comEntrada = 0, comAnual = 0, entradaAño = 0;
+        const points = [{ m: 0, aportado: 0, valor: 0 }];
+        const years = [];
+        for (let mes = 1; mes <= años * 12; mes++) {
+            const entrada = aportacion * ENTRY_FEE;
+            totalAportado += aportacion;
+            comEntrada += entrada;
+            entradaAño += entrada;
+            capital += aportacion - entrada;
+            if (mes % 12 === 0) {
+                const rendimiento = capital * rentabilidad;
+                capital += rendimiento;
+                const anual = capital * ANNUAL_FEE;
+                capital -= anual;
+                comAnual += anual;
+                years.push({ year: mes / 12, aportado: totalAportado, rendimiento, comisiones: entradaAño + anual, valor: netOf(capital, totalAportado) });
+                entradaAño = 0;
             }
+            points.push({ m: mes, aportado: totalAportado, valor: netOf(capital, totalAportado) });
         }
+        const beneficioBruto = capital - totalAportado;
+        const comExito = beneficioBruto > 0 ? beneficioBruto * SUCCESS_FEE : 0;
+        const beneficioNeto = beneficioBruto - comExito;
+        return {
+            totalAportado, beneficioNeto, capitalNeto: totalAportado + beneficioNeto,
+            comEntrada, comAnual, comExito, totalGestor: comEntrada + comAnual + comExito,
+            points, years,
+        };
     }
 
-    const beneficioBruto = capital - totalAportado;
-    const comExito = beneficioBruto > 0 ? beneficioBruto * 0.15 : 0;
-    const beneficioNeto = beneficioBruto - comExito;
-    const capitalNeto = totalAportado + beneficioNeto;
-    const totalGestor = comEntrada + comAnual + comExito;
+    // ---------- Estado y controles ----------
+    const inputAport = $('aportacion');
+    const rangeAport = $('aportacionRange');
+    const rangeYears = $('años');
+    const inputRent = $('rentabilidad');
 
-    document.getElementById("invAportadoTop").innerText = totalAportado.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + " €";
-    document.getElementById("invBeneficioNetoTop").innerText = beneficioNeto.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + " €";
-    document.getElementById("invCapitalTop").innerText = capitalNeto.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + " €";
+    const paintRange = (el) => el.style.setProperty('--p', `${((el.value - el.min) / (el.max - el.min)) * 100}%`);
+    const markChips = () => {
+        document.querySelectorAll('.fcs-chips').forEach((group) => {
+            const val = $(group.dataset.target).value;
+            group.querySelectorAll('.fcs-chip').forEach((c) => c.classList.toggle('is-on', c.dataset.value === String(Number(val))));
+        });
+        document.querySelectorAll('.fcs-profile').forEach((p) => {
+            const on = p.dataset.value === inputRent.value;
+            p.classList.toggle('is-on', on);
+            p.setAttribute('aria-checked', on);
+        });
+    };
+    document.querySelectorAll('.fcs-profile').forEach((p) => {
+        p.insertAdjacentHTML('beforeend', `<i>${[1, 2, 3, 4, 5].map((n) => `<u class="${n <= p.dataset.risk ? 'on' : ''}"></u>`).join('')}</i>`);
+        p.addEventListener('click', () => { inputRent.value = p.dataset.value; update(); });
+    });
+    document.querySelectorAll('.fcs-chip').forEach((c) => c.addEventListener('click', () => {
+        const target = $(c.closest('.fcs-chips').dataset.target);
+        target.value = c.dataset.value;
+        if (target === inputAport) rangeAport.value = c.dataset.value;
+        update();
+    }));
+    inputAport.addEventListener('input', () => { rangeAport.value = Math.min(Math.max(inputAport.value, 50), 5000); update(); });
+    rangeAport.addEventListener('input', () => { inputAport.value = rangeAport.value; update(); });
+    rangeYears.addEventListener('input', update);
 
-    const gesAnual = document.getElementById("gesAnualTop");
-    if(gesAnual) gesAnual.innerText = comAnual.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + " €";
-    
-    const gesExito = document.getElementById("gesExitoTop");
-    if(gesExito) gesExito.innerText = comExito.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + " €";
-    
-    const gesTotal = document.getElementById("gesTotalTop");
-    if(gesTotal) gesTotal.innerText = totalGestor.toLocaleString('es-ES', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + " €";
-    
-    document.getElementById("resultado").scrollIntoView({ behavior: 'smooth' });
-}
+    // ---------- Grafica ----------
+    let chart = null;
+    function drawChart(points, años) {
+        if (!window.Chart) return;
+        const step = años > 15 ? 3 : 1;   // menos puntos en horizontes largos
+        const data = points.filter((p) => p.m % step === 0 || p.m === points.length - 1);
+        const labels = data.map((p) => p.m);
+        if (!chart) {
+            const ctx = $('simChart').getContext('2d');
+            const g = ctx.createLinearGradient(0, 0, 0, 320);
+            g.addColorStop(0, 'rgba(197,160,89,0.35)');
+            g.addColorStop(1, 'rgba(197,160,89,0.02)');
+            const gi = ctx.createLinearGradient(0, 0, 0, 320);
+            gi.addColorStop(0, 'rgba(6,20,42,0.10)');
+            gi.addColorStop(1, 'rgba(6,20,42,0.0)');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [
+                    { label: 'Valor estimado', data: [], borderColor: '#C5A059', backgroundColor: g, fill: true, borderWidth: 2.5, tension: 0.25, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#C5A059' },
+                    { label: 'Aportado', data: [], borderColor: '#06142A', backgroundColor: gi, fill: true, borderWidth: 1.75, borderDash: [5, 5], tension: 0, pointRadius: 0, pointHoverRadius: 4 },
+                ] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { duration: 450 },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#06142A', padding: 12, cornerRadius: 10, titleFont: { family: 'Inter', weight: '600' }, bodyFont: { family: 'Inter' },
+                            callbacks: {
+                                title: (items) => { const m = items[0].label; const y = Math.floor(m / 12), r = m % 12; return y ? `Año ${y}${r ? ` · mes ${r}` : ''}` : `Mes ${r}`; },
+                                label: (c) => ` ${c.dataset.label}: ${eur(c.parsed.y)} €`,
+                            },
+                        },
+                    },
+                    scales: {
+                        x: { grid: { display: false }, border: { display: false }, ticks: { font: { family: 'Inter', size: 11 }, color: '#94A3B8', maxRotation: 0, autoSkip: false,
+                            callback: function (v) { const m = this.getLabelForValue(v); const yrs = Math.ceil(chart?.$años || 1); const every = yrs > 20 ? 5 : yrs > 10 ? 2 : 1; return m % 12 === 0 && m > 0 && (m / 12) % every === 0 ? `Año ${m / 12}` : ''; } } },
+                        y: { position: 'right', beginAtZero: true, grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false },
+                            ticks: { font: { family: 'Inter', size: 11 }, color: '#94A3B8', maxTicksLimit: 5, callback: (v) => (v >= 1000 ? `${eur(v / 1000, 0)}k €` : `${eur(v, 0)} €`) } },
+                    },
+                },
+            });
+        }
+        chart.$años = años;
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = data.map((p) => p.valor);
+        chart.data.datasets[1].data = data.map((p) => p.aportado);
+        chart.update();
+    }
+
+    // ---------- Numero animado del hero ----------
+    let heroAnim;
+    function animateHero(to) {
+        const el = $('heroValue');
+        const from = Number(el.dataset.v || 0);
+        const start = performance.now();
+        cancelAnimationFrame(heroAnim);
+        const tick = (t) => {
+            const k = Math.min((t - start) / 500, 1);
+            const v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+            el.textContent = eur(v, 0);
+            if (k < 1) heroAnim = requestAnimationFrame(tick);
+        };
+        el.dataset.v = to;
+        heroAnim = requestAnimationFrame(tick);
+    }
+
+    // ---------- Render ----------
+    function update() {
+        const aportacion = parseFloat(inputAport.value);
+        const años = parseInt(rangeYears.value, 10);
+        const rent = parseFloat(inputRent.value);
+        paintRange(rangeAport);
+        paintRange(rangeYears);
+        markChips();
+        $('añosLabel').textContent = `${años} año${años === 1 ? '' : 's'}`;
+        $('rentLabel').textContent = `${rent}% anual`;
+        if (!aportacion || aportacion <= 0) return;
+
+        const r = simulate(aportacion, años, rent / 100);
+        const multiple = r.totalAportado ? r.capitalNeto / r.totalAportado : 1;
+        const profitPct = r.totalAportado ? (r.beneficioNeto / r.totalAportado) * 100 : 0;
+
+        animateHero(r.capitalNeto);
+        $('heroSub').textContent = `en ${años} año${años === 1 ? '' : 's'} · aportando ${eur(aportacion, 0)} € al mes`;
+        $('heroProfit').textContent = `${r.beneficioNeto >= 0 ? '+' : ''}${eur(r.beneficioNeto, 0)} €`;
+        $('heroMultiple').textContent = `×${eur(multiple, 2)}`;
+
+        $('kpiAportado').innerHTML = `${eur(r.totalAportado)} <small>€</small>`;
+        $('kpiAportadoFoot').textContent = `${años * 12} aportaciones de ${eur(aportacion, 0)} €`;
+        $('kpiBeneficio').innerHTML = `${eur(r.beneficioNeto)} <small>€</small>`;
+        $('kpiBeneficioPct').textContent = `${profitPct >= 0 ? '+' : ''}${pct(profitPct)}`;
+        $('kpiBeneficioPct').style.color = profitPct >= 0 ? '#047857' : '#DC2626';
+        $('kpiCapital').innerHTML = `${eur(r.capitalNeto)} <small>€</small>`;
+        $('kpiCapitalFoot').textContent = `Su dinero se multiplica por ${eur(multiple, 2)}`;
+
+        const base = r.capitalNeto + (IN_PANEL ? r.totalGestor : 0);
+        const aportShare = Math.min(r.totalAportado, r.capitalNeto) / base * 100;
+        const profitShare = Math.max(r.beneficioNeto, 0) / base * 100;
+        $('barAport').style.width = `${aportShare}%`;
+        $('barProfit').style.width = `${profitShare}%`;
+        $('legAport').textContent = pct(aportShare);
+        $('legProfit').textContent = pct(profitShare);
+        {% if in_panel %}
+        if (IN_PANEL) {
+            const feeShare = r.totalGestor / base * 100;
+            $('barFees').style.width = `${feeShare}%`;
+            $('legFees').textContent = pct(feeShare);
+            $('feeEntrada').textContent = `${eur(r.comEntrada)} €`;
+            $('feeAnual').textContent = `${eur(r.comAnual)} €`;
+            $('feeExito').textContent = `${eur(r.comExito)} €`;
+            $('feeTotal').textContent = `${eur(r.totalGestor)} €`;
+            $('feeTotalFoot').textContent = `${pct(r.totalAportado ? r.totalGestor / r.totalAportado * 100 : 0)} de lo aportado por el cliente`;
+        }
+        {% endif %}
+
+        const extra = simulate(aportacion + 50, años, rent / 100);
+        $('hintExtra').textContent = '50 €';
+        $('hintValue').textContent = `${eur(extra.capitalNeto, 0)} € (+${eur(extra.capitalNeto - r.capitalNeto, 0)} €)`;
+
+        $('yearTable').innerHTML = r.years.map((y, i) => `
+            <tr class="${i === r.years.length - 1 ? 'fcs-final' : ''}">
+                <td><span class="fcs-year"><i>${y.year}</i>Año ${y.year}</span></td>
+                <td>${eur(y.aportado)} €</td>
+                <td style="color:#047857">+${eur(y.rendimiento)} €</td>
+                ${IN_PANEL ? `<td style="color:#A68646">${eur(y.comisiones)} €</td>` : ''}
+                <td><strong>${eur(y.valor)} €</strong></td>
+            </tr>`).join('');
+        $('tableFoot').textContent = `${r.years.length} ejercicio${r.years.length === 1 ? '' : 's'}`;
+
+        drawChart(r.points, años);
+    }
+
+    update();
+})();
 </script>
 {% endblock %}

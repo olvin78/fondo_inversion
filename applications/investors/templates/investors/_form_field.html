@@ -1,0 +1,7 @@
+{# Campo de formulario del panel del gestor. Parametros: field, label (opcional), required (opcional). #}
+<div>
+    <label class="label block mb-2" for="{{ field.id_for_label }}">{{ label|default:field.label }}{% if required %} <span class="text-cotton-gold-dark">*</span>{% endif %}</label>
+    {{ field }}
+    {% for e in field.errors %}<p class="mt-1.5 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+    <p class="live-hint hidden mt-1.5 text-xs font-semibold" id="hint-{{ field.html_name }}" aria-live="polite"></p>
+</div>

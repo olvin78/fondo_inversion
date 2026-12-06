@@ -1,0 +1,15 @@
+{# Menu lateral del inversor. #}
+{% with p=request.path inv=request.user.investor_profile %}
+<p class="side-group">Mi cuenta</p>
+{% if inv %}
+<a href="{% url 'investors:investor_detail' inv.pk %}" class="side-link {% if request.resolver_match.url_name == 'investor_detail' or '/investors/dashboard' in p %}active{% endif %}"><i class="bi bi-grid-1x2"></i> Mi inversión</a>
+<a href="{% url 'investors:notification_list' %}?investor={{ inv.pk }}" class="side-link {% if '/investors/notifications' in p %}active{% endif %}"><i class="bi bi-file-earmark-text"></i> Informes</a>
+{% endif %}
+<a href="{% url 'investors:communication_list' %}" class="side-link {% if 'communications' in p %}active{% endif %}"><i class="bi bi-chat-square-text"></i> Comunicaciones{% if unread_communications_count %}<span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-cotton-gold text-cotton-ink text-[11px] font-bold flex items-center justify-center">{{ unread_communications_count }}</span>{% endif %}</a>
+
+<p class="side-group">Herramientas</p>
+<a href="{% url 'home:simulador_rentabilidad' %}" class="side-link {% if '/simulador/' in p %}active{% endif %}"><i class="bi bi-calculator"></i> Simulador</a>
+<a href="{% url 'home:map' %}" class="side-link {% if p == '/map/' %}active{% endif %}"><i class="bi bi-globe2"></i> Mapa de activos</a>
+<a href="{% url 'home:index' %}#faq" class="side-link"><i class="bi bi-question-circle"></i> Preguntas frecuentes</a>
+<a href="{% url 'home:index' %}" class="side-link"><i class="bi bi-house"></i> Web pública</a>
+{% endwith %}

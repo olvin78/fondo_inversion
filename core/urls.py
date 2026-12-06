@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from applications.accounts.views import google_login
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -10,6 +11,7 @@ urlpatterns = [
     path("", include("applications.home.urls")),
 
     # Allauth (usa los templates de allauth-ui)
+    path("accounts/google/login/", google_login),
     path("accounts/", include("allauth.urls")),
 
     # Tus URLs de cuentas (dashboard, etc.)

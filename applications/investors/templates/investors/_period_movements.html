@@ -1,0 +1,19 @@
+{% load fc_format %}
+{# Tabla de movimientos de un informe (rows: lista de {tx, day, label, sign}). #}
+<table class="em-table">
+    <thead><tr><th>Fecha</th><th>Operación</th><th>Fondo</th><th class="r">Participaciones</th><th class="r">Valor part.</th><th class="r">Importe</th></tr></thead>
+    <tbody>
+    {% for mv in rows %}
+        <tr>
+            <td>{{ mv.day|date:"d/m/Y" }}</td>
+            <td>{{ mv.label }}</td>
+            <td>{{ mv.tx.fund.name }}</td>
+            <td class="r">{{ mv.tx.participations|num:4 }}</td>
+            <td class="r">{{ mv.tx.nav_price|eur:4 }}</td>
+            <td class="r {% if mv.sign > 0 %}em-pos{% else %}em-neg{% endif %}"><b>{% if mv.sign > 0 %}+{% else %}-{% endif %}{{ mv.tx.amount|eur }}</b></td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="6" class="em-muted">No hubo aportaciones ni reembolsos en este periodo.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>

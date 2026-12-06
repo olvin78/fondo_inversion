@@ -1,0 +1,94 @@
+{% extends "gestor/layout.html" %}
+{# Elegir el tipo de aviso a emitir (vista del gestor). El POST lo resuelve notification_create, que redirige al editor. #}
+
+{% block title %}Emitir nuevo aviso · {{ investor.user.get_full_name|default:investor.user.username }}{% endblock %}
+{% block breadcrumb %}Gestión · Inversores · {{ investor.client_code }} · Avisos{% endblock %}
+{% block page_title %}Emitir nuevo aviso{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:notification_list' %}?investor={{ investor.id }}" class="btn-soft"><i class="bi bi-arrow-left"></i><span class="hidden sm:inline">Avisos e informes</span></a>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="createForm">
+    {% csrf_token %}
+    <input type="hidden" name="investor_id" value="{{ investor.id }}">
+
+    <!-- Destinatario -->
+    <div class="card p-4 md:p-5 flex items-center gap-4">
+        <span class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink font-semibold flex items-center justify-center">{% if investor.user.first_name %}{{ investor.user.first_name|slice:":1"|upper }}{{ investor.user.last_name|slice:":1"|upper }}{% else %}{{ investor.user.username|slice:":2"|upper }}{% endif %}</span>
+        <div class="min-w-0 flex-1">
+            <p class="label">Destinatario</p>
+            <p class="mt-0.5 font-semibold truncate">{{ investor.user.get_full_name|default:investor.user.username }} <span class="font-normal text-slate-400">· {{ investor.client_code }}</span></p>
+            <p class="text-xs text-slate-500 truncate">{{ investor.user.email|default:"Sin email registrado" }}</p>
+        </div>
+        <a href="{% url 'investors:investor_detail' investor.id %}" class="btn-soft !h-9 !text-xs hidden sm:inline-flex"><i class="bi bi-person"></i> Expediente</a>
+    </div>
+
+    <!-- Tipos -->
+    <h2 class="mt-6 mb-3 text-[15px] font-semibold">Tipo de comunicación</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-4" role="radiogroup" aria-label="Tipo de comunicación">
+        {% for opt in options %}
+        <label class="option-card">
+            <input type="radio" name="template_type" value="{{ opt.value }}" class="sr-only" required {% if selected == opt.value %}checked{% endif %}>
+            <div class="flex items-start gap-4">
+                <span class="option-icon"><i class="bi {{ opt.icon }}"></i></span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="font-semibold text-[15px]">{{ opt.title }}</p>
+                        <span class="option-radio"></span>
+                    </div>
+                    <p class="mt-1 text-sm text-slate-500 leading-relaxed">{{ opt.desc }}</p>
+                    <div class="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                        {% if opt.last %}<span class="meta"><i class="bi bi-clock-history"></i> Último: {{ opt.last|date:"d M Y" }}</span>{% else %}<span class="meta"><i class="bi bi-dash-circle"></i> Nunca emitido</span>{% endif %}
+                        {% if opt.available %}<span class="meta"><i class="bi bi-list-check"></i> {{ opt.available }} operación{{ opt.available|pluralize:"es" }} disponible{{ opt.available|pluralize }}</span>{% endif %}
+                        {% if opt.staff_only %}<span class="meta !bg-amber-50 !text-cotton-gold-dark"><i class="bi bi-shield-lock"></i> Solo gestor</span>{% endif %}
+                    </div>
+                    {% if opt.warning %}<p class="mt-3 text-xs font-semibold text-amber-700"><i class="bi bi-exclamation-triangle"></i> {{ opt.warning }}</p>{% endif %}
+                </div>
+            </div>
+        </label>
+        {% endfor %}
+    </div>
+
+    <!-- Acciones -->
+    <div class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+        <p class="text-xs text-slate-400"><i class="bi bi-info-circle"></i> En el siguiente paso podrás editar el contenido y previsualizarlo antes de guardarlo.</p>
+        <div class="flex gap-2">
+            <a href="{% url 'investors:notification_list' %}?investor={{ investor.id }}" class="btn-soft flex-1 sm:flex-none">Cancelar</a>
+            <button type="submit" id="continueBtn" class="btn-primary flex-[2] sm:flex-none !h-11 !px-6 disabled:opacity-40 disabled:cursor-not-allowed" disabled>Continuar al editor <i class="bi bi-arrow-right"></i></button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .option-card { @apply block p-5 rounded-2xl border border-cotton-line bg-white cursor-pointer transition-colors hover:border-cotton-gold; }
+    .option-card:has(input:checked) { @apply border-cotton-ink ring-2 ring-cotton-ink/10 bg-cotton-cream; }
+    .option-card:has(input:focus-visible) { @apply ring-4 ring-cotton-gold/30; }
+    .option-icon { @apply w-12 h-12 shrink-0 rounded-xl bg-cotton-cream border border-cotton-line text-cotton-gold-dark text-xl flex items-center justify-center transition-colors; }
+    .option-card:has(input:checked) .option-icon { @apply bg-cotton-ink border-cotton-ink text-cotton-gold; }
+    .option-radio { @apply w-5 h-5 shrink-0 rounded-full border-2 border-cotton-line; }
+    .option-card:has(input:checked) .option-radio { @apply border-cotton-ink bg-cotton-ink shadow-[inset_0_0_0_3px_#fff]; }
+    .meta { @apply inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-100 text-slate-500; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const form = document.getElementById('createForm');
+    const btn = document.getElementById('continueBtn');
+    const radios = form.querySelectorAll('input[name=template_type]');
+    const refresh = () => { btn.disabled = ![...radios].some((r) => r.checked); };
+    radios.forEach((r) => {
+        r.addEventListener('change', refresh);
+        // Doble clic en una opción la elige y continúa directamente.
+        r.closest('label').addEventListener('dblclick', () => { r.checked = true; form.requestSubmit(); });
+    });
+    form.addEventListener('submit', () => { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Abriendo editor…'; });
+    refresh();
+})();
+</script>
+{% endblock %}

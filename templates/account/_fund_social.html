@@ -1,0 +1,21 @@
+{% load socialaccount %}
+{% if SOCIALACCOUNT_ENABLED %}
+    {% get_providers as providers %}
+    {% if providers %}
+    <div class="fc-social">
+        {% if not SOCIALACCOUNT_ONLY %}<p>O continúa con</p>{% endif %}
+        {% for provider in providers %}
+            {% provider_login_url provider process="login" as provider_url %}
+            {% if provider.id == "google" %}
+            <form method="post" action="{{ provider_url }}">
+                {% csrf_token %}
+                <button class="btn" type="submit">Continuar con Google</button>
+            </form>
+            {% else %}
+            <a class="btn" href="{{ provider_url }}">{{ provider.name }}</a>
+            {% endif %}
+        {% endfor %}
+        {% include "socialaccount/snippets/login_extra.html" %}
+    </div>
+    {% endif %}
+{% endif %}

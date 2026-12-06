@@ -1,0 +1,151 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#06142A">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Panel{% endblock %} · FondoCapital</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cotton: {
+                            'ink': '#06142A',
+                            'dark': '#0B1F3A',
+                            'slate': '#1E293B',
+                            'gold': '#C5A059',
+                            'gold-dark': '#A68646',
+                            'gold-light': '#E5C992',
+                            'cream': '#FAF8F3',
+                            'line': '#E8E4DA',
+                        }
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'sans-serif'],
+                        'display': ['Playfair Display', 'serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style type="text/tailwindcss">
+        @layer components {
+            .card { @apply bg-white rounded-2xl border border-cotton-line/70 shadow-[0_1px_2px_rgba(11,31,58,0.04)]; }
+            .card-head { @apply flex items-center justify-between gap-4 px-5 md:px-6 pt-5 md:pt-6; }
+            .card-title { @apply text-[15px] font-semibold text-cotton-dark; }
+            .label { @apply text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-400; }
+            .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-sm font-semibold transition-all whitespace-nowrap; }
+            .btn-primary { @apply btn bg-cotton-ink text-white hover:bg-cotton-dark; }
+            .btn-gold { @apply btn bg-cotton-gold text-cotton-ink hover:bg-cotton-gold-light; }
+            .btn-soft { @apply btn bg-white border border-cotton-line text-cotton-dark hover:border-cotton-gold hover:text-cotton-gold-dark; }
+            .btn-icon { @apply inline-flex items-center justify-center w-9 h-9 rounded-lg border border-cotton-line text-slate-500 hover:text-cotton-dark hover:border-cotton-gold transition-colors; }
+            .side-link { @apply flex items-center gap-3 px-3 h-10 rounded-xl text-[13.5px] font-medium text-white/60 hover:text-white hover:bg-white/5 transition-colors; }
+            .side-link.active { @apply bg-white/10 text-white; }
+            .side-link.active i { @apply text-cotton-gold; }
+            .side-group { @apply px-3 mt-7 mb-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-white/30; }
+            .field { @apply w-full h-11 px-3.5 rounded-xl border border-cotton-line bg-white text-sm text-cotton-dark focus:outline-none focus:border-cotton-gold focus:ring-4 focus:ring-cotton-gold/15 transition; }
+        }
+        body { @apply bg-cotton-cream text-cotton-dark font-sans antialiased; }
+        .tabular { font-variant-numeric: tabular-nums; }
+        dialog::backdrop { background: rgba(6, 20, 42, .55); backdrop-filter: blur(4px); }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+
+<body class="min-h-screen{% if request.user.is_hijacked %} is-hijacked{% endif %}">
+
+    <!-- Overlay móvil -->
+    <div id="sideOverlay" class="fixed inset-0 z-40 bg-cotton-ink/60 backdrop-blur-sm hidden lg:hidden"></div>
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-cotton-ink flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-300">
+        <div class="h-[72px] px-6 flex items-center justify-between border-b border-white/5">
+            <a href="{% block home_url %}{% url 'investors:dashboard-gestor' %}{% endblock %}" class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-full border border-cotton-gold/60 flex items-center justify-center font-display text-cotton-gold text-lg">F</span>
+                <span class="font-display text-xl text-white">Fondo<span class="text-cotton-gold">Capital</span></span>
+            </a>
+            <button id="sideClose" class="lg:hidden text-white/60 hover:text-white" aria-label="Cerrar menú"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto px-3 pb-6">
+            {% block sidebar_links %}{% include "gestor/_sidebar_links.html" %}{% endblock %}
+        </nav>
+
+        {% include "gestor/_hijack_card.html" %}
+        <div class="p-4 border-t border-white/5">
+            <div class="flex items-center gap-3 px-2">
+                <a href="{% url 'accounts:profile' %}" class="flex items-center gap-3 min-w-0 flex-1 rounded-xl -m-1 p-1 hover:bg-white/5 transition-colors" title="Mi perfil">
+                    <span class="w-9 h-9 shrink-0 rounded-full bg-cotton-gold text-cotton-ink font-semibold text-sm flex items-center justify-center">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm text-white font-medium truncate">{{ user.get_full_name|default:user.username }}</span>
+                        <span class="block text-[11px] {% if '/accounts/profile' in request.path %}text-cotton-gold{% else %}text-white/40{% endif %}">{% block sidebar_role %}Gestor{% endblock %} · Mi perfil</span>
+                    </span>
+                </a>
+                <form method="post" action="{% url 'account_logout' %}">
+                    {% csrf_token %}
+                    <button class="w-9 h-9 rounded-lg text-white/50 hover:text-white hover:bg-white/5" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <div class="lg:pl-72 min-h-screen flex flex-col">
+        <header class="sticky top-0 z-30 h-[72px] bg-cotton-cream/85 backdrop-blur-xl border-b border-cotton-line/70">
+            <div class="h-full px-4 md:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button id="sideOpen" class="lg:hidden btn-icon" aria-label="Abrir menú"><i class="bi bi-list text-lg"></i></button>
+                    <div class="min-w-0">
+                        <p class="text-[11px] text-slate-400 font-medium hidden sm:block">{% block breadcrumb %}Gestor{% endblock %}</p>
+                        <h1 class="text-base md:text-lg font-semibold text-cotton-dark truncate">{% block page_title %}Panel de control{% endblock %}</h1>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    {% block topbar_actions %}{% endblock %}
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 px-4 md:px-8 py-6 md:py-8">
+            {% if messages %}
+            <div class="space-y-2 mb-6">
+                {% for message in messages %}
+                <div class="flex items-start gap-3 px-4 py-3 rounded-xl border text-sm
+                    {% if message.tags == 'error' %}bg-red-50 border-red-200 text-red-700{% elif message.tags == 'warning' %}bg-amber-50 border-amber-200 text-amber-800{% else %}bg-emerald-50 border-emerald-200 text-emerald-800{% endif %}">
+                    <i class="bi {% if message.tags == 'error' %}bi-x-circle{% elif message.tags == 'warning' %}bi-exclamation-triangle{% else %}bi-check-circle{% endif %} mt-0.5"></i>
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        (() => {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sideOverlay');
+            const open = () => { sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden'); };
+            const close = () => { sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden'); };
+            document.getElementById('sideOpen')?.addEventListener('click', open);
+            document.getElementById('sideClose')?.addEventListener('click', close);
+            overlay.addEventListener('click', close);
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

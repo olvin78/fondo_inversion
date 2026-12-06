@@ -1,203 +1,284 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
 
-{% block title %}Inventario de Activos | FondoCapital{% endblock %}
+{% block title %}Activos{% endblock %}
+{% block breadcrumb %}Fondo · Universo de inversión{% endblock %}
+{% block page_title %}Activos{% endblock %}
 
-{% block container_class %}container-fluid px-0{% endblock %}
+{% block topbar_actions %}
+    <a href="{% url 'funds:transaction_list' %}" class="btn-soft hidden sm:inline-flex"><i class="bi bi-receipt"></i> Operaciones</a>
+    <a href="{% url 'products:create' %}" class="btn-gold"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">Nuevo activo</span></a>
+{% endblock %}
 
 {% block content %}
-<style>
-    /* =========================================
-       LIGHT SEAMLESS INVENTORY DESIGN
-       ========================================= */
-    :root {
-        --inv-accent: #3b82f6;
-        --inv-text: #0f172a;
-        --inv-muted: #64748b;
-        --inv-border: #f1f5f9;
-    }
 
-    body { background-color: #ffffff; }
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Cartera a coste</p>
+        <p class="mt-3 text-3xl md:text-[2rem] font-semibold tabular whitespace-nowrap">{{ stats.portfolio_cost|floatformat:"2g" }}</p>
+        <p class="mt-3 text-xs text-white/55">Cantidad × precio medio · en la divisa de cada activo</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Activos</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular">{{ stats.in_portfolio }}<span class="text-base text-slate-400 font-medium"> / {{ stats.total }}</span></p>
+        <p class="mt-3 text-xs text-slate-400">En cartera / registrados</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Clases de activo</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular">{{ stats.asset_classes }}</p>
+        <p class="mt-3 text-xs text-slate-400">Diversificación por tipo</p>
+    </div>
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1">
+        <p class="label">Países</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular">{{ stats.countries }}</p>
+        <p class="mt-3 text-xs text-slate-400"><a href="{% url 'home:map' %}" class="text-cotton-gold-dark font-semibold hover:underline">Ver en el mapa <i class="bi bi-arrow-right"></i></a></p>
+    </div>
+</div>
 
-    .inv-wrapper {
-        padding: 3rem 5rem;
-        max-width: 1600px;
-        margin: 0 auto;
-    }
-
-    /* MINIMALIST HEADER */
-    .inv-header {
-        margin-bottom: 3rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-    }
-
-    .inv-tag {
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--inv-accent);
-        margin-bottom: 0.75rem;
-        display: block;
-    }
-
-    .inv-title {
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: var(--inv-text);
-        letter-spacing: -0.03em;
-        margin-bottom: 0.5rem;
-    }
-
-    .inv-desc {
-        font-size: 1.1rem;
-        color: var(--inv-muted);
-        max-width: 600px;
-        margin-bottom: 0;
-    }
-
-    .btn-new {
-        background: var(--inv-text);
-        color: white;
-        border: none;
-        padding: 0.75rem 1.5rem;
-        border-radius: 10px;
-        font-weight: 700;
-        font-size: 0.9rem;
-        text-decoration: none;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-    }
-    .btn-new:hover { background: #1e293b; color: white; transform: translateY(-2px); }
-
-    /* SEAMLESS TABLE */
-    .table-container {
-        margin-top: 1rem;
-    }
-
-    .inv-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .inv-table th {
-        padding: 1rem 0.5rem;
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: var(--inv-muted);
-        border-bottom: 1px solid var(--inv-border);
-        text-align: left;
-    }
-
-    .inv-table td {
-        padding: 1.5rem 0.5rem;
-        font-size: 0.95rem;
-        border-bottom: 1px solid var(--inv-border);
-        vertical-align: middle;
-    }
-
-    .inv-table tr:hover td { background-color: #fafbfc; }
-
-    /* ASSET ELEMENTS */
-    .asset-name { font-weight: 800; color: var(--inv-text); display: block; }
-    .asset-meta { font-size: 0.75rem; color: var(--inv-muted); margin-top: 4px; font-weight: 500; }
-    .asset-ticker { font-weight: 800; color: var(--inv-accent); font-size: 0.7rem; letter-spacing: 0.05em; }
-
-    .badge-class {
-        font-size: 0.7rem;
-        font-weight: 700;
-        color: var(--inv-accent);
-        background: #eff6ff;
-        padding: 4px 10px;
-        border-radius: 6px;
-    }
-
-    .action-link {
-        color: var(--inv-muted);
-        text-decoration: none;
-        font-weight: 700;
-        font-size: 0.8rem;
-        margin-left: 15px;
-        transition: color 0.2s;
-    }
-    .action-link:hover { color: var(--inv-text); }
-
-    .btn-op {
-        background: #f1f5f9;
-        color: var(--inv-text);
-        padding: 0.5rem 1rem;
-        border-radius: 8px;
-        font-weight: 800;
-        font-size: 0.75rem;
-        text-decoration: none;
-        transition: all 0.2s;
-    }
-    .btn-op:hover { background: #e2e8f0; }
-
-    @media (max-width: 992px) {
-        .inv-wrapper { padding: 2rem; }
-        .inv-header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
-    }
-</style>
-
-<div class="inv-wrapper">
-    <header class="inv-header">
-        <div>
-            <span class="inv-tag">Catálogo Global</span>
-            <h1 class="inv-title">Inventario de Activos</h1>
-            <p class="inv-desc">Gestión integral de instrumentos financieros y parámetros operativos de la cartera.</p>
+<!-- ============ DISTRIBUCIÓN ============ -->
+{% if allocation %}
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-4">
+    <div class="card min-w-0">
+        <div class="card-head">
+            <div>
+                <h3 class="card-title">Por clase de activo</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Peso en cartera a precio de coste</p>
+            </div>
         </div>
-        <a href="{% url 'products:create' %}" class="btn-new">
-            <i class="bi bi-plus-lg"></i> Registrar Activo
-        </a>
-    </header>
+        <div class="p-5 md:p-6 flex flex-col sm:flex-row xl:flex-col items-center gap-6">
+            <div class="relative w-36 h-36 shrink-0">
+                <canvas id="allocationChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="label">Clases</span>
+                    <span class="text-xl font-semibold tabular mt-0.5">{{ stats.asset_classes }}</span>
+                </div>
+            </div>
+            <ul id="allocationLegend" class="w-full sm:flex-1 xl:flex-none min-w-0 space-y-2"></ul>
+        </div>
+    </div>
 
-    <div class="table-container">
-        <table class="inv-table">
+    <div class="card xl:col-span-2 min-w-0">
+        <div class="card-head">
+            <div>
+                <h3 class="card-title">Principales posiciones</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Activos con más peso en la cartera</p>
+            </div>
+        </div>
+        <div class="p-3 md:p-5">
+            <div class="relative h-[200px]">
+                {% if stats.in_portfolio %}<canvas id="topChart"></canvas>
+                {% else %}<div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm"><i class="bi bi-bar-chart text-3xl mb-2"></i>La cartera está vacía.</div>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ============ LISTADO ============ -->
+<div class="card mt-4 min-w-0">
+    <div class="p-4 md:p-5 flex flex-col lg:flex-row lg:items-center gap-3 border-b border-cotton-line/60">
+        <div class="relative flex-1 min-w-0">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="productSearch" type="search" class="field pl-10" placeholder="Buscar por nombre, ticker, ISIN, sector o país…" autocomplete="off">
+        </div>
+        <div class="flex gap-2 overflow-x-auto">
+            <div class="flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70 shrink-0" role="group" aria-label="Filtrar">
+                <button type="button" data-status="all" class="status-btn is-active">Todos <span class="opacity-60 tabular">{{ stats.total }}</span></button>
+                <button type="button" data-status="held" class="status-btn">En cartera <span class="opacity-60 tabular">{{ stats.in_portfolio }}</span></button>
+                <button type="button" data-status="watch" class="status-btn">Sin posición</button>
+            </div>
+            {% if allocation|length > 1 %}
+            <select id="classFilter" class="field !w-auto shrink-0" aria-label="Clase de activo">
+                <option value="">Todas las clases</option>
+                {% for a in allocation %}<option value="{{ a.label }}">{{ a.label }} ({{ a.count }})</option>{% endfor %}
+            </select>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tabla escritorio -->
+    <div class="hidden lg:block overflow-x-auto">
+        <table class="w-full text-sm whitespace-nowrap">
             <thead>
-                <tr>
-                    <th>Activo / Instrumento</th>
-                    <th>Clase</th>
-                    <th>Sector / Estrategia</th>
-                    <th>Región / País</th>
-                    <th class="text-end">Operaciones</th>
+                <tr class="text-left">
+                    <th class="label px-6 py-3 font-semibold">Activo</th>
+                    <th class="label px-3 py-3 font-semibold">Clase</th>
+                    <th class="label px-3 py-3 font-semibold">Sector</th>
+                    <th class="label px-3 py-3 font-semibold hidden 2xl:table-cell">País</th>
+                    <th class="label px-3 py-3 font-semibold w-36">Peso</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Posición</th>
+                    <th class="label px-6 py-3 font-semibold text-right">Acciones</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for product in products %}
-                <tr>
-                    <td>
-                        <span class="asset-name">{{ product.name }}</span>
-                        <div class="asset-meta">
-                            {% if product.ticker %}<span class="asset-ticker">{{ product.ticker }}</span>{% endif %}
-                            {% if product.isin %}<span class="ms-2 opacity-50">{{ product.isin }}</span>{% endif %}
+            <tbody id="productTable" class="divide-y divide-cotton-line/60">
+            {% for row in rows %}
+                {% with p=row.product %}
+                <tr class="prod-row hover:bg-cotton-cream/60 transition-colors" data-held="{{ row.in_portfolio|yesno:'1,0' }}" data-class="{{ p.asset_class.name }}" data-search="{{ p.name }} {{ p.ticker|default:'' }} {{ p.isin|default:'' }} {{ p.sector.name|default:'' }} {{ p.industry.name|default:'' }} {{ p.country.name|default:'' }} {{ p.strategy.name|default:'' }}">
+                    <td class="px-6 py-3.5 max-w-[300px]">
+                        <a href="{% url 'products:detail' p.pk %}" class="flex items-center gap-3 min-w-0 group">
+                            <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-[10px] font-bold {% if row.in_portfolio %}bg-cotton-ink text-cotton-gold{% else %}bg-cotton-cream border border-cotton-line/70 text-slate-500{% endif %}">{{ p.ticker|default:p.name|slice:":4"|upper }}</span>
+                            <span class="min-w-0">
+                                <span class="block font-semibold truncate group-hover:text-cotton-gold-dark">{{ p.name }}</span>
+                                <span class="block text-[11px] text-slate-400 truncate font-mono">{{ p.ticker|default:"—" }}{% if p.isin %} · {{ p.isin }}{% endif %}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td class="px-3 py-3.5"><span class="px-2 py-1 rounded-lg bg-cotton-cream border border-cotton-line/70 text-xs font-medium">{{ p.asset_class.name }}</span></td>
+                    <td class="px-3 py-3.5 text-slate-600 max-w-[180px] truncate">{{ p.sector.name|default:"—" }}</td>
+                    <td class="px-3 py-3.5 text-slate-600 hidden 2xl:table-cell">{{ p.country.name|default:"—" }}</td>
+                    <td class="px-3 py-3.5">
+                        {% if row.in_portfolio %}
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 rounded-full bg-cotton-line/70 overflow-hidden"><div class="h-full rounded-full bg-cotton-gold" style="width: {{ row.weight|floatformat:'2u' }}%"></div></div>
+                            <span class="text-xs font-semibold tabular w-12 text-right">{{ row.weight|floatformat:1 }}%</span>
+                        </div>
+                        {% else %}<span class="text-xs text-slate-300">—</span>{% endif %}
+                    </td>
+                    <td class="px-3 py-3.5 text-right tabular">
+                        {% if row.in_portfolio %}
+                            <span class="block font-semibold">{{ row.cost|floatformat:"2g" }} {{ p.currency.symbol|default:p.currency.code }}</span>
+                            <span class="block text-[11px] text-slate-400">{{ row.quantity|floatformat:"4g" }} uds</span>
+                        {% else %}<span class="text-xs text-slate-400">{{ row.trades }} operacion{{ row.trades|pluralize:"es" }}</span>{% endif %}
+                    </td>
+                    <td class="px-6 py-3.5">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <a href="{% url 'products:detail' p.pk %}" class="btn-icon" title="Ver ficha" aria-label="Ver ficha"><i class="bi bi-eye"></i></a>
+                            <a href="{% url 'products:edit' p.pk %}" class="btn-icon" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'funds:transaction_create' %}?product={{ p.pk }}" class="btn-icon" title="Registrar operación" aria-label="Registrar operación"><i class="bi bi-arrow-left-right"></i></a>
                         </div>
                     </td>
-                    <td><span class="badge-class">{{ product.asset_class.name }}</span></td>
-                    <td>
-                        <div class="fw-bold" style="font-size: 0.85rem;">{{ product.sector.name|default:"—" }}</div>
-                        <div class="small opacity-50">{{ product.strategy.name|default:"" }}</div>
-                    </td>
-                    <td>
-                        <div class="fw-bold" style="font-size: 0.85rem;">{{ product.country.name|default:"—" }}</div>
-                        <div class="small opacity-50">{{ product.country.region.name|default:"" }}</div>
-                    </td>
-                    <td class="text-end">
-                        <a href="{% url 'funds:transaction_create' %}?product={{ product.id }}" class="btn-op">OPERAR</a>
-                        <a href="{% url 'products:detail' product.id %}" class="action-link">Detalles</a>
-                        <a href="{% url 'products:edit' product.id %}" class="action-link text-primary">Editar</a>
-                    </td>
                 </tr>
-                {% empty %}
-                <tr><td colspan="5" class="text-center py-5 text-muted">No se han registrado activos todavía.</td></tr>
-                {% endfor %}
+                {% endwith %}
+            {% endfor %}
             </tbody>
         </table>
     </div>
+
+    <!-- Lista móvil -->
+    <ul id="productCards" class="lg:hidden divide-y divide-cotton-line/60">
+        {% for row in rows %}
+        {% with p=row.product %}
+        <li class="prod-row px-4 py-3.5 flex items-center gap-3" data-held="{{ row.in_portfolio|yesno:'1,0' }}" data-class="{{ p.asset_class.name }}" data-search="{{ p.name }} {{ p.ticker|default:'' }} {{ p.isin|default:'' }} {{ p.sector.name|default:'' }} {{ p.country.name|default:'' }}">
+            <a href="{% url 'products:detail' p.pk %}" class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-[10px] font-bold {% if row.in_portfolio %}bg-cotton-ink text-cotton-gold{% else %}bg-cotton-cream border border-cotton-line/70 text-slate-500{% endif %}">{{ p.ticker|default:p.name|slice:":4"|upper }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold truncate">{{ p.name }}</span>
+                    <span class="block text-xs text-slate-400 truncate">{{ p.asset_class.name }}{% if p.sector %} · {{ p.sector.name }}{% endif %}</span>
+                </span>
+                <span class="text-right shrink-0">
+                    {% if row.in_portfolio %}
+                        <span class="block text-sm font-semibold tabular">{{ row.weight|floatformat:1 }}%</span>
+                        <span class="block text-[11px] text-slate-400 tabular">{{ row.cost|floatformat:"0g" }} {{ p.currency.symbol|default:p.currency.code }}</span>
+                    {% else %}<span class="text-xs text-slate-400">Sin posición</span>{% endif %}
+                </span>
+            </a>
+            <a href="{% url 'funds:transaction_create' %}?product={{ p.pk }}" class="btn-icon shrink-0" aria-label="Registrar operación"><i class="bi bi-arrow-left-right"></i></a>
+        </li>
+        {% endwith %}
+        {% endfor %}
+    </ul>
+
+    {% if not rows %}
+    <div class="px-6 py-16 text-center">
+        <i class="bi bi-box-seam text-4xl text-cotton-gold"></i>
+        <p class="mt-3 font-semibold">Todavía no hay activos</p>
+        <a href="{% url 'products:create' %}" class="btn-primary mt-5"><i class="bi bi-plus-lg"></i> Registrar el primero</a>
+    </div>
+    {% else %}
+    <div id="noResults" class="hidden px-6 py-14 text-center text-sm text-slate-400"><i class="bi bi-search text-2xl block mb-2"></i>Ningún activo coincide con la búsqueda.</div>
+    <div class="px-5 md:px-6 py-3 border-t border-cotton-line/60 text-xs text-slate-400"><span id="resultCount">{{ stats.total }} activos</span></div>
+    {% endif %}
 </div>
+
+{{ allocation|json_script:"allocation-data" }}
+{{ top|json_script:"top-data" }}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .status-btn { @apply px-3 h-9 rounded-lg text-xs font-semibold text-slate-500 whitespace-nowrap transition-colors hover:text-cotton-dark; }
+    .status-btn.is-active { @apply bg-cotton-ink text-white hover:text-white; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    // ---------- Filtros ----------
+    const search = document.getElementById('productSearch');
+    const classFilter = document.getElementById('classFilter');
+    const empty = document.getElementById('noResults');
+    const counter = document.getElementById('resultCount');
+    let status = 'all';
+    const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+    const apply = () => {
+        const q = norm(search?.value.trim());
+        const cls = classFilter?.value || '';
+        let visible = 0;
+        document.querySelectorAll('#productTable .prod-row, #productCards .prod-row').forEach((el) => {
+            const okStatus = status === 'all' || (status === 'held' ? el.dataset.held === '1' : el.dataset.held === '0');
+            const show = okStatus && (!cls || el.dataset.class === cls) && (!q || norm(el.dataset.search).includes(q));
+            el.classList.toggle('hidden', !show);
+            if (show && el.closest('#productTable')) visible++;
+        });
+        empty?.classList.toggle('hidden', visible > 0);
+        if (counter) counter.textContent = `${visible} activo${visible === 1 ? '' : 's'}`;
+    };
+    search?.addEventListener('input', apply);
+    classFilter?.addEventListener('change', apply);
+    document.querySelectorAll('.status-btn').forEach((b) => b.addEventListener('click', () => {
+        status = b.dataset.status;
+        document.querySelectorAll('.status-btn').forEach((x) => x.classList.toggle('is-active', x === b));
+        apply();
+    }));
+
+    // ---------- Gráficas ----------
+    if (!window.Chart) return;
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.color = '#94A3B8';
+    const fmt = (v, d = 1) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const palette = ['#06142A', '#C5A059', '#1E3A5F', '#E5C992', '#475569', '#A68646', '#CBD5E1'];
+
+    const allocEl = document.getElementById('allocationChart');
+    if (allocEl) {
+        const alloc = JSON.parse(document.getElementById('allocation-data').textContent);
+        const total = alloc.reduce((a, d) => a + d.cost, 0);
+        const values = total ? alloc.map((d) => d.cost) : alloc.map((d) => d.count);
+        const sum = values.reduce((a, v) => a + v, 0) || 1;
+        new Chart(allocEl, {
+            type: 'doughnut',
+            data: { labels: alloc.map((d) => d.label), datasets: [{ data: values, backgroundColor: alloc.map((_, i) => palette[i % palette.length]), borderWidth: 0, spacing: 2, borderRadius: 3 }] },
+            options: { cutout: '74%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${fmt(c.parsed / sum * 100)}%` } } } },
+        });
+        const legend = document.getElementById('allocationLegend');
+        alloc.forEach((d, i) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-center gap-2 text-sm';
+            li.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[i % palette.length]}"></span><span class="flex-1 min-w-0 truncate"></span><span class="font-semibold tabular">${fmt(values[i] / sum * 100)}%</span>`;
+            li.children[1].textContent = `${d.label} (${d.count})`;
+            legend.appendChild(li);
+        });
+    }
+
+    const topEl = document.getElementById('topChart');
+    if (topEl) {
+        const top = JSON.parse(document.getElementById('top-data').textContent);
+        new Chart(topEl, {
+            type: 'bar',
+            data: { labels: top.map((d) => d.label), datasets: [{ data: top.map((d) => d.weight), backgroundColor: top.map((_, i) => (i === 0 ? '#C5A059' : '#06142A')), borderRadius: 6, maxBarThickness: 36 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#06142A', padding: 10, cornerRadius: 10, callbacks: { label: (c) => ` ${fmt(c.parsed.y, 2)}% de la cartera` } } },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#0B1F3A' } },
+                    y: { position: 'right', beginAtZero: true, grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false }, ticks: { maxTicksLimit: 4, font: { size: 11 }, callback: (v) => `${v}%` } },
+                },
+            },
+        });
+    }
+    apply();
+})();
+</script>
 {% endblock %}

@@ -1,195 +1,248 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends "gestor/layout.html" %}
+
+{% block title %}Movimientos{% endblock %}
+{% block breadcrumb %}Gestión · Libro de movimientos{% endblock %}
+{% block page_title %}Movimientos{% endblock %}
+
+{% block topbar_actions %}
+    <a href="?{% if querystring %}{{ querystring }}&{% endif %}export=csv" class="btn-soft hidden md:inline-flex"><i class="bi bi-download"></i> Exportar</a>
+    <a href="{% url 'investors:sell_participations' %}" class="btn-soft"><i class="bi bi-arrow-up-right"></i><span class="hidden sm:inline">Reembolso</span></a>
+    <a href="{% url 'investors:buy_participations' %}" class="btn-gold"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">Suscripción</span></a>
+{% endblock %}
 
 {% block content %}
-<style>
-    .audit-wrapper {
-        background: #f8fafc;
-        min-height: 100vh;
-        padding: 2rem 0;
-    }
 
-    .audit-header {
-        background: #0b1f3a;
-        padding: 3rem;
-        border-radius: 20px;
-        color: white;
-        margin-bottom: 2rem;
-        box-shadow: 0 15px 35px rgba(11, 31, 58, 0.2);
-    }
-
-    .search-container {
-        position: relative;
-        max-width: 600px;
-        margin-top: 1.5rem;
-    }
-
-    .search-input {
-        width: 100%;
-        padding: 1rem 1.5rem 1rem 3.5rem;
-        border-radius: 50px;
-        border: none;
-        background: rgba(255, 255, 255, 0.1);
-        color: white;
-        transition: all 0.3s;
-        backdrop-filter: blur(10px);
-    }
-
-    .search-input:focus {
-        background: rgba(255, 255, 255, 0.2);
-        outline: none;
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3);
-    }
-
-    .search-input::placeholder {
-        color: rgba(255, 255, 255, 0.6);
-    }
-
-    .search-icon {
-        position: absolute;
-        left: 1.5rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #93c5fd;
-    }
-
-    .glass-table-card {
-        background: white;
-        border-radius: 20px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        overflow: hidden;
-    }
-
-    .table-audit th {
-        background: #f1f5f9;
-        color: #475569;
-        font-weight: 700;
-        text-transform: uppercase;
-        font-size: 0.75rem;
-        letter-spacing: 0.05em;
-        padding: 1.25rem 1.5rem;
-    }
-
-    .table-audit td {
-        padding: 1.25rem 1.5rem;
-        vertical-align: middle;
-        border-bottom: 1px solid #f1f5f9;
-    }
-
-    .investor-tag {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .investor-tag .avatar {
-        width: 32px;
-        height: 32px;
-        background: #e2e8f0;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #64748b;
-        font-weight: bold;
-        font-size: 0.8rem;
-    }
-
-    .badge-op {
-        padding: 5px 12px;
-        border-radius: 8px;
-        font-weight: 700;
-        font-size: 0.7rem;
-    }
-
-    .badge-in { background: rgba(16, 185, 129, 0.1); color: #10b981; }
-    .badge-out { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
-
-</style>
-
-<div class="audit-wrapper">
-    <div class="container lg">
-        
-        <!-- HEADER & SEARCH -->
-        <div class="audit-header d-md-flex align-items-center justify-content-between">
-            <div>
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb mb-2">
-                        <li class="breadcrumb-item"><a href="{% url 'investors:dashboard' %}" class="text-white opacity-75 text-decoration-none small">Dashboard</a></li>
-                        <li class="breadcrumb-item active text-white small" aria-current="page">Auditoría Total</li>
-                    </ol>
-                </nav>
-                <h1 class="fw-bold m-0"><i class="bi bi-journal-text me-2"></i> Libro de Operaciones</h1>
-                <p class="opacity-75 mb-0 mt-2">Historial completo y auditoría de movimientos de capital.</p>
-            </div>
-            
-            <form action="" method="GET" class="search-container">
-                <i class="bi bi-search search-icon"></i>
-                <input type="text" name="q" value="{{ q }}" class="search-input" placeholder="Buscar por Nombre, DNI, Fondo...">
-            </form>
-        </div>
-
-        <!-- TRANSACTIONS TABLE -->
-        <div class="glass-table-card">
-            <div class="table-responsive">
-                <table class="table table-audit mb-0">
-                    <thead>
-                        <tr>
-                            <th>Fecha y Hora</th>
-                            <th>Inversor / Cliente</th>
-                            <th>Tipo</th>
-                            <th>Fondo</th>
-                            <th class="text-end">Participaciones</th>
-                            <th class="text-end">Valor NAV</th>
-                            <th class="text-end">Importe Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for tx in transactions %}
-                        <tr>
-                            <td class="small text-muted">{{ tx.created_at|date:"d/m/Y H:i" }}</td>
-                            <td>
-                                <div class="investor-tag">
-                                    <div class="avatar">{{ tx.investor.user.get_full_name|default:tx.investor.user.username|slice:":2"|upper }}</div>
-                                    <div>
-                                        <div class="fw-bold text-dark">{{ tx.investor.user.get_full_name|default:tx.investor.user.username }}</div>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge bg-secondary bg-opacity-10 text-secondary" style="font-size: 0.65rem;">{{ tx.investor.client_code|default:"INV-???" }}</span>
-                                            <span class="small text-muted" style="font-size: 0.7rem;">{{ tx.investor.document_id }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge-op {% if tx.transaction_type == 'BUY' %}badge-in{% else %}badge-out{% endif %}">
-                                    {{ tx.get_transaction_type_display }}
-                                </span>
-                            </td>
-                            <td class="fw-bold" style="color: var(--inv-primary);">{{ tx.fund.name }}</td>
-                            <td class="text-end small font-monospace">{{ tx.participations|floatformat:4 }}</td>
-                            <td class="text-end">{{ tx.nav_price|floatformat:4 }} €</td>
-                            <td class="text-end fw-bold text-dark h6 m-0">{{ tx.amount|floatformat:4 }} €</td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="7" class="text-center py-5">
-                                <i class="bi bi-search text-muted h1 d-block mb-3 opacity-25"></i>
-                                <h5 class="text-muted">No se han encontrado operaciones</h5>
-                                <p class="text-muted small">Intente buscar con otros criterios o borre el filtro.</p>
-                                <a href="{% url 'investors:transaction_list_full' %}" class="btn btn-sm btn-outline-primary mt-2">Limpiar Filtros</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        
-        <div class="mt-4 text-center">
-            <p class="text-muted small">Mostrando {{ transactions.count }} operaciones registradas.</p>
-        </div>
-
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Flujo neto</p>
+        <p class="mt-3 text-3xl md:text-[2rem] font-semibold tabular whitespace-nowrap">{% if summary.net_flow > 0 %}+{% endif %}{{ summary.net_flow|floatformat:"2g" }} <span class="text-lg text-white/50">€</span></p>
+        <p class="mt-3 text-xs text-white/55">{{ summary.count }} {% if summary.count == 1 %}operación{% else %}operaciones{% endif %} · {{ summary.investors }} inversor{{ summary.investors|pluralize:"es" }}{% if filters.active %} · <span class="text-cotton-gold">filtrado</span>{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cotton-gold"></span>Suscripciones</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ summary.subscriptions|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400">{{ summary.subscriptions_count }} {% if summary.subscriptions_count == 1 %}operación{% else %}operaciones{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-red-400"></span>Reembolsos</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ summary.redemptions|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400">{{ summary.redemptions_count }} {% if summary.redemptions_count == 1 %}operación{% else %}operaciones{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1">
+        <p class="label flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cotton-ink"></span>Comisiones de gestión</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap text-cotton-gold-dark">{{ summary.fees|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400">{{ summary.fees_count }} cobro{{ summary.fees_count|pluralize }} en participaciones</p>
     </div>
 </div>
+
+<!-- ============ GRÁFICA FLUJOS ============ -->
+<div class="card mt-4 min-w-0">
+    <div class="card-head flex-wrap">
+        <div>
+            <h3 class="card-title">Flujos mensuales</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Entradas y salidas de dinero por mes{% if filters.active %} (según los filtros){% endif %}</p>
+        </div>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-cotton-gold"></span>Suscripciones</span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-cotton-ink"></span>Comisiones</span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-red-400"></span>Reembolsos</span>
+            <span class="flex items-center gap-2"><span class="w-5 h-0.5 bg-emerald-600"></span>Neto</span>
+        </div>
+    </div>
+    <div class="p-3 md:p-5">
+        <div class="relative h-[240px] md:h-[280px]">
+            {% if summary.monthly %}<canvas id="flowsChart"></canvas>
+            {% else %}<div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm"><i class="bi bi-bar-chart text-3xl mb-2"></i>No hay movimientos para mostrar.</div>{% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ============ LISTADO ============ -->
+<div class="card mt-4 min-w-0">
+    <form method="get" class="p-4 md:p-5 border-b border-cotton-line/60 space-y-3" id="filterForm">
+        {# Botón por defecto (Enter) y tipo actual: van antes que los botones de tipo para que el pulsado prevalezca #}
+        <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
+        <input type="hidden" name="type" value="{{ filters.type }}">
+        {% if filters.investor %}<input type="hidden" name="investor" value="{{ filters.investor }}">{% endif %}
+        <div class="flex flex-col lg:flex-row gap-3">
+            <div class="relative flex-1 min-w-0">
+                <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="search" name="q" value="{{ filters.q }}" class="field pl-10" placeholder="Buscar por inversor, email, código, DNI o referencia…">
+            </div>
+            <div class="flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70 overflow-x-auto shrink-0" role="group" aria-label="Tipo">
+                {% for value, label in type_choices %}
+                <button type="submit" name="type" value="{{ value }}" class="type-btn {% if filters.type == value %}is-active{% endif %}">{% if value %}{{ label }}{% else %}Todos{% endif %}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:flex gap-3 lg:items-center">
+            <select name="period" class="field col-span-2 md:col-span-1 lg:!w-48" onchange="this.form.from.value='';this.form.to.value='';this.form.submit()" aria-label="Periodo">
+                {% for value, label in period_choices %}<option value="{{ value }}" {% if filters.period == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            {% if funds|length > 1 %}
+            <select name="fund" class="field lg:!w-48" onchange="this.form.submit()" aria-label="Fondo">
+                <option value="">Todos los fondos</option>
+                {% for f in funds %}<option value="{{ f.id }}" {% if filters.fund == f.id|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <label class="min-w-0 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2 text-xs text-slate-500"><span class="shrink-0">Desde</span><input type="date" name="from" value="{{ filters.date_from|date:'Y-m-d' }}" class="field min-w-0 lg:!w-40" onchange="this.form.period.value='';this.form.submit()"></label>
+            <label class="min-w-0 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2 text-xs text-slate-500"><span class="shrink-0">Hasta</span><input type="date" name="to" value="{{ filters.date_to|date:'Y-m-d' }}" class="field min-w-0 lg:!w-40" onchange="this.form.period.value='';this.form.submit()"></label>
+            {% if filters.active %}
+            <a href="{% url 'investors:transaction_list_full' %}" class="btn text-slate-500 hover:text-cotton-dark col-span-2 md:col-span-1 lg:ml-auto"><i class="bi bi-x-circle"></i> Limpiar filtros</a>
+            {% endif %}
+        </div>
+        {% if filter_investor %}
+        <div class="mt-3 flex items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-cotton-cream border border-cotton-line font-semibold text-cotton-dark">
+                <i class="bi bi-person"></i> Solo {{ filter_investor.user.get_full_name|default:filter_investor.user.username }} · {{ filter_investor.client_code }}
+            </span>
+            <a href="{% url 'investors:investor_detail' filter_investor.pk %}" class="font-semibold text-cotton-gold-dark hover:underline">Volver al expediente</a>
+        </div>
+        {% endif %}
+    </form>
+
+    <!-- Tabla escritorio -->
+    <div class="hidden lg:block max-h-[32rem] overflow-auto">
+        <table class="w-full text-sm whitespace-nowrap">
+            <thead class="sticky top-0 z-10 bg-white">
+                <tr class="text-left">
+                    <th class="label px-6 py-3 font-semibold">Fecha</th>
+                    <th class="label px-3 py-3 font-semibold">Inversor</th>
+                    <th class="label px-3 py-3 font-semibold">Tipo</th>
+                    <th class="label px-3 py-3 font-semibold hidden 2xl:table-cell">Fondo</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Participaciones</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Valor part.</th>
+                    <th class="label pl-3 pr-6 2xl:pr-3 py-3 font-semibold text-right">Importe</th>
+                    <th class="label px-6 py-3 font-semibold hidden 2xl:table-cell">Referencia</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-cotton-line/60">
+            {% for row in rows %}
+                {% with tx=row.tx %}
+                <tr class="hover:bg-cotton-cream/60 transition-colors">
+                    <td class="px-6 py-3.5">
+                        <span class="block font-medium">{{ tx.created_at|date:"d M Y" }}</span>
+                        <span class="block text-[11px] text-slate-400">{{ tx.created_at|date:"H:i" }}</span>
+                    </td>
+                    <td class="px-3 py-3.5 max-w-[240px]">
+                        <a href="{% url 'investors:investor_detail' tx.investor.pk %}" class="flex items-center gap-3 min-w-0 group">
+                            <span class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold {% if tx.investor.user.is_staff %}bg-cotton-gold text-cotton-ink{% else %}bg-cotton-ink text-white{% endif %}">{{ tx.investor.user.get_full_name|default:tx.investor.user.username|slice:":2"|upper }}</span>
+                            <span class="min-w-0">
+                                <span class="block font-semibold truncate group-hover:text-cotton-gold-dark">{{ tx.investor.user.get_full_name|default:tx.investor.user.username }}</span>
+                                <span class="block text-[11px] text-slate-400 truncate">{{ tx.investor.client_code|default:"—" }}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td class="px-3 py-3.5" title="{{ tx.reference }}">{% include "investors/_movement_badge.html" %}</td>
+                    <td class="px-3 py-3.5 text-slate-600 hidden 2xl:table-cell">{{ tx.fund.name }}</td>
+                    <td class="px-3 py-3.5 text-right tabular">{% if row.sign < 0 %}−{% else %}+{% endif %}{{ tx.participations|floatformat:"4g" }}</td>
+                    <td class="px-3 py-3.5 text-right tabular text-slate-500">{{ tx.nav_price|floatformat:"4g" }} €</td>
+                    <td class="pl-3 pr-6 2xl:pr-3 py-3.5 text-right tabular font-semibold {% if row.sign < 0 %}text-red-600{% elif row.kind == 'fee' %}text-cotton-gold-dark{% else %}text-emerald-700{% endif %}">{% if row.sign < 0 %}−{% else %}+{% endif %}{{ tx.amount|floatformat:"2g" }} €</td>
+                    <td class="px-6 py-3.5 text-xs text-slate-400 max-w-[280px] truncate hidden 2xl:table-cell" title="{{ tx.reference }}">{{ tx.reference|default:"—" }}</td>
+                </tr>
+                {% endwith %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Lista móvil -->
+    <ul class="lg:hidden max-h-[30rem] overflow-y-auto divide-y divide-cotton-line/60">
+        {% for row in rows %}
+        {% with tx=row.tx %}
+        <li class="px-4 py-3.5">
+            <a href="{% url 'investors:investor_detail' tx.investor.pk %}" class="flex items-center gap-3">
+                <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center
+                    {% if row.kind == 'fee' %}bg-amber-50 text-cotton-gold-dark{% elif row.kind == 'redemption' %}bg-red-50 text-red-500{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+                    <i class="bi {% if row.kind == 'fee' %}bi-award{% elif row.kind == 'redemption' %}bi-arrow-up-right{% else %}bi-arrow-down-left{% endif %}"></i>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold truncate">{{ tx.investor.user.get_full_name|default:tx.investor.user.username }}</span>
+                    <span class="block text-xs text-slate-400 truncate">{{ row.label }} · {{ tx.created_at|date:"d/m/Y H:i" }}</span>
+                </span>
+                <span class="text-right shrink-0">
+                    <span class="block text-sm font-semibold tabular {% if row.sign < 0 %}text-red-600{% elif row.kind == 'fee' %}text-cotton-gold-dark{% else %}text-emerald-700{% endif %}">{% if row.sign < 0 %}−{% else %}+{% endif %}{{ tx.amount|floatformat:"2g" }} €</span>
+                    <span class="block text-[11px] text-slate-400 tabular">{{ tx.participations|floatformat:"2g" }} part. · {{ tx.nav_price|floatformat:"2g" }} €</span>
+                </span>
+            </a>
+        </li>
+        {% endwith %}
+        {% endfor %}
+    </ul>
+
+    {% if not rows %}
+    <div class="px-6 py-16 text-center">
+        <i class="bi bi-arrow-left-right text-4xl text-cotton-gold"></i>
+        {% if filters.active %}
+            <p class="mt-3 font-semibold">Ningún movimiento coincide con los filtros</p>
+            <a href="{% url 'investors:transaction_list_full' %}" class="btn-soft mt-5"><i class="bi bi-x-circle"></i> Limpiar filtros</a>
+        {% else %}
+            <p class="mt-3 font-semibold">Todavía no hay movimientos</p>
+            <a href="{% url 'investors:buy_participations' %}" class="btn-primary mt-5"><i class="bi bi-plus-lg"></i> Registrar la primera suscripción</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if page.paginator.count %}
+    <div class="px-5 md:px-6 py-3 border-t border-cotton-line/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <span>Mostrando {{ page.start_index }}–{{ page.end_index }} de {{ page.paginator.count }} movimientos</span>
+        {% if page.has_other_pages %}
+        <nav class="flex items-center gap-1" aria-label="Paginación">
+            {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}" class="btn-icon" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>{% endif %}
+            <span class="px-3 font-semibold text-cotton-dark">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}" class="btn-icon" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></a>{% endif %}
+        </nav>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{{ summary.monthly|json_script:"monthly-flows" }}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .type-btn { @apply px-3 h-9 rounded-lg text-xs font-semibold text-slate-500 whitespace-nowrap transition-colors hover:text-cotton-dark; }
+    .type-btn.is-active { @apply bg-cotton-ink text-white hover:text-white; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const el = document.getElementById('flowsChart');
+    if (!el || !window.Chart) return;
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.color = '#94A3B8';
+    const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const data = JSON.parse(document.getElementById('monthly-flows').textContent).slice(-24);
+
+    new Chart(el, {
+        data: {
+            labels: data.map((p) => new Date(`${p.m}-01T00:00:00`).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' })),
+            datasets: [
+                { type: 'line', label: 'Neto', data: data.map((p) => p.subscription + p.fee - p.redemption), borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2, tension: 0.3, pointRadius: 3, pointHoverRadius: 5, order: 0 },
+                { type: 'bar', label: 'Suscripciones', data: data.map((p) => p.subscription), backgroundColor: '#C5A059', borderRadius: 6, maxBarThickness: 34, stack: 'flows', order: 1 },
+                { type: 'bar', label: 'Comisiones', data: data.map((p) => p.fee), backgroundColor: '#06142A', borderRadius: 6, maxBarThickness: 34, stack: 'flows', order: 1 },
+                { type: 'bar', label: 'Reembolsos', data: data.map((p) => -p.redemption), backgroundColor: '#F87171', borderRadius: 6, maxBarThickness: 34, stack: 'flows', order: 1 },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: { backgroundColor: '#06142A', padding: 12, cornerRadius: 10, callbacks: { label: (c) => ` ${c.dataset.label}: ${eur(c.parsed.y)} €` } },
+            },
+            scales: {
+                x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 4 : 12, font: { size: 11 } } },
+                y: { stacked: true, position: 'right', grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: (v) => `${eur(v / 1000, 0)}k` } },
+            },
+        },
+    });
+})();
+</script>
 {% endblock %}

@@ -1,0 +1,50 @@
+{% extends "gestor/layout.html" %}
+{# Control del fondo: comprobaciones automaticas (investors/services/control.py). Solo lectura. #}
+
+{% block title %}Control{% endblock %}
+{% block breadcrumb %}Gestión · Comprobaciones{% endblock %}
+{% block page_title %}Control del fondo{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:control' %}" class="btn-soft"><i class="bi bi-arrow-clockwise"></i><span class="hidden sm:inline">Volver a comprobar</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-3 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 {% if totals.errors %}!border-red-200 bg-red-50{% endif %}">
+        <p class="label">Errores</p>
+        <p class="mt-2 text-3xl font-semibold tabular {% if totals.errors %}text-red-600{% endif %}">{{ totals.errors }}</p>
+        <p class="mt-1 text-xs text-slate-500 hidden sm:block">Corrígelos antes de operar</p>
+    </div>
+    <div class="card p-4 md:p-6 {% if totals.warnings %}!border-amber-200 bg-amber-50{% endif %}">
+        <p class="label">Avisos</p>
+        <p class="mt-2 text-3xl font-semibold tabular {% if totals.warnings %}text-amber-700{% endif %}">{{ totals.warnings }}</p>
+        <p class="mt-1 text-xs text-slate-500 hidden sm:block">Pendientes de resolver</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Correctas</p>
+        <p class="mt-2 text-3xl font-semibold tabular text-emerald-700">{{ totals.ok }}</p>
+        <p class="mt-1 text-xs text-slate-500 hidden sm:block">Comprobaciones superadas</p>
+    </div>
+</div>
+
+<section class="card mt-4 overflow-hidden">
+    <div class="card-head"><h2 class="card-title">Comprobaciones</h2><p class="text-xs text-slate-400">{% now "d/m/Y H:i" %}</p></div>
+    <ul class="divide-y divide-cotton-line/60">
+        {% for c in checks %}
+        <li class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4">
+            <span class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center
+                {% if c.level == 'error' %}bg-red-100 text-red-600{% elif c.level == 'warn' %}bg-amber-100 text-amber-600{% else %}bg-emerald-100 text-emerald-600{% endif %}">
+                <i class="bi {% if c.level == 'error' %}bi-x-octagon{% elif c.level == 'warn' %}bi-exclamation-triangle{% else %}bi-check2{% endif %}"></i>
+            </span>
+            <div class="min-w-0 flex-1">
+                <p class="font-semibold text-sm">{{ c.title }}</p>
+                {% if c.detail %}<p class="text-sm text-slate-500 mt-0.5 break-words">{{ c.detail }}</p>{% endif %}
+            </div>
+            {% if c.link %}<a href="{{ c.link }}" class="btn-soft !h-9 !text-xs shrink-0 self-start sm:self-center">{{ c.link_label|default:"Abrir" }} <i class="bi bi-arrow-right"></i></a>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+<p class="mt-3 text-xs text-slate-400"><i class="bi bi-info-circle"></i> Esta página solo informa: no cambia ningún dato.</p>
+{% endblock %}

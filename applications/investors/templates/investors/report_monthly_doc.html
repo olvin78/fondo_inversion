@@ -1,0 +1,156 @@
+{% load static fc_format %}
+{# Extracto mensual del inversor (A4). Datos: services/monthly_statement.py. Sin cifras de comisiones del fondo. #}
+{% with m=st.month_report y=st.ytd_report t=st.total_report %}
+{% include "investors/_doc_styles.html" %}
+
+<div class="em-page">
+    <!-- Cabecera -->
+    <div class="em-top">
+        <div class="em-brand"><span class="em-mark">F</span><span class="em-name">Fondo<b>Capital</b></span></div>
+        <div class="em-doc">Documento <b>{{ st.document_id }}</b><br>Emitido el <b>{{ st.issued|date:"d/m/Y" }}</b><br>Titular <b>{{ investor.client_code }}</b></div>
+        <div class="em-title">
+            <div>
+                <div class="em-kicker">Extracto mensual</div>
+                <div class="em-h1">{{ st.label|capfirst }}</div>
+                <div class="em-who">Preparado para <b>{{ investor_display_name }}</b>{% if investor.document_id %} · {{ investor.document_id }}{% endif %}</div>
+            </div>
+            <div class="em-value">
+                <small>Valor de su inversión</small>
+                <strong>{{ m.value_end|eur }}</strong>
+                <em class="{% if m.result > 0 %}em-pos{% elif m.result < 0 %}em-neg{% endif %}" style="color: {% if m.result >= 0 %}#6ee7b7{% else %}#fca5a5{% endif %} !important;">{{ m.result|signed_eur }} este mes</em>
+            </div>
+        </div>
+    </div>
+
+    <div class="em-body">
+        <!-- Cifras clave -->
+        <div class="em-kpis">
+            <div class="em-kpi"><b>Rendimiento del mes</b><span class="{% if m.result > 0 %}em-pos{% elif m.result < 0 %}em-neg{% endif %}">{{ m.result_pct|signed_pct }}</span><i>{{ m.result|signed_eur }}</i></div>
+            <div class="em-kpi"><b>En lo que va de {{ st.year }}</b><span class="{% if y.result > 0 %}em-pos{% elif y.result < 0 %}em-neg{% endif %}">{{ y.result_pct|signed_pct }}</span><i>{{ y.result|signed_eur }}</i></div>
+            <div class="em-kpi"><b>Desde el inicio</b>{% if t %}<span class="{% if t.result > 0 %}em-pos{% elif t.result < 0 %}em-neg{% endif %}">{{ t.result_pct|signed_pct }}</span><i>{{ t.result|signed_eur }}</i>{% else %}<span>—</span><i>Sin movimientos</i>{% endif %}</div>
+            <div class="em-kpi"><b>Participaciones</b><span>{{ m.parts_end|num:4 }}</span><i>{% if m.parts_end != m.parts_start %}Antes: {{ m.parts_start|num:4 }}{% else %}Sin cambios en el mes{% endif %}</i></div>
+        </div>
+
+        <!-- Aportaciones del mes: si aporto o no respecto a lo que tenia -->
+        <div class="em-flow em-flow-{{ st.contribution_status }}">
+            <span class="em-flow-icon">{% if st.contribution_status == 'none' %}={% elif st.contribution_status == 'out' %}−{% else %}+{% endif %}</span>
+            <div>
+                {% if st.contribution_status == 'none' %}
+                <b>Este mes no ha realizado aportaciones ni reembolsos.</b>
+                Su capital aportado se mantiene en <b>{{ st.contributed_end|eur }}</b>{% with lc=st.last_contribution %}{% if lc %}; su última aportación fue el <b>{{ lc.date|date:"d/m/Y" }}</b> ({{ lc.amount|eur }}){% endif %}{% endwith %}. La variación de valor se debe solo a la evolución del fondo.
+                {% elif st.contribution_status == 'in' %}
+                <b>Este mes ha aportado {{ m.contributions|eur }}</b> ({{ st.parts_change|num:4 }} participaciones nuevas).
+                Su capital aportado pasa de {{ st.contributed_start|eur }} a <b>{{ st.contributed_end|eur }}</b>.
+                {% elif st.contribution_status == 'out' %}
+                <b>Este mes ha retirado {{ m.redemptions|eur }}</b> ({{ st.parts_change|num:4 }} participaciones).
+                Su capital aportado pasa de {{ st.contributed_start|eur }} a <b>{{ st.contributed_end|eur }}</b>.
+                {% else %}
+                <b>Este mes ha aportado {{ m.contributions|eur }} y retirado {{ m.redemptions|eur }}.</b>
+                Su capital aportado pasa de {{ st.contributed_start|eur }} a <b>{{ st.contributed_end|eur }}</b> ({% if st.parts_change > 0 %}+{% endif %}{{ st.parts_change|num:4 }} participaciones).
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="em-grid">
+            <!-- Resumen del mes -->
+            <div>
+                <div class="em-h2">Resumen del mes</div>
+                <table class="em-rows">
+                    <tr><td class="em-muted">Valor al inicio ({{ m.start|date:"d/m/Y" }})</td><td>{{ m.value_start|eur }}</td></tr>
+                    <tr><td class="em-muted">Aportaciones</td><td class="em-pos">{{ m.contributions|signed_eur }}</td></tr>
+                    <tr><td class="em-muted">Reembolsos</td><td {% if m.redemptions %}class="em-neg"{% endif %}>{% if m.redemptions %}-{{ m.redemptions|eur }}{% else %}{{ 0|eur }}{% endif %}</td></tr>
+                    <tr><td class="em-muted">Rendimiento</td><td class="{% if m.result > 0 %}em-pos{% elif m.result < 0 %}em-neg{% endif %}">{{ m.result|signed_eur }}</td></tr>
+                    <tr class="em-total"><td>Valor al cierre ({{ m.end|date:"d/m/Y" }})</td><td>{{ m.value_end|eur }}</td></tr>
+                    <tr><td class="em-muted">Capital aportado acumulado</td><td>{{ st.contributed_end|eur }}</td></tr>
+                </table>
+                {% if st.is_partial %}<p class="em-muted" style="margin:1.5mm 0 0;font-size:6.8pt;">Mes en curso: datos hasta el {{ m.end|date:"d/m/Y" }}.</p>{% endif %}
+            </div>
+
+            <!-- Evolucion -->
+            <div>
+                <div class="em-h2">Valor de la participación · 12 meses</div>
+                <div class="em-chart">
+                    {% if st.chart %}
+                    <svg viewBox="0 0 {{ st.chart.w }} {{ st.chart.h }}" preserveAspectRatio="none" aria-hidden="true">
+                        <defs><linearGradient id="emg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5a059" stop-opacity=".35"/><stop offset="1" stop-color="#c5a059" stop-opacity="0"/></linearGradient></defs>
+                        <polygon points="{{ st.chart.area }}" fill="url(#emg)"/>
+                        <polyline points="{{ st.chart.line }}" fill="none" stroke="#a68646" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                        <circle cx="{{ st.chart.last_x }}" cy="{{ st.chart.last_y }}" r="4" fill="#0b1f3a"/>
+                    </svg>
+                    <div class="em-chart-foot"><span>{{ st.chart.first_date|date:"M Y" }} · {{ st.chart.min|num:4 }} – {{ st.chart.max|num:4 }} €</span><span class="{% if st.chart.change_pct >= 0 %}em-pos{% else %}em-neg{% endif %}" style="font-weight:700">{{ st.chart.change_pct|signed_pct }}</span></div>
+                    {% else %}
+                    <div style="height:26mm;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:7.5pt;text-align:center;">El gráfico aparecerá cuando haya<br>varios valores publicados.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Posicion por fondo -->
+        <div class="em-section">
+            <div class="em-h2">Su posición al cierre</div>
+            <table class="em-table">
+                <thead><tr><th>Fondo</th><th class="r">Participaciones</th><th class="r">Valor part. inicio</th><th class="r">Valor part. cierre</th><th class="r">Variación</th><th class="r">Valor</th></tr></thead>
+                <tbody>
+                {% for f in m.funds %}
+                    <tr>
+                        <td><b>{{ f.fund.name }}</b></td>
+                        <td class="r">{{ f.parts_end|num:4 }}</td>
+                        <td class="r">{% if f.nav_start %}{{ f.nav_start|eur:4 }}{% else %}—{% endif %}</td>
+                        <td class="r">{% if f.nav_end %}{{ f.nav_end|eur:4 }}{% else %}—{% endif %}</td>
+                        <td class="r {% if f.nav_change_pct > 0 %}em-pos{% elif f.nav_change_pct < 0 %}em-neg{% endif %}">{{ f.nav_change_pct|signed_pct }}</td>
+                        <td class="r"><b>{{ f.value_end|eur }}</b></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="em-muted">Sin posiciones en este periodo.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Movimientos -->
+        <div class="em-section">
+            <div class="em-h2">Movimientos del mes</div>
+            <table class="em-table">
+                <thead><tr><th>Fecha</th><th>Operación</th><th>Fondo</th><th class="r">Participaciones</th><th class="r">Valor part.</th><th class="r">Importe</th></tr></thead>
+                <tbody>
+                {% for mv in st.shown_movements %}
+                    <tr>
+                        <td>{{ mv.day|date:"d/m/Y" }}</td>
+                        <td>{{ mv.label }}</td>
+                        <td>{{ mv.tx.fund.name }}</td>
+                        <td class="r">{{ mv.tx.participations|num:4 }}</td>
+                        <td class="r">{{ mv.tx.nav_price|eur:4 }}</td>
+                        <td class="r {% if mv.sign > 0 %}em-pos{% else %}em-neg{% endif %}"><b>{% if mv.sign > 0 %}+{% else %}-{% endif %}{{ mv.tx.amount|eur }}</b></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="em-muted">No hubo aportaciones ni reembolsos este mes.</td></tr>
+                {% endfor %}
+                {% if st.hidden_movements %}<tr><td colspan="6" class="em-muted">Y {{ st.hidden_movements }} movimiento{{ st.hidden_movements|pluralize }} más este mes: puede verlos todos en su panel.</td></tr>{% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Datos del titular -->
+        <div class="em-holder">
+            <div><b>Titular</b><span>{{ investor_display_name }}</span></div>
+            <div><b>Documento</b><span>{{ investor.document_id|default:"—" }}</span></div>
+            <div><b>Email</b><span>{{ investor.user.email|default:"—" }}</span></div>
+            <div><b>Inversor desde</b><span>{% if t %}{{ t.start|date:"d/m/Y" }}{% else %}—{% endif %}</span></div>
+            <div><b>Divisa</b><span>EUR</span></div>
+        </div>
+
+        <!-- Carta del gestor -->
+        <div class="em-letter">
+            <div class="em-photo"><img src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Gestor del fondo"></div>
+            <div>
+                <p>Estimado/a {{ investor.user.first_name|default:investor_display_name }}: le enviamos el extracto de su inversión correspondiente a <b>{{ st.label }}</b>. Puede consultar su posición y sus movimientos en todo momento desde su panel, y escribirnos para cualquier duda.</p>
+                <p class="em-sign">Olvin Daniel · Gestor de FondoCapital</p>
+            </div>
+        </div>
+
+        <p class="em-legal">Rendimiento = valor al cierre − valor al inicio − aportaciones + reembolsos (el % sobre valor al inicio + aportaciones). Valores al último valor liquidativo publicado, neto de gastos. El valor de la participación puede subir o bajar; las rentabilidades pasadas no garantizan resultados futuros. FondoCapital es un proyecto de inversión privada entre particulares; documento informativo.</p>
+    </div>
+
+    <div class="em-foot"><span><b>FondoCapital</b> · Extracto mensual de {{ st.label }}</span><span>{{ st.document_id }} · Página 1 de 1</span></div>
+</div>
+{% endwith %}

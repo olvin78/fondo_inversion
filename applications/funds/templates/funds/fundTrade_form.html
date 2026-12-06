@@ -1,211 +1,429 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
+{# Nueva operacion de cartera: el fondo compra o vende un activo. Validacion en FundTradeForm. #}
 
-{% block title %}Ejecución de Orden | {{ product.name|default:"Nueva Operación" }}{% endblock %}
+{% block title %}Nueva operación de cartera{% endblock %}
+{% block breadcrumb %}Fondo · Operaciones de cartera{% endblock %}
+{% block page_title %}Nueva operación de cartera{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% if product %}{% url 'products:detail' product.id %}{% else %}{% url 'funds:transaction_list' %}{% endif %}" class="btn-soft"><i class="bi bi-arrow-left"></i><span class="hidden sm:inline">Volver</span></a>
+{% endblock %}
 
 {% block content %}
-<style>
-    .execution-wrapper {
-        background: #f1f5f9;
-        min-height: 100vh;
-        padding: 40px 0;
-    }
-    .trading-card {
-        background: white;
-        border-radius: 24px;
-        border: 1px solid #e2e8f0;
-        overflow: hidden;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    }
-    .asset-context-bar {
-        background: #0b1f3a;
-        color: white;
-        padding: 25px 40px;
-        border-bottom: 4px solid #10b981;
-    }
-    .form-section {
-        padding: 40px;
-    }
-    .form-label {
-        font-weight: 700;
-        color: #475569;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 8px;
-    }
-    .execution-input input, .execution-input select {
-        border-radius: 12px;
-        padding: 12px 16px;
-        border: 2px solid #e2e8f0;
-        font-weight: 600;
-        width: 100%;
-        transition: all 0.2s;
-    }
-    .execution-input input:focus {
-        border-color: #3b82f6;
-        outline: none;
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-    }
-    .calculator-panel {
-        background: #f8fafc;
-        border-radius: 16px;
-        padding: 25px;
-        border: 1px dashed #cbd5e1;
-    }
-    .total-display {
-        font-family: 'Monaco', monospace;
-        font-size: 2rem;
-        font-weight: 700;
-        color: #0f172a;
-    }
-    .btn-execute {
-        background: #10b981;
-        color: white;
-        border: none;
-        padding: 18px;
-        border-radius: 16px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        transition: all 0.3s;
-    }
-    .btn-execute:hover {
-        background: #059669;
-        transform: translateY(-2px);
-        box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
-    }
-</style>
+<form method="post" id="tradeForm" class="pb-20 xl:pb-0 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="fund" id="fundInput">
+    <input type="hidden" name="product" id="productInput">
+    <input type="hidden" name="transaction_type" id="typeInput">
 
-<div class="execution-wrapper">
-    <div class="container">
-        
-        <div class="row justify-content-center">
-            <div class="col-xl-9 col-lg-10">
-                
-                <div class="trading-card">
-                    <!-- Context Bar -->
-                    <div class="asset-context-bar d-flex justify-content-between align-items-center" style="border-bottom: 4px solid #3b82f6;">
-                        <div>
-                            <div class="small fw-bold opacity-50 mb-1">LIBRO REGISTRO DE CARTERA</div>
-                            <h3 class="m-0 fw-bold">
-                                {% if product %}
-                                    {{ product.name }} <span class="ms-2 badge bg-primary fs-6">{{ product.ticker }}</span>
-                                {% else %}
-                                    Nuevo Asiento Contable
-                                {% endif %}
-                            </h3>
-                        </div>
-                        <div class="text-end">
-                            <i class="bi bi-journal-check fs-2 opacity-50"></i>
-                        </div>
-                    </div>
-
-                    <form method="POST">
-                        {% csrf_token %}
-                        <div class="form-section">
-                            <div class="row g-5">
-                                <!-- Order Parameters -->
-                                <div class="col-md-7">
-                                    <h5 class="fw-bold mb-4 text-dark"><i class="bi bi-file-earmark-text me-2 text-primary"></i> Datos del Asiento</h5>
-                                    
-                                    <div class="row g-4">
-                                        <div class="col-12">
-                                            <label class="form-label">Cartera / Fondo Destino</label>
-                                            <div class="execution-input">{{ form.fund }}</div>
-                                        </div>
-
-                                        {% if not product %}
-                                        <div class="col-12">
-                                            <label class="form-label">Activo Relacionado</label>
-                                            <div class="execution-input">{{ form.product }}</div>
-                                        </div>
-                                        {% else %}
-                                            <input type="hidden" name="product" value="{{ product.id }}">
-                                        {% endif %}
-
-                                        <div class="col-md-6">
-                                            <label class="form-label">Tipo de Movimiento</label>
-                                            <div class="execution-input">{{ form.transaction_type }}</div>
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <label class="form-label">Unidades / Cantidad</label>
-                                            <div class="execution-input">
-                                                <input type="number" name="quantity" id="id_quantity" step="0.0001" required class="form-control" placeholder="0.0000">
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="form-label">Precio Unitario Aplicado (EUR)</label>
-                                            <div class="execution-input">
-                                                <input type="number" name="price" id="id_price" step="0.0001" required class="form-control" placeholder="0.0000">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Value Calculator -->
-                                <div class="col-md-5">
-                                    <div class="calculator-panel h-100 d-flex flex-column">
-                                        <h5 class="fw-bold mb-4 text-dark"><i class="bi bi-calculator me-2 text-primary"></i> Valor Final de Cálculo</h5>
-                                        
-                                        <div class="mt-auto">
-                                            <div class="data-label mb-2">Importe Total del Registro</div>
-                                            <div class="total-display mb-2">
-                                                € <span id="total_val">0.0000</span>
-                                            </div>
-                                            <p class="small text-muted mb-4">
-                                                Consolidación de valor para el libro mayor. Este importe impactará en el NAV y las posiciones del fondo.
-                                            </p>
-                                            
-                                            <div class="d-grid gap-3">
-                                                <button type="submit" class="btn btn-primary py-3 fw-bold rounded-3 shadow">
-                                                    GUARDAR EN EL LIBRO
-                                                </button>
-                                                <a href="{% if product %}{% url 'products:detail' product.id %}{% else %}{% url 'funds:transaction_list' %}{% endif %}" 
-                                                   class="btn btn-outline-secondary py-2 fw-bold border-0">
-                                                    DESCARTAR CAMBIOS
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="mt-4 p-3 bg-white border rounded-4 shadow-sm d-flex gap-4 align-items-center">
-                    <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
-                        <i class="bi bi-info-circle-fill text-primary fs-4"></i>
-                    </div>
-                    <div>
-                        <div class="fw-bold text-dark small">CONTROL ADMINISTRATIVO</div>
-                        <p class="small text-muted m-0">
-                            Asegúrese de que el precio y la cantidad coincidan con el justificante bancario antes de guardar el registro.
-                        </p>
-                    </div>
-                </div>
-
+    <div class="space-y-4 min-w-0">
+        {% if form.errors %}
+        <div class="flex items-start gap-3 px-4 py-3 rounded-xl border bg-red-50 border-red-200 text-red-700 text-sm">
+            <i class="bi bi-exclamation-octagon mt-0.5"></i>
+            <div>
+                <p class="font-semibold">No se ha registrado la operación.</p>
+                <ul class="mt-1 space-y-0.5">{% for field, errors in form.errors.items %}{% for e in errors %}<li>{% if field != '__all__' %}{% if field == 'fund' %}Fondo{% elif field == 'product' %}Activo{% elif field == 'transaction_type' %}Tipo{% elif field == 'quantity' %}Cantidad{% elif field == 'price' %}Precio{% endif %}: {% endif %}{{ e }}</li>{% endfor %}{% endfor %}</ul>
             </div>
         </div>
+        {% endif %}
+
+        <!-- 1. Tipo y fondo -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">1</span>Operación y fondo</h2>
+            <div class="mt-4 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-cotton-cream border border-cotton-line/70" role="radiogroup" aria-label="Tipo de operación">
+                <button type="button" class="type-btn" data-type="BUY"><i class="bi bi-cart-plus"></i> Compra</button>
+                <button type="button" class="type-btn" data-type="SELL"><i class="bi bi-cash-coin"></i> Venta</button>
+            </div>
+            <div id="fundList" class="mt-4 flex flex-wrap gap-2"></div>
+        </section>
+
+        <!-- 2. Activo -->
+        <section class="card p-5 md:p-6">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="step-title"><span class="step-num">2</span>Activo</h2>
+                <button type="button" id="changeProduct" class="hidden text-xs font-semibold text-cotton-gold-dark hover:underline">Cambiar</button>
+            </div>
+            <div id="productPicker" class="mt-4">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <div class="relative flex-1">
+                        <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="search" id="productSearch" class="field pl-10" placeholder="Buscar por nombre, ticker o ISIN…" autocomplete="off">
+                    </div>
+                    <label class="inline-flex items-center gap-2 px-3 text-xs font-semibold text-slate-500 cursor-pointer select-none"><input type="checkbox" id="onlyHeld" class="w-4 h-4 accent-cotton-gold"> Solo en cartera</label>
+                </div>
+                <ul id="productList" class="mt-3 max-h-[320px] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2"></ul>
+            </div>
+            <div id="productSelected" class="hidden mt-4 flex items-center gap-4 p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70">
+                <span id="selTicker" class="h-12 min-w-12 px-2 shrink-0 rounded-xl bg-cotton-ink text-cotton-gold text-xs font-bold flex items-center justify-center"></span>
+                <div class="min-w-0 flex-1">
+                    <p class="font-semibold truncate" id="selName"></p>
+                    <p class="text-xs text-slate-500 truncate" id="selMeta"></p>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="label">En cartera</p>
+                    <p class="mt-1 font-semibold tabular" id="selHeld">—</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Cantidad y precio -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">3</span>Cantidad y precio de ejecución</h2>
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="label block mb-2" for="qtyInput">Cantidad (unidades)</label>
+                    <div class="money"><input id="qtyInput" name="quantity" type="number" inputmode="decimal" step="any" min="0" placeholder="0" class="money-input tabular"><span class="text-slate-400 text-xs font-semibold">uds.</span></div>
+                    <div id="sellChips" class="mt-3 flex flex-wrap gap-2 hidden">
+                        <button type="button" class="chip" data-share="0.25">25%</button>
+                        <button type="button" class="chip" data-share="0.5">50%</button>
+                        <button type="button" class="chip" data-share="0.75">75%</button>
+                        <button type="button" class="chip" data-share="1">Todo</button>
+                    </div>
+                    <p id="qtyHint" class="mt-3 text-xs text-slate-400"></p>
+                </div>
+                <div>
+                    <label class="label block mb-2" for="priceInput">Precio unitario</label>
+                    <div class="money"><input id="priceInput" name="price" type="number" inputmode="decimal" step="any" min="0" placeholder="0,00" class="money-input tabular"><span class="text-slate-400 text-xs font-semibold" id="priceCur"></span></div>
+                    <div class="mt-3 flex flex-wrap gap-2" id="priceChips"></div>
+                    <p id="priceHint" class="mt-3 text-xs text-slate-400"></p>
+                </div>
+            </div>
+        </section>
+
     </div>
-</div>
 
+    <!-- Resumen -->
+    <aside class="xl:sticky xl:top-[96px] xl:row-span-2 xl:col-start-2 xl:row-start-1 min-w-0">
+        <div class="card overflow-hidden">
+            <div class="px-6 pt-6 pb-5 bg-cotton-ink text-white relative overflow-hidden">
+                <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-cotton-gold/15 blur-2xl"></div>
+                <p class="label !text-white/45" id="tTitle">Orden de compra</p>
+                <p class="mt-3 text-[2rem] leading-none font-semibold tabular whitespace-nowrap" id="tTotal">0,00</p>
+                <p class="mt-2 text-xs text-white/55" id="tTotalHint">Importe total de la operación</p>
+            </div>
+            <dl class="px-6 py-5 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Fondo</dt><dd class="font-semibold text-right truncate" id="tFund">—</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Activo</dt><dd class="font-semibold text-right truncate" id="tProduct">—</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Cantidad × precio</dt><dd class="tabular text-right" id="tCalc">—</dd></div>
+                <div class="border-t border-dashed border-cotton-line pt-3"></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Coste medio actual</dt><dd class="tabular" id="tAvg">—</dd></div>
+                <div class="flex justify-between gap-4 text-base"><dt class="font-semibold" id="tResultLabel">Nuevo coste medio</dt><dd class="font-semibold tabular" id="tResult">—</dd></div>
+            </dl>
+            <div class="mx-6 mb-5 p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70">
+                <p class="label">Posición del fondo tras la operación</p>
+                <div class="mt-2 flex items-center gap-2 text-sm tabular">
+                    <span id="tBefore" class="text-slate-500">0</span>
+                    <i class="bi bi-arrow-right text-cotton-gold-dark"></i>
+                    <span id="tAfter" class="font-semibold">0</span>
+                    <span class="text-slate-400 text-xs">uds.</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-400" id="tAfterHint"></p>
+            </div>
+            <div class="px-6 pb-6">
+                <p id="formError" class="hidden mb-3 text-xs font-semibold text-red-600"></p>
+                <button type="button" id="reviewBtn" class="btn-primary w-full !h-12 disabled:opacity-40 disabled:cursor-not-allowed" disabled>Revisar y registrar <i class="bi bi-shield-check"></i></button>
+            </div>
+        </div>
+    </aside>
+
+    {% if recent_trades %}
+    <section class="card p-5 md:p-6 xl:col-start-1 min-w-0">
+        <div class="flex items-center justify-between"><h2 class="text-[15px] font-semibold">Últimas operaciones</h2><a href="{% url 'funds:transaction_list' %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ver todas</a></div>
+        <ul class="mt-3 divide-y divide-cotton-line/60">
+            {% for t in recent_trades %}
+            <li class="py-2.5 flex items-center gap-3 text-sm">
+                <span class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center {% if t.transaction_type == 'BUY' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}"><i class="bi {% if t.transaction_type == 'BUY' %}bi-cart-plus{% else %}bi-cash-coin{% endif %}"></i></span>
+                <span class="min-w-0 flex-1"><span class="block font-semibold truncate">{{ t.product.ticker|default:t.product.name }} <span class="font-normal text-slate-400">· {{ t.fund.name }}</span></span><span class="block text-[11px] text-slate-400">{{ t.created_at|date:"d/m/Y H:i" }}</span></span>
+                <span class="text-right tabular shrink-0"><span class="block font-semibold">{{ t.total|floatformat:2 }} {{ t.product.currency.symbol|default:t.product.currency.code }}</span><span class="block text-[11px] text-slate-400">{{ t.quantity|floatformat:"-4" }} × {{ t.price|floatformat:"-4" }}</span></span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <!-- Barra fija en movil -->
+    <div class="xl:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 backdrop-blur border-t border-cotton-line flex items-center gap-3 shadow-[0_-8px_24px_rgba(6,20,42,.08)]">
+        <div class="min-w-0 flex-1"><p class="label" id="mTitle">Compra</p><p class="font-semibold tabular truncate" id="mTotal">0,00</p></div>
+        <button type="button" id="mReview" class="btn-primary !h-11 disabled:opacity-40" disabled>Revisar <i class="bi bi-shield-check"></i></button>
+    </div>
+
+    <dialog id="confirmDialog" class="rounded-2xl p-0 w-[min(460px,92vw)] shadow-2xl">
+        <div class="p-6">
+            <span id="dIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl"></span>
+            <h3 class="mt-4 text-lg font-semibold" id="dTitle"></h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed" id="confirmText"></p>
+            <label class="mt-5 flex items-start gap-3 text-sm text-slate-600 cursor-pointer">
+                <input type="checkbox" id="confirmCheck" class="mt-0.5 w-4 h-4 accent-cotton-gold">
+                <span>La orden se ha ejecutado en el bróker con estos datos.</span>
+            </label>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class="btn-soft" id="cancelConfirm">Cancelar</button>
+                <button type="submit" class="btn-primary disabled:opacity-40" id="submitBtn" disabled>Registrar operación</button>
+            </div>
+        </div>
+    </dialog>
+</form>
+
+{{ funds_data|json_script:"funds-data" }}
+{{ products_data|json_script:"products-data" }}
+{{ positions_data|json_script:"positions-data" }}
+{{ trade_config|json_script:"trade-config" }}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .step-title { @apply flex items-center text-[15px] font-semibold text-cotton-dark; }
+    .step-num { @apply inline-flex items-center justify-center w-6 h-6 mr-2.5 rounded-full bg-cotton-ink text-cotton-gold text-[11px] font-bold; }
+    .type-btn { @apply h-11 rounded-xl text-sm font-semibold text-slate-500 transition-colors hover:text-cotton-dark inline-flex items-center justify-center gap-2; }
+    .type-btn.is-buy { @apply bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200; }
+    .type-btn.is-sell { @apply bg-white text-red-600 shadow-sm ring-1 ring-red-200; }
+    .fund-pill { @apply h-10 px-4 rounded-xl border border-cotton-line bg-white text-sm font-semibold text-slate-600 transition-colors hover:border-cotton-gold; }
+    .fund-pill.is-active { @apply border-cotton-ink bg-cotton-ink text-white; }
+    .money { @apply flex items-center gap-2 h-[64px] px-4 rounded-2xl border border-cotton-line bg-cotton-cream transition focus-within:border-cotton-gold focus-within:ring-4 focus-within:ring-cotton-gold/15 focus-within:bg-white; }
+    .money-input { @apply flex-1 min-w-0 bg-transparent border-0 outline-none text-[1.6rem] font-semibold text-cotton-dark; }
+    .chip { @apply h-8 px-3 rounded-lg border border-cotton-line bg-white text-xs font-semibold text-slate-500 transition-colors hover:border-cotton-gold hover:text-cotton-dark; }
+    .pick { @apply w-full flex items-center gap-3 p-3 rounded-xl border border-cotton-line/70 bg-white text-left transition-colors hover:border-cotton-gold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-cotton-line/70; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    const qtyInput = document.getElementById('id_quantity');
-    const priceInput = document.getElementById('id_price');
-    const totalDisplay = document.getElementById('total_val');
+(() => {
+    const read = (id) => JSON.parse(document.getElementById(id).textContent);
+    const funds = read('funds-data');
+    const products = read('products-data');
+    const positions = read('positions-data');
+    const cfg = read('trade-config');
 
-    function updateTotal() {
-        const qty = parseFloat(qtyInput.value) || 0;
-        const price = parseFloat(priceInput.value) || 0;
-        const total = qty * price;
-        totalDisplay.innerText = total.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(v);
+    const fmtQ = (v) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 6, useGrouping: 'always' }).format(v);
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const num = (el) => { const v = parseFloat(String(el.value).replace(',', '.')); return Number.isFinite(v) && v > 0 ? v : 0; };
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+    const state = { type: cfg.type === 'SELL' ? 'SELL' : 'BUY', fund: null, product: null };
+    const qty = $('qtyInput');
+    const price = $('priceInput');
+    const held = (fund = state.fund, product = state.product) => (fund && product && positions[fund.id]?.[product.id]) || { qty: 0, avg: 0 };
+    const label = (p) => p.ticker || p.name;
+
+    // ---------- Tipo ----------
+    const setType = (type) => {
+        state.type = type;
+        $('typeInput').value = type;
+        document.querySelectorAll('.type-btn').forEach((b) => {
+            b.classList.toggle('is-buy', b.dataset.type === type && type === 'BUY');
+            b.classList.toggle('is-sell', b.dataset.type === type && type === 'SELL');
+            b.setAttribute('aria-checked', b.dataset.type === type);
+        });
+        $('sellChips').classList.toggle('hidden', type !== 'SELL');
+        if (type === 'SELL' && state.product && !held().qty) selectProduct(null);
+        renderProducts();
+        update();
+    };
+    document.querySelectorAll('.type-btn').forEach((b) => b.addEventListener('click', () => setType(b.dataset.type)));
+
+    // ---------- Fondo ----------
+    const renderFunds = () => {
+        const box = $('fundList');
+        box.replaceChildren();
+        funds.forEach((f) => {
+            const b = el('button', `fund-pill ${state.fund?.id === f.id ? 'is-active' : ''}`, f.name);
+            b.type = 'button';
+            b.addEventListener('click', () => selectFund(f));
+            box.appendChild(b);
+        });
+        if (!funds.length) box.appendChild(el('p', 'text-sm text-slate-400', 'No hay fondos creados.'));
+    };
+    const selectFund = (f) => {
+        state.fund = f;
+        $('fundInput').value = f ? f.id : '';
+        if (state.type === 'SELL' && state.product && !held().qty) selectProduct(null);
+        else if (state.product) selectProduct(state.product);
+        renderFunds();
+        renderProducts();
+        update();
+    };
+
+    // ---------- Activo ----------
+    const renderProducts = () => {
+        const q = norm($('productSearch').value.trim());
+        const onlyHeld = $('onlyHeld').checked || state.type === 'SELL';
+        $('onlyHeld').checked = onlyHeld;
+        $('onlyHeld').disabled = state.type === 'SELL';
+        const list = $('productList');
+        list.replaceChildren();
+        const matches = products.filter((p) => (!q || norm(`${p.name} ${p.ticker} ${p.isin}`).includes(q)) && (!onlyHeld || held(state.fund, p).qty));
+        if (!matches.length) {
+            const li = el('li', 'md:col-span-2 py-8 text-center text-sm text-slate-400');
+            if (!products.length) {
+                li.append(el('span', 'block', 'Todavía no hay activos dados de alta.'));
+                const a = el('a', 'btn-soft mt-3 inline-flex', 'Crear un activo');
+                a.href = cfg.createProductUrl;
+                li.appendChild(a);
+            } else if (state.type === 'SELL') {
+                li.textContent = !state.fund ? 'Elige un fondo para ver sus posiciones.' : `${state.fund.name} no tiene posiciones${q ? ' que coincidan' : ''}.`;
+            } else li.textContent = 'Ningún activo coincide.';
+            list.appendChild(li);
+            return;
+        }
+        matches.forEach((p) => {
+            const h = held(state.fund, p);
+            const btn = el('button', 'pick');
+            btn.type = 'button';
+            const tick = el('span', 'h-9 min-w-9 px-1.5 shrink-0 rounded-lg bg-cotton-cream border border-cotton-line text-[10px] font-bold text-cotton-dark flex items-center justify-center', (p.ticker || p.name).slice(0, 6).toUpperCase());
+            const info = el('span', 'min-w-0 flex-1');
+            info.append(el('span', 'block text-sm font-semibold truncate', p.name), el('span', 'block text-[11px] text-slate-400 truncate', `${p.asset_class} · ${p.currency}`));
+            const right = el('span', `text-[11px] tabular shrink-0 ${h.qty ? 'text-cotton-dark font-semibold' : 'text-slate-400'}`, h.qty ? `${fmtQ(h.qty)} uds.` : (state.fund ? 'Sin posición' : ''));
+            btn.append(tick, info, right);
+            btn.addEventListener('click', () => selectProduct(p));
+            const li = el('li');
+            li.appendChild(btn);
+            list.appendChild(li);
+        });
+    };
+    const selectProduct = (p) => {
+        state.product = p;
+        $('productInput').value = p ? p.id : '';
+        $('productPicker').classList.toggle('hidden', !!p);
+        $('productSelected').classList.toggle('hidden', !p);
+        $('changeProduct').classList.toggle('hidden', !p);
+        if (p) {
+            $('selTicker').textContent = (p.ticker || p.name).slice(0, 6).toUpperCase();
+            $('selName').textContent = p.name;
+            $('selMeta').textContent = [p.isin, p.asset_class, p.currency].filter(Boolean).join(' · ');
+            const h = held();
+            $('selHeld').textContent = !state.fund ? '—' : h.qty ? `${fmtQ(h.qty)} uds.` : 'Sin posición';
+            if (!price.value && p.last_price) price.value = p.last_price;
+        }
+        renderPriceChips();
+        update();
+    };
+    $('productSearch').addEventListener('input', renderProducts);
+    $('onlyHeld').addEventListener('change', renderProducts);
+    $('changeProduct').addEventListener('click', () => { selectProduct(null); renderProducts(); $('productSearch').focus(); });
+
+    // ---------- Cantidad y precio ----------
+    const renderPriceChips = () => {
+        const box = $('priceChips');
+        box.replaceChildren();
+        const p = state.product;
+        if (!p) return;
+        const h = held();
+        const opts = [];
+        if (p.last_price) opts.push(['Último precio', p.last_price]);
+        if (h.avg) opts.push(['Coste medio', h.avg]);
+        opts.forEach(([text, v]) => {
+            const b = el('button', 'chip', `${text}: ${fmt(v, 4)}`);
+            b.type = 'button';
+            b.addEventListener('click', () => { price.value = v; update(); });
+            box.appendChild(b);
+        });
+    };
+    document.querySelectorAll('#sellChips .chip').forEach((c) => c.addEventListener('click', () => {
+        const h = held();
+        if (!h.qty) return;
+        const share = parseFloat(c.dataset.share);
+        qty.value = share === 1 ? h.qty : Math.floor(h.qty * share * 1e6) / 1e6;
+        update();
+    }));
+    qty.addEventListener('input', update);
+    price.addEventListener('input', update);
+
+    // ---------- Cálculo ----------
+    function compute() {
+        const q = num(qty), pr = num(price), h = held();
+        const sym = state.product ? state.product.symbol : '';
+        const total = q * pr;
+        let error = '';
+        if (!state.fund) error = 'Selecciona un fondo.';
+        else if (!state.product) error = 'Selecciona un activo.';
+        else if (!q) error = 'Indica la cantidad.';
+        else if (!pr) error = 'Indica el precio.';
+        else if (state.type === 'SELL' && q > h.qty + 1e-9) error = `El fondo solo tiene ${fmtQ(h.qty)} unidades.`;
+        const after = state.type === 'BUY' ? h.qty + q : Math.max(h.qty - q, 0);
+        const newAvg = state.type === 'BUY' && after ? (h.qty * h.avg + total) / after : h.avg;
+        const pnl = state.type === 'SELL' && h.avg ? (pr - h.avg) * q : null;
+        return { q, pr, h, sym, total, after, newAvg, pnl, error };
     }
 
-    qtyInput.addEventListener('input', updateTotal);
-    priceInput.addEventListener('input', updateTotal);
+    function update() {
+        const r = compute();
+        const buy = state.type === 'BUY';
+        const p = state.product;
+        $('priceCur').textContent = p ? p.symbol : '';
+        $('tTitle').textContent = buy ? 'Orden de compra' : 'Orden de venta';
+        $('tTotal').textContent = `${fmt(r.total)} ${r.sym}`.trim();
+        $('tTotalHint').textContent = buy ? 'Importe que invierte el fondo' : 'Importe que recibe el fondo';
+        $('tFund').textContent = state.fund?.name || '—';
+        $('tProduct').textContent = p ? label(p) : '—';
+        $('tCalc').textContent = r.q && r.pr ? `${fmtQ(r.q)} × ${fmt(r.pr, 4)}` : '—';
+        $('tAvg').textContent = r.h.avg ? `${fmt(r.h.avg, 4)} ${r.sym}` : '—';
+        $('tResultLabel').textContent = buy ? 'Nuevo coste medio' : 'Resultado realizado';
+        const res = $('tResult');
+        if (buy) {
+            res.textContent = r.q && r.pr ? `${fmt(r.newAvg, 4)} ${r.sym}` : '—';
+            res.className = 'font-semibold tabular';
+        } else {
+            res.textContent = r.pnl === null || !r.q || !r.pr ? '—' : `${r.pnl >= 0 ? '+' : ''}${fmt(r.pnl)} ${r.sym}`;
+            res.className = `font-semibold tabular ${r.pnl > 0 ? 'text-emerald-700' : r.pnl < 0 ? 'text-red-600' : ''}`;
+        }
+        $('tBefore').textContent = fmtQ(r.h.qty);
+        $('tAfter').textContent = fmtQ(r.after);
+        $('tAfterHint').textContent = !buy && r.q && r.after === 0 ? 'Se cierra la posición completa.' : (buy && !r.h.qty && r.q ? 'Abre una posición nueva.' : '');
+        $('qtyHint').textContent = !buy && r.h.qty ? `Disponible: ${fmtQ(r.h.qty)} unidades.` : '';
+        $('priceHint').textContent = p && p.last_price && r.pr && Math.abs(r.pr / p.last_price - 1) > 0.1
+            ? `Difiere un ${fmt(Math.abs(r.pr / p.last_price - 1) * 100, 1)}% del último precio registrado.` : '';
+        $('priceHint').className = `mt-3 text-xs ${$('priceHint').textContent ? 'text-amber-700' : 'text-slate-400'}`;
+        const showError = r.error && state.fund && state.product && (qty.value || price.value);
+        $('formError').textContent = showError ? r.error : '';
+        $('formError').classList.toggle('hidden', !showError);
+        $('reviewBtn').disabled = !!r.error;
+        $('mReview').disabled = !!r.error;
+        $('mTitle').textContent = buy ? 'Total compra' : 'Total venta';
+        $('mTotal').textContent = $('tTotal').textContent;
+        return r;
+    }
+
+    // ---------- Confirmación ----------
+    const dialog = $('confirmDialog');
+    $('reviewBtn').addEventListener('click', () => {
+        const r = update();
+        if (r.error) return;
+        const buy = state.type === 'BUY';
+        $('dIcon').className = `w-12 h-12 rounded-2xl flex items-center justify-center text-xl ${buy ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`;
+        $('dIcon').innerHTML = `<i class="bi ${buy ? 'bi-cart-plus' : 'bi-cash-coin'}"></i>`;
+        $('dTitle').textContent = buy ? 'Confirmar compra' : 'Confirmar venta';
+        $('confirmText').textContent = `${buy ? 'Compra' : 'Venta'} de ${fmtQ(r.q)} unidades de ${state.product.name} a ${fmt(r.pr, 4)} ${r.sym} en ${state.fund.name}. Total: ${fmt(r.total)} ${r.sym}.`;
+        $('confirmCheck').checked = false;
+        $('submitBtn').disabled = true;
+        dialog.showModal();
+    });
+    $('mReview').addEventListener('click', () => $('reviewBtn').click());
+    // Intro en cantidad o precio abre la revision en lugar de no hacer nada.
+    [qty, price].forEach((i) => i.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); if (!$('reviewBtn').disabled) $('reviewBtn').click(); }
+    }));
+    $('confirmCheck').addEventListener('change', (e) => { $('submitBtn').disabled = !e.target.checked; });
+    $('cancelConfirm').addEventListener('click', () => dialog.close());
+    $('tradeForm').addEventListener('submit', (e) => {
+        if (compute().error || !$('confirmCheck').checked) { e.preventDefault(); return; }
+        $('submitBtn').disabled = true;
+        $('submitBtn').textContent = 'Registrando…';
+    });
+
+    // ---------- Estado inicial (incluye valores devueltos tras un error) ----------
+    qty.value = cfg.quantity;
+    price.value = cfg.price;
+    setType(state.type);
+    const preFund = funds.find((f) => String(f.id) === cfg.fund) || (funds.length === 1 ? funds[0] : null);
+    if (preFund) selectFund(preFund);
+    const preProduct = products.find((p) => String(p.id) === cfg.product);
+    if (preProduct) selectProduct(preProduct);
+    renderFunds();
+    renderProducts();
+    update();
+})();
 </script>
 {% endblock %}

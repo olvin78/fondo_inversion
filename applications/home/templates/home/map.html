@@ -1,226 +1,238 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
+
+{% block title %}Mapa de activos{% endblock %}
+{% block breadcrumb %}Herramientas · Exposición geográfica{% endblock %}
+{% block page_title %}Mapa de activos{% endblock %}
 
 {% block head %}
-<!-- Leaflet CSS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-    /* =========================================
-       LIGHT MINIMALIST MAP DESIGN
-       ========================================= */
-    :root {
-        --map-accent: #3b82f6;
-        --map-text: #0f172a;
-        --map-muted: #64748b;
-        --map-border: #f1f5f9;
+    #map { background: #EEF1F5; }
+    .leaflet-container { font-family: 'Inter', sans-serif; }
+    .pos-marker {
+        border-radius: 9999px; background: rgba(197,160,89,.9); border: 2px solid #fff;
+        box-shadow: 0 0 0 6px rgba(197,160,89,.22), 0 4px 12px rgba(6,20,42,.25);
+        transition: transform .2s;
     }
-
-    body { background-color: #ffffff; }
-
-    .map-wrapper {
-        padding: 3rem 5rem;
-        max-width: 1600px;
-        margin: 0 auto;
+    .pos-marker.is-focus { transform: scale(1.35); background: #06142A; box-shadow: 0 0 0 8px rgba(6,20,42,.18); }
+    .node-marker {
+        width: 26px; height: 26px; border-radius: 8px; background: #06142A; color: #C5A059;
+        display: flex; align-items: center; justify-content: center; font-size: 13px;
+        border: 2px solid #fff; box-shadow: 0 4px 10px rgba(6,20,42,.3);
     }
-
-    /* MINIMALIST HEADER */
-    .map-header {
-        margin-bottom: 3rem;
+    .node-marker img { width: 16px; height: 16px; object-fit: contain; }
+    .leaflet-tooltip.map-tip, .leaflet-popup-content-wrapper {
+        background: #06142A; color: #fff; border: 0; border-radius: 12px; box-shadow: 0 10px 30px rgba(6,20,42,.3);
     }
-
-    .map-tag {
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--map-accent);
-        margin-bottom: 0.75rem;
-        display: block;
-    }
-
-    .map-title {
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: var(--map-text);
-        letter-spacing: -0.03em;
-        margin-bottom: 1rem;
-    }
-
-    .map-desc {
-        font-size: 1.1rem;
-        color: var(--map-muted);
-        max-width: 650px;
-        line-height: 1.6;
-    }
-
-    /* SEAMLESS MAP CONTAINER */
-    .map-frame {
-        height: 700px;
-        width: 100%;
-        border-radius: 20px;
-        overflow: hidden;
-        border: 1px solid var(--map-border);
-        box-shadow: 0 20px 50px rgba(0,0,0,0.04);
-        background: #f8fafc;
-    }
-
-    #map {
-        height: 100%;
-        width: 100%;
-    }
-
-    /* CUSTOM CONTROLS */
-    .leaflet-bar {
-        border: none !important;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
-        border-radius: 10px !important;
-        overflow: hidden;
-    }
-    .leaflet-bar a {
-        background-color: white !important;
-        color: var(--map-text) !important;
-        border: 1px solid #f1f5f9 !important;
-    }
-
-    .leaflet-control-layers {
-        border: none !important;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.06) !important;
-        border-radius: 12px !important;
-        padding: 8px 12px !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
-    }
-
-    /* TOOLTIP CLEAN */
-    .clean-tip {
-        background: white !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 8px !important;
-        padding: 8px 12px !important;
-        box-shadow: 0 10px 15px rgba(0,0,0,0.05) !important;
-        color: var(--map-text) !important;
-        font-weight: 700 !important;
-    }
-    .clean-tip:before { border-top-color: #e2e8f0 !important; }
-
-    /* MARKER DOTS */
-    .dot-marker {
-        background: var(--map-accent);
-        border: 2px solid white;
-        border-radius: 50%;
-        box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
-    }
-
-    @media (max-width: 768px) {
-        .map-wrapper { padding: 2rem; }
-        .map-title { font-size: 1.75rem; }
-    }
+    .leaflet-tooltip.map-tip { padding: 10px 12px; }
+    .leaflet-tooltip.map-tip::before { border-top-color: #06142A; }
+    .leaflet-popup-tip { background: #06142A; }
+    .leaflet-popup-content { margin: 12px 14px; }
+    .leaflet-control-zoom a { color: #06142A !important; }
+    .leaflet-control-attribution { font-size: 10px; background: rgba(255,255,255,.7) !important; }
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="map-wrapper">
-    <header class="map-header">
-        <span class="map-tag">Geolocalización Estratégica</span>
-        <h1 class="map-title">Mapa de Activos Global</h1>
-        <p class="map-desc">Visualice nuestras posiciones internacionales a través de una red interactiva de activos y nodos estratégicos en tiempo real.</p>
-    </header>
+{% block topbar_actions %}
+    {% if funds|length > 1 %}
+    <form method="get">
+        <select name="fund" class="field !h-10 !w-auto pr-8" onchange="this.form.submit()" aria-label="Fondo">
+            <option value="">Todos los fondos</option>
+            {% for f in funds %}<option value="{{ f.id }}" {% if fund and f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+        </select>
+    </form>
+    {% endif %}
+    <a href="{% url 'products:list' %}" class="btn-soft"><i class="bi bi-box-seam"></i><span class="hidden sm:inline">Activos</span></a>
+{% endblock %}
 
-    <div class="map-frame">
-        <div id="map"></div>
+{% block content %}
+{% with s=map_data.stats %}
+
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-5 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Países</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.countries }}</p>
+        <p class="mt-2 text-xs text-white/55">Con exposición directa</p>
+    </div>
+    <div class="card p-4 md:p-5">
+        <p class="label">Posiciones</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.located }}<span class="text-base text-slate-400 font-medium"> / {{ s.positions }}</span></p>
+        <p class="mt-2 text-xs text-slate-400">Ubicadas en el mapa</p>
+    </div>
+    <div class="card p-4 md:p-5">
+        <p class="label">Nodos estratégicos</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.elements }}</p>
+        <p class="mt-2 text-xs text-slate-400">Elementos de referencia</p>
+    </div>
+    <div class="card p-4 md:p-5">
+        <p class="label">Mayor país</p>
+        {% with top=map_data.top_country %}
+        <p class="mt-2 text-lg md:text-xl font-semibold truncate">{{ top.name|default:"—" }}</p>
+        <p class="mt-2 text-xs text-slate-400">{% if top %}{{ top.weight|floatformat:1 }}% de la cartera{% else %}Sin posiciones{% endif %}</p>
+        {% endwith %}
     </div>
 </div>
+
+<!-- ============ MAPA + PANEL ============ -->
+<div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 mt-4">
+    <div class="card overflow-hidden min-w-0 relative flex flex-col">
+        <div id="map" class="flex-1 min-h-[420px] md:min-h-[600px] w-full"></div>
+
+        <!-- Controles flotantes -->
+        <div class="absolute top-4 right-4 z-[500] flex flex-col items-end gap-2">
+            <div class="flex gap-1 p-1 rounded-xl bg-white/95 backdrop-blur border border-cotton-line shadow-sm" role="group" aria-label="Estilo de mapa">
+                <button type="button" data-base="light" class="base-btn is-active">Mapa</button>
+                <button type="button" data-base="sat" class="base-btn">Satélite</button>
+            </div>
+            <div class="flex flex-col gap-1 p-2 rounded-xl bg-white/95 backdrop-blur border border-cotton-line shadow-sm text-xs font-medium">
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="togglePositions" checked class="accent-cotton-gold"> <span class="w-2.5 h-2.5 rounded-full bg-cotton-gold"></span> Inversiones</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="toggleNodes" checked class="accent-cotton-gold"> <span class="w-2.5 h-2.5 rounded-sm bg-cotton-ink"></span> Nodos</label>
+            </div>
+        </div>
+        <button type="button" id="fitAll" class="absolute bottom-4 right-4 z-[500] btn-soft !h-9 shadow-sm"><i class="bi bi-arrows-fullscreen"></i> Ver todo</button>
+
+        {% if not s.located and not s.elements %}
+        <div class="absolute inset-0 z-[400] flex items-center justify-center pointer-events-none">
+            <div class="bg-white/95 backdrop-blur rounded-2xl border border-cotton-line px-6 py-5 text-center shadow-sm max-w-sm">
+                <i class="bi bi-geo-alt text-3xl text-cotton-gold"></i>
+                <p class="mt-2 font-semibold">No hay nada ubicado todavía</p>
+                <p class="mt-1 text-xs text-slate-500">Añade la ubicación de cada activo desde su ficha para verlo en el mapa.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="flex flex-col gap-4 min-w-0">
+        <div class="card min-w-0">
+            <div class="card-head"><h3 class="card-title">Exposición por país</h3></div>
+            <ul class="p-5 space-y-3.5">
+                {% for c in map_data.by_country|slice:":6" %}
+                <li>
+                    <div class="flex items-center justify-between text-sm gap-3">
+                        <span class="truncate">{{ c.name }} <span class="text-xs text-slate-400">({{ c.count }})</span></span>
+                        <span class="font-semibold tabular">{{ c.weight|floatformat:1 }}%</span>
+                    </div>
+                    <div class="mt-1.5 h-1.5 rounded-full bg-cotton-line/70 overflow-hidden"><div class="h-full rounded-full {% if c.name == 'Sin país' %}bg-slate-300{% else %}bg-cotton-gold{% endif %}" style="width: {{ c.weight|floatformat:'2u' }}%"></div></div>
+                </li>
+                {% empty %}
+                <li class="py-6 text-center text-sm text-slate-400">La cartera está vacía.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card min-w-0 flex-1 flex flex-col">
+            <div class="card-head">
+                <h3 class="card-title">Posiciones</h3>
+                <span class="text-xs text-slate-400">Pulsa para localizar</span>
+            </div>
+            <ul id="positionList" class="p-2 mt-2 overflow-y-auto max-h-[300px] xl:max-h-[340px]"></ul>
+            {% if s.unlocated %}
+            <p class="mx-5 mb-4 mt-auto pt-3 border-t border-cotton-line/60 text-xs text-amber-700"><i class="bi bi-exclamation-circle"></i> {{ s.unlocated }} posici{{ s.unlocated|pluralize:"ón,ones" }} sin ubicación: complétala en la ficha del activo.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endwith %}
+
+{{ map_data.positions|json_script:"map-positions" }}
+{{ map_data.elements|json_script:"map-elements" }}
 {% endblock %}
 
 {% block extra_js %}
+<style type="text/tailwindcss">
+    .base-btn { @apply px-3 h-8 rounded-lg text-xs font-semibold text-slate-500 transition-colors; }
+    .base-btn.is-active { @apply bg-cotton-ink text-white; }
+</style>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const mapElement = document.getElementById("map");
-    if (!mapElement) return;
+(() => {
+    if (!window.L) return;
+    const positions = JSON.parse(document.getElementById('map-positions').textContent);
+    const elements = JSON.parse(document.getElementById('map-elements').textContent);
+    const fmt = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    // Todo texto del usuario pasa por aquí antes de entrar en HTML.
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    // DATA
-    const POSITIONS = [
-        {% for position in positions %}
-            {% if position.product.location %}
-            {
-                name: "{{ position.product.name|escapejs }}",
-                country: "{{ position.product.country.name|default:'—'|escapejs }}",
-                units: "{{ position.quantity|stringformat:'.2f' }}",
-                lat: "{{ position.product.location.y|stringformat:'f' }}",
-                lng: "{{ position.product.location.x|stringformat:'f' }}"
-            },
-            {% endif %}
-        {% endfor %}
-    ];
+    const map = L.map('map', { zoomControl: false, scrollWheelZoom: true, attributionControl: true, worldCopyJump: true, minZoom: 2 }).setView([30, 10], 2);
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
-    const MAP_ELEMENTS = [
-        {% for element in map_elements %}
-            {% if element.location %}
-            {
-                name: "{{ element.name|escapejs }}",
-                type: "{{ element.element_type.name|escapejs }}",
-                lat: "{{ element.location.y|stringformat:'f' }}",
-                lng: "{{ element.location.x|stringformat:'f' }}",
-                icon: "{% if element.element_type.icon %}{{ element.element_type.icon.url }}{% endif %}"
-            },
-            {% endif %}
-        {% endfor %}
-    ];
-
-    // MAP SETUP
-    const map = L.map("map", {
-        zoomControl: true,
-        scrollWheelZoom: false,
-        attributionControl: false
-    }).setView([25, 10], 2.5);
-
-    // SOFT TILE LAYERS
-    const baseLayers = {
-        "Mapa Claro": L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 20 }),
-        "Satélite": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}")
+    const bases = {
+        // Esri: sin clave de API (CARTO ya la exige). Atribución obligatoria.
+        light: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }),
+        sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri' }),
     };
-
-    baseLayers["Mapa Claro"].addTo(map);
+    let currentBase = bases.light.addTo(map);
+    document.querySelectorAll('.base-btn').forEach((b) => b.addEventListener('click', () => {
+        map.removeLayer(currentBase);
+        currentBase = bases[b.dataset.base].addTo(map);
+        document.querySelectorAll('.base-btn').forEach((x) => x.classList.toggle('is-active', x === b));
+    }));
 
     const positionsLayer = L.layerGroup().addTo(map);
-    const elementsLayer = L.layerGroup().addTo(map);
+    const nodesLayer = L.layerGroup().addTo(map);
+    const markers = {};
+    const maxWeight = Math.max(...positions.map((p) => p.weight), 1);
 
-    const overlays = {
-        "📊 Inversiones": positionsLayer,
-        "📍 Nodos": elementsLayer
+    positions.forEach((p) => {
+        if (p.lat === null || p.lng === null) return;
+        const size = Math.round(12 + (p.weight / maxWeight) * 22);
+        const icon = L.divIcon({ className: '', html: `<div class="pos-marker" style="width:${size}px;height:${size}px"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+        const m = L.marker([p.lat, p.lng], { icon }).addTo(positionsLayer);
+        m.bindTooltip(
+            `<div style="font-weight:600">${esc(p.name)}${p.ticker ? ` <span style="opacity:.55;font-weight:500">${esc(p.ticker)}</span>` : ''}</div>
+             <div style="font-size:11px;opacity:.65;margin-top:2px">${esc(p.country || 'Sin país')} · ${esc(p.asset_class)}</div>
+             <div style="margin-top:6px;font-size:12px"><b style="color:#E5C992">${fmt(p.weight)}%</b> · ${fmt(p.cost)} ${esc(p.currency)}</div>`,
+            { direction: 'top', offset: [0, -size / 2], className: 'map-tip' },
+        );
+        markers[p.id] = m;
+    });
+
+    elements.forEach((el) => {
+        const inner = el.icon ? `<img src="${esc(el.icon)}" alt="">` : '<i class="bi bi-geo-alt-fill"></i>';
+        const icon = L.divIcon({ className: '', html: `<div class="node-marker">${inner}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+        L.marker([el.lat, el.lng], { icon }).addTo(nodesLayer).bindPopup(
+            `<div style="font-weight:600">${esc(el.name)}</div><div style="font-size:11px;opacity:.65;margin-top:2px">${esc(el.type)}${el.country ? ` · ${esc(el.country)}` : ''}</div>`,
+        );
+    });
+
+    document.getElementById('togglePositions').addEventListener('change', (e) => (e.target.checked ? positionsLayer.addTo(map) : map.removeLayer(positionsLayer)));
+    document.getElementById('toggleNodes').addEventListener('change', (e) => (e.target.checked ? nodesLayer.addTo(map) : map.removeLayer(nodesLayer)));
+
+    const fitAll = () => {
+        const pts = [...positions.filter((p) => p.lat !== null).map((p) => [p.lat, p.lng]), ...elements.map((e) => [e.lat, e.lng])];
+        if (pts.length > 1) map.fitBounds(pts, { padding: [60, 60], maxZoom: 5 });
+        else if (pts.length === 1) map.setView(pts[0], 4);
     };
+    document.getElementById('fitAll').addEventListener('click', fitAll);
 
-    // POSITIONS
-    POSITIONS.forEach(p => {
-        const lat = parseFloat(p.lat);
-        const lng = parseFloat(p.lng);
-        if (isNaN(lat) || isNaN(lng)) return;
-
-        const dot = L.divIcon({ className: 'dot-marker', iconSize: [12, 12], iconAnchor: [6, 6] });
-        const marker = L.marker([lat, lng], { icon: dot }).addTo(positionsLayer);
-        
-        marker.bindTooltip(`<div class="clean-tip">${p.name}<br><small style="font-weight:500; opacity:0.7">${p.country}</small></div>`, { direction: 'top', offset: [0, -5] });
+    // Lista lateral de posiciones
+    const list = document.getElementById('positionList');
+    const focus = (id) => {
+        Object.values(markers).forEach((m) => m.getElement()?.firstElementChild?.classList.remove('is-focus'));
+        const m = markers[id];
+        if (!m) return;
+        map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 4), { duration: 0.8 });
+        m.openTooltip();
+        m.getElement()?.firstElementChild?.classList.add('is-focus');
+    };
+    positions.forEach((p) => {
+        const located = p.lat !== null;
+        const li = document.createElement('li');
+        li.innerHTML = `<button type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${located ? 'hover:bg-cotton-cream' : 'opacity-60 cursor-default'}">
+                <span class="w-9 h-9 shrink-0 rounded-lg bg-cotton-cream border border-cotton-line/70 flex items-center justify-center text-[10px] font-bold">${esc((p.ticker || p.name).slice(0, 4).toUpperCase())}</span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${esc(p.name)}</span><span class="block text-[11px] text-slate-400 truncate">${located ? esc(p.country || 'Ubicado') : 'Sin ubicación'}</span></span>
+                <span class="text-sm font-semibold tabular">${fmt(p.weight, 1)}%</span>
+            </button>`;
+        if (located) li.firstElementChild.addEventListener('click', () => focus(p.id));
+        list.appendChild(li);
     });
+    if (!positions.length) list.innerHTML = '<li class="py-8 text-center text-sm text-slate-400">Sin posiciones en cartera.</li>';
 
-    // ELEMENTS
-    MAP_ELEMENTS.forEach(el => {
-        const lat = parseFloat(el.lat);
-        const lng = parseFloat(el.lng);
-        if (isNaN(lat) || isNaN(lng)) return;
-
-        const iconUrl = el.icon || 'https://cdn-icons-png.flaticon.com/512/684/684908.png';
-        const icon = L.icon({ iconUrl: iconUrl, iconSize: [24, 24], iconAnchor: [12, 24] });
-
-        const marker = L.marker([lat, lng], { icon: icon }).addTo(elementsLayer);
-        marker.bindPopup(`<div style="padding:5px"><h6 class="fw-bold mb-0">${el.name}</h6><p class="small text-muted mb-0">${el.type}</p></div>`);
-    });
-
-    L.control.layers(baseLayers, overlays, { collapsed: false }).addTo(map);
-
-    // FIXES
-    setTimeout(() => { map.invalidateSize(); }, 300);
+    fitAll();
+    setTimeout(() => map.invalidateSize(), 250);
     window.addEventListener('resize', () => map.invalidateSize());
-});
+})();
 </script>
 {% endblock %}

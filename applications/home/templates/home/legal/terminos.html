@@ -1,0 +1,29 @@
+{% extends "home/legal/_base.html" %}
+{% block legal %}
+<p>Estos términos regulan el uso de esta web y del área privada de Fondo Capital. Al utilizarlas, acepta estas condiciones.</p>
+
+<h2>Objeto de la web</h2>
+<p>Esta web presenta Fondo Capital, una estructura privada de gestión patrimonial para un círculo cerrado de personas, y da acceso al área privada de sus miembros. <strong>No es una oferta pública</strong> ni una invitación general a invertir: la participación es solo por invitación.</p>
+
+<h2>Carácter informativo</h2>
+<p>Los contenidos, gráficos, simulaciones y datos de rentabilidad tienen carácter informativo y orientativo. No constituyen asesoramiento financiero, fiscal ni legal, ni recomendación de compra o venta de ningún activo. Consulte el <a href="{% url 'home:legal' 'aviso-de-riesgo' %}">aviso de riesgo</a>.</p>
+
+<h2>Área privada</h2>
+<ul>
+    <li>El acceso es personal e intransferible. Debe custodiar su contraseña y avisarnos si sospecha de un uso no autorizado.</li>
+    <li>La información de su panel refleja los datos registrados en cada momento. El valor de la participación se actualiza en cada valoración del fondo y es neto de los gastos de gestión.</li>
+    <li>Las condiciones concretas de su participación (aportaciones, reembolsos, comisiones y liquidez) se recogen en el acuerdo firmado con cada miembro, que prevalece sobre esta web.</li>
+</ul>
+
+<h2>Uso adecuado</h2>
+<p>No está permitido usar la web para fines ilícitos, intentar acceder a datos de otros miembros ni alterar su funcionamiento. Podremos suspender el acceso ante un uso indebido.</p>
+
+<h2>Propiedad intelectual</h2>
+<p>Los textos, diseños, marcas e imágenes de esta web pertenecen a Fondo Capital o a sus titulares y no pueden reproducirse sin autorización.</p>
+
+<h2>Responsabilidad</h2>
+<p>Ponemos el máximo cuidado en la exactitud de la información, pero no garantizamos la ausencia de errores ni la disponibilidad continua de la web. Fondo Capital no responde de las decisiones tomadas únicamente a partir de los contenidos de esta web.</p>
+
+<h2>Ley aplicable</h2>
+<p>Estos términos se rigen por la legislación española.</p>
+{% endblock %}

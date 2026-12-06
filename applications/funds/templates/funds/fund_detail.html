@@ -1,404 +1,325 @@
-{% extends "base.html" %}
-{% load static l10n %}
+{% extends "gestor/layout.html" %}
+{% load l10n %}
+{# Ficha del fondo (solo gestor). Todas las cifras salen de funds/services/factsheet.py: nada inventado. #}
 
-{% block title %}{{ fund.name }} | Factsheet Institucional | FondoCapital{% endblock %}
+{% block title %}{{ fund.name }} · Ficha del fondo{% endblock %}
+{% block breadcrumb %}Fondo · Ficha{% endblock %}
+{% block page_title %}{{ fund.name }}{% endblock %}
 
-{% block container_class %}p-0{% endblock %}
-
-{% block head %}
-<style>
-    /* =========================================
-       PRO FACTSHEET / INSTITUTIONAL REPORT
-       ========================================= */
-    :root {
-        --dash-bg: #f8fafc;
-        --dash-card-bg: #ffffff;
-        --dash-text-main: #1e293b;
-        --dash-text-muted: #64748b;
-        --dash-border: #e2e8f0;
-        --dash-primary: #0f172a; /* Slate 900 */
-        --dash-primary-light: #1e293b;
-        --dash-accent: #d97706; /* Gold */
-        --dash-success: #059669;
-        --dash-danger: #dc2626;
-        --dash-card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-    }
-
-    body { background-color: var(--dash-bg); }
-
-    .dashboard-wrapper { padding: 0 0 6rem; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-
-    .premium-card {
-        background: var(--dash-card-bg);
-        border: 1px solid var(--dash-border);
-        border-radius: 12px;
-        box-shadow: var(--dash-card-shadow);
-        margin-bottom: 1.5rem;
-        overflow: hidden;
-    }
-
-    .section-header {
-        border-bottom: 1px solid var(--dash-border);
-        padding: 1.25rem 1.5rem;
-        background: #ffffff;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    
-    .section-title {
-        font-size: 1.1rem;
-        font-weight: 800;
-        color: var(--dash-primary);
-        margin: 0;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .fund-hero {
-        background: var(--dash-primary);
-        color: white;
-        padding: 3rem 2rem 2rem;
-        border-bottom: 4px solid var(--dash-accent);
-        margin-bottom: 2rem;
-    }
-
-    .fund-hero-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 2rem; }
-
-    .fund-hero-tag {
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        font-weight: 700;
-        color: #cbd5e1;
-        margin-bottom: 0.5rem;
-        display: block;
-    }
-
-    .fund-hero-title { font-size: 2.8rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 0.5rem; line-height: 1.1; }
-
-    .fund-identifiers {
-        display: flex;
-        gap: 1.5rem;
-        margin-top: 1.5rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .id-box { display: flex; flex-direction: column; }
-    .id-label { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
-    .id-value { font-size: 1.1rem; font-weight: 700; font-family: monospace; color: #f8fafc; }
-
-    .hero-nav-box {
-        text-align: right;
-        background: rgba(255,255,255,0.05);
-        padding: 1.5rem 2rem;
-        border-radius: 12px;
-        border: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .hero-nav-label {
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        font-weight: 700;
-        color: #cbd5e1;
-        margin-bottom: 8px;
-    }
-
-    .hero-nav-value { font-size: 3.5rem; font-weight: 900; color: #ffffff; letter-spacing: -0.04em; line-height: 1; }
-
-    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
-    .metric-box { padding: 1.5rem; border-right: 1px solid var(--dash-border); border-bottom: 1px solid var(--dash-border); }
-    .metric-box:nth-child(4n) { border-right: none; }
-    .metric-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dash-text-muted); font-weight: 700; margin-bottom: 6px; }
-    .metric-value { font-size: 1.6rem; font-weight: 900; color: var(--dash-primary); letter-spacing: -0.02em; }
-    .metric-sub { font-size: 0.8rem; color: #94a3b8; font-weight: 500; margin-top: 4px; }
-
-    .value-pos { color: var(--dash-success); }
-    .value-neg { color: var(--dash-danger); }
-
-    .chart-container-main { height: 380px; width: 100%; padding: 1.5rem; }
-
-    .heatmap-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    .heatmap-table th, .heatmap-table td { border: 1px solid var(--dash-border); text-align: center; padding: 0.6rem 0.4rem; font-weight: 600; }
-    .heatmap-table th { background: #f8fafc; color: var(--dash-text-muted); text-transform: uppercase; }
-    .heatmap-year { background: #f8fafc; font-weight: 800 !important; color: var(--dash-primary); }
-    .hm-pos { background: rgba(5, 150, 105, 0.15); color: #065f46; }
-    .hm-neg { background: rgba(220, 38, 38, 0.15); color: #991b1b; }
-    .hm-neu { background: #ffffff; color: var(--dash-text-muted); }
-    .hm-ytd { font-weight: 800; background: rgba(15, 23, 42, 0.05); }
-
-    .table-dash { width: 100%; border-collapse: collapse; }
-    .table-dash th { background: #f8fafc; padding: 1rem 1.5rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--dash-text-muted); border-bottom: 2px solid var(--dash-border); }
-    .table-dash td { padding: 1rem 1.5rem; font-size: 0.9rem; color: var(--dash-text-main); border-bottom: 1px solid var(--dash-border); vertical-align: middle; font-weight: 600; }
-
-    .risk-alert-box { background: linear-gradient(to right, #fff1f2, #ffffff); border-left: 4px solid var(--dash-danger); padding: 1.5rem; }
-    .risk-title { color: #991b1b; font-weight: 800; font-size: 1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px; }
-    .risk-text { font-size: 0.9rem; color: #7f1d1d; line-height: 1.6; margin: 0; }
-
-    .chart-range-btn { background: #ffffff; border: 1px solid var(--dash-border); color: var(--dash-text-muted); font-weight: 700; font-size: 0.75rem; border-radius: 6px; padding: 0.3rem 0.6rem; transition: all 0.2s; }
-    .chart-range-btn:hover { background: #f1f5f9; }
-    .chart-range-btn.is-active { background: var(--dash-primary); color: #ffffff; border-color: var(--dash-primary); }
-
-    .btn-invest { background: var(--dash-primary); color: white; font-weight: 800; padding: 1rem; border-radius: 8px; text-align: center; display: block; text-decoration: none; width: 100%; text-transform: uppercase; letter-spacing: 0.05em; }
-    .btn-invest:hover { background: #334155; color: white; }
-
-    @media (max-width: 992px) {
-        .metric-grid { grid-template-columns: repeat(2, 1fr); }
-        .metric-box:nth-child(2n) { border-right: none; }
-        .fund-hero-top { flex-direction: column; }
-    }
-</style>
+{% block topbar_actions %}
+{% if funds|length > 1 %}
+<select class="field !h-10 !w-auto pr-8 hidden md:block" onchange="location.href=this.value" aria-label="Fondo">
+    {% for f in funds %}<option value="{% url 'funds:detail' f.id %}" {% if f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+</select>
+{% endif %}
+<a href="{% url 'funds:fees' fund.id %}" class="btn-soft" title="Comisiones"><i class="bi bi-percent"></i><span class="hidden lg:inline">Comisiones</span></a>
+<a href="{% url 'funds:transaction_create' %}" class="btn-soft" title="Operación de cartera"><i class="bi bi-receipt"></i><span class="hidden lg:inline">Operación</span></a>
+<a href="{% url 'investors:dashboard-gestor' %}?fund={{ fund.id }}" class="btn-gold"><i class="bi bi-arrow-repeat"></i><span class="hidden sm:inline">Actualizar valor</span></a>
 {% endblock %}
 
 {% block content %}
-<div class="dashboard-wrapper">
-    
-    <div class="fund-hero">
-        <div class="container-fluid px-lg-5">
-            <div class="fund-hero-top">
-                <div>
-                    <span class="fund-hero-tag"><i class="bi bi-bank"></i> Fondo de Inversión Alternativo (FIA)</span>
-                    <h1 class="fund-hero-title">{{ fund.name }}</h1>
-                    <div style="font-size: 1.1rem; color: #cbd5e1; font-weight: 500; max-width: 800px;">
-                        {{ fund.description|default:"Estrategia global multiactivo enfocada en la preservación de capital y crecimiento a largo plazo." }}
-                    </div>
-                    
-                    <div class="fund-identifiers">
-                        <div class="id-box"><span class="id-label">ISIN</span><span class="id-value">ES01{{ fund.id|stringformat:"04d" }}8302</span></div>
-                        <div class="id-box"><span class="id-label">Bloomberg Ticker</span><span class="id-value">FDCAP{{ fund.id }} SM</span></div>
-                        <div class="id-box"><span class="id-label">Divisa Base</span><span class="id-value">{{ fund.get_currency_display }}</span></div>
-                        <div class="id-box"><span class="id-label">Fecha Lanzamiento</span><span class="id-value">{{ fund.created_at|date:"d/m/Y" }}</span></div>
-                    </div>
-                </div>
-                
-                <div class="hero-nav-box">
-                    <div class="hero-nav-label">Valor Liquidativo (NAV)</div>
-                    <div class="hero-nav-value">{{ fund.current_nav|floatformat:4 }} <small style="font-size:1.5rem">{{ fund.currency }}</small></div>
-                    <div class="mt-2 text-end">
-                        <span class="badge bg-success" style="font-size: 0.9rem; padding: 6px 10px;">+1.24% <i class="bi bi-arrow-up-right"></i></span>
-                        <span style="font-size: 0.8rem; color: #cbd5e1; margin-left: 8px;">Dato cierre diario</span>
-                    </div>
-                </div>
+{% with f=fs %}
+
+<!-- ============ CABECERA ============ -->
+<section class="relative overflow-hidden rounded-3xl p-6 md:p-8 text-white bg-[radial-gradient(120%_140%_at_100%_0%,#1B3B66_0%,#0B1F3A_45%,#06142A_100%)]">
+    <div class="absolute -right-16 -bottom-24 w-72 h-72 rounded-full bg-cotton-gold/10 blur-3xl"></div>
+    <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="min-w-0 max-w-3xl">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold {% if fund.is_open %}bg-emerald-400/15 text-emerald-300{% else %}bg-red-400/15 text-red-300{% endif %}"><i class="bi {% if fund.is_open %}bi-unlock{% else %}bi-lock{% endif %}"></i> {% if fund.is_open %}Abierto a aportaciones{% else %}Cerrado a aportaciones{% endif %}</span>
+                {% if fund.risk_level %}<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-white/70">Riesgo: {{ fund.risk_label }}</span>{% endif %}
             </div>
+            <h2 class="font-display text-3xl md:text-4xl mt-3">{{ fund.name }}</h2>
+            {% if fund.description %}<p class="mt-2 text-sm md:text-base text-white/60 leading-relaxed">{{ fund.description }}</p>{% endif %}
+            <dl class="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+                <div><dt class="text-[10px] uppercase tracking-[0.2em] text-white/40">Gestor</dt><dd class="mt-0.5">{{ fund.manager|default:"—" }}</dd></div>
+                <div><dt class="text-[10px] uppercase tracking-[0.2em] text-white/40">Divisa</dt><dd class="mt-0.5">{{ fund.get_currency_display }}</dd></div>
+                <div><dt class="text-[10px] uppercase tracking-[0.2em] text-white/40">Creado</dt><dd class="mt-0.5">{{ fund.created_at|date:"d/m/Y" }}</dd></div>
+                <div><dt class="text-[10px] uppercase tracking-[0.2em] text-white/40">Primera valoración</dt><dd class="mt-0.5">{{ f.first_date|date:"d/m/Y"|default:"—" }}</dd></div>
+            </dl>
+        </div>
+        <div class="lg:text-right shrink-0">
+            <p class="text-[10px] uppercase tracking-[0.2em] text-white/40">Valor de la participación</p>
+            <p class="mt-1 text-4xl md:text-5xl font-semibold tabular">{% if f.nav %}{{ f.nav|floatformat:"4g" }}{% else %}—{% endif %} <span class="text-xl text-white/50">€</span></p>
+            <p class="mt-2 text-sm">
+                {% if f.change_last is not None %}<span class="font-semibold {% if f.change_last >= 0 %}text-emerald-300{% else %}text-red-300{% endif %}">{% if f.change_last >= 0 %}+{% endif %}{{ f.change_last|floatformat:2 }} %</span> <span class="text-white/45">vs. valoración anterior</span>{% endif %}
+            </p>
+            <p class="mt-1 text-xs {% if f.days_since_valuation and f.days_since_valuation > 7 %}text-amber-300{% else %}text-white/45{% endif %}">{% if f.nav_date %}Valorado el {{ f.nav_date|date:"d/m/Y" }}{% if f.days_since_valuation %} · hace {{ f.days_since_valuation }} día{{ f.days_since_valuation|pluralize }}{% endif %}{% else %}Sin valoraciones{% endif %}</p>
         </div>
     </div>
+</section>
 
-    <div class="container-fluid px-lg-5">
-        <div class="row g-4">
-            
-            <div class="col-lg-8">
-                <div class="premium-card">
-                    <div class="section-header">
-                        <h2 class="section-title"><i class="bi bi-speedometer2"></i> Resumen Cuantitativo</h2>
-                        <span class="badge bg-light text-dark border">Datos auditados</span>
-                    </div>
-                    <div class="metric-grid">
-                        <div class="metric-box"><div class="metric-label">Rendimiento YTD</div><div class="metric-value value-pos">+8.45%</div><div class="metric-sub">Desde 1 Ene</div></div>
-                        <div class="metric-box"><div class="metric-label">Rent. Anualizada (1A)</div><div class="metric-value value-pos">+12.30%</div><div class="metric-sub">Últimos 12 meses</div></div>
-                        <div class="metric-box"><div class="metric-label">Rentabilidad Histórica</div><div class="metric-value value-pos">+24.50%</div><div class="metric-sub">Acumulada</div></div>
-                        <div class="metric-box"><div class="metric-label">Patrimonio (AUM)</div><div class="metric-value">{{ fund.aum|floatformat:0 }} €</div><div class="metric-sub">Activos bajo gestión</div></div>
-                        <div class="metric-box"><div class="metric-label">Volatilidad (Anual)</div><div class="metric-value" style="color: var(--dash-text-main);">14.2%</div><div class="metric-sub">Desviación estándar</div></div>
-                        <div class="metric-box"><div class="metric-label">Ratio de Sharpe</div><div class="metric-value" style="color: var(--dash-text-main);">1.85</div><div class="metric-sub">Risk Free: 3.5%</div></div>
-                        <div class="metric-box"><div class="metric-label">Max Drawdown</div><div class="metric-value value-neg">-11.4%</div><div class="metric-sub">Máxima caída</div></div>
-                        <div class="metric-box"><div class="metric-label">Beta vs SP500</div><div class="metric-value" style="color: var(--dash-text-main);">0.75</div><div class="metric-sub">Correlación</div></div>
-                    </div>
-                </div>
-
-                <div class="premium-card">
-                    <div class="section-header">
-                        <h2 class="section-title"><i class="bi bi-graph-up-arrow"></i> Evolución del Valor Liquidativo</h2>
-                        <div class="d-flex flex-wrap gap-2" id="fundRangeButtons">
-                            <button type="button" class="chart-range-btn" data-range="today">Hoy</button>
-                            <button type="button" class="chart-range-btn" data-range="7d">7D</button>
-                            <button type="button" class="chart-range-btn" data-range="15d">15D</button>
-                            <button type="button" class="chart-range-btn is-active" data-range="30d">1M</button>
-                            <button type="button" class="chart-range-btn" data-range="6m">6M</button>
-                            <button type="button" class="chart-range-btn" data-range="1y">1Y</button>
-                        </div>
-                    </div>
-                    <div class="bg-light px-4 py-2 border-bottom d-flex align-items-center gap-3">
-                        <form class="d-flex flex-wrap gap-2 align-items-center m-0" id="fundRangeForm">
-                            <label class="form-label small text-muted mb-0 fw-bold">Rango Custom:</label>
-                            <input type="date" name="start" class="form-control form-control-sm" style="width: auto;" value="{{ range_start }}">
-                            <input type="date" name="end" class="form-control form-control-sm" style="width: auto;" value="{{ range_end }}">
-                            <button type="submit" class="btn btn-sm btn-dark">Aplicar</button>
-                        </form>
-                    </div>
-                    <div class="chart-container-main">
-                        <canvas id="navChart"></canvas>
-                    </div>
-                </div>
-
-                <div class="premium-card">
-                    <div class="section-header"><h2 class="section-title"><i class="bi bi-grid-3x3"></i> Retornos Mensuales Históricos (%)</h2></div>
-                    <div class="p-3 overflow-auto">
-                        <table class="heatmap-table">
-                            <thead><tr><th>Año</th><th>Ene</th><th>Feb</th><th>Mar</th><th>Abr</th><th>May</th><th>Jun</th><th>Jul</th><th>Ago</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dic</th><th>YTD</th></tr></thead>
-                            <tbody>
-                                <tr><td class="heatmap-year">2026</td><td class="hm-pos">1.2</td><td class="hm-neg">-0.8</td><td class="hm-pos">2.4</td><td class="hm-pos">3.1</td><td class="hm-neu">0.0</td><td class="hm-neu">-</td><td class="hm-neu">-</td><td class="hm-neu">-</td><td class="hm-neu">-</td><td class="hm-neu">-</td><td class="hm-neu">-</td><td class="hm-neu">-</td><td class="hm-ytd hm-pos">5.9</td></tr>
-                                <tr><td class="heatmap-year">2025</td><td class="hm-pos">2.5</td><td class="hm-pos">1.1</td><td class="hm-neg">-3.2</td><td class="hm-pos">4.5</td><td class="hm-pos">1.2</td><td class="hm-neg">-1.5</td><td class="hm-pos">3.3</td><td class="hm-neg">-2.1</td><td class="hm-pos">0.8</td><td class="hm-pos">2.9</td><td class="hm-pos">1.4</td><td class="hm-neg">-0.5</td><td class="hm-ytd hm-pos">10.4</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="premium-card">
-                    <div class="section-header"><h2 class="section-title"><i class="bi bi-pie-chart"></i> Top Posiciones en Cartera</h2></div>
-                    <div class="table-responsive">
-                        <table class="table-dash">
-                            <thead><tr><th>Activo (Ticker)</th><th>Sector / Clase</th><th>Geografía</th><th class="text-end">Peso (%)</th></tr></thead>
-                            <tbody>
-                                {% for p in positions|slice:":10" %}
-                                <tr>
-                                    <td><div class="fw-bold text-primary">{{ p.product.name }}</div></td>
-                                    <td><div class="small fw-bold text-muted">{{ p.product.get_type_display }}</div></td>
-                                    <td><span class="country-flag-icon" data-country="{{ p.product.country }}"></span> <span class="ms-1">{{ p.product.country }}</span></td>
-                                    <td class="text-end"><span class="badge" style="background: rgba(15, 23, 42, 0.08); color: var(--dash-primary);">{{ p.weight|floatformat:2 }}%</span></td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="4" class="text-center py-5 text-muted">Sin posiciones registradas.</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4">
-                {% if not user.is_staff %}<div class="premium-card p-4" style="border: 2px solid var(--dash-primary);"><h4 class="fw-bold mb-1 text-dark text-center">Invertir</h4><p class="small text-muted mb-4 text-center">Suscripción sujeta a folleto.</p><a href="{% url 'investors:buy_participations' %}" class="btn-invest">Suscribir Participaciones</a></div>{% endif %}
-
-                <div class="premium-card">
-                    <div class="section-header"><h2 class="section-title"><i class="bi bi-file-text"></i> Condiciones</h2></div>
-                    <ul class="list-unstyled p-4 m-0">
-                        <li class="d-flex justify-content-between border-bottom py-2"><span class="text-muted small fw-bold">Inversión Mínima</span><span class="fw-bold">10,000 €</span></li>
-                        <li class="d-flex justify-content-between border-bottom py-2"><span class="text-muted small fw-bold">Gestión</span><span class="fw-bold">1.50%</span></li>
-                        <li class="d-flex justify-content-between py-2"><span class="text-muted small fw-bold">Estado</span><span class="badge {% if fund.is_open %}bg-success{% else %}bg-danger{% endif %}">{% if fund.is_open %}Abierto{% else %}Cerrado{% endif %}</span></li>
-                    </ul>
-                </div>
-
-                <div class="premium-card risk-alert-box">
-                    <div class="risk-title"><i class="bi bi-exclamation-triangle-fill"></i> Advertencias de Riesgo</div>
-                    <p class="risk-text small">Las inversiones están sujetas a la volatilidad del mercado. Caída máxima histórica: -11.4%. Lea el folleto antes de invertir.</p>
-                </div>
-
-                <div class="premium-card">
-                    <div class="section-header"><h2 class="section-title"><i class="bi bi-diagram-3"></i> Asignación</h2></div>
-                    <div class="p-4">
-                        <div style="height: 220px; position: relative;"><canvas id="diversificationChart"></canvas></div>
-                        <div class="mt-4 pt-3 border-top">
-                            <ul class="list-unstyled">
-                                {% for d in diversification %}
-                                <li class="d-flex justify-content-between py-1 small">
-                                    <span><i class="bi bi-circle-fill me-2" style="color: {{ d.color }}; font-size: 0.6rem;"></i> {{ d.name }}</span>
-                                    <span class="fw-bold">{{ d.percentage|floatformat:1 }}%</span>
-                                </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<!-- ============ KPIs ============ -->
+<div class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-5"><p class="label">Patrimonio</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ f.aum|floatformat:"2g" }} €</p><p class="mt-1 text-xs text-slate-400">Neto de comisiones</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Participaciones</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ f.participations|floatformat:"4g" }}</p><p class="mt-1 text-xs text-slate-400">{{ f.investors }} partícipe{{ f.investors|pluralize }}</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Rentabilidad {% now "Y" %}</p>{% include "funds/_pct.html" with v=f.ytd big=True %}<p class="mt-1 text-xs text-slate-400">Desde el cierre del año anterior</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Desde el inicio</p>{% include "funds/_pct.html" with v=f.since_inception big=True %}<p class="mt-1 text-xs text-slate-400">{% if f.first_nav %}Desde {{ f.first_nav|floatformat:"4g" }} €{% else %}Sin datos{% endif %}</p></div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // 1. FLAGS
-    const countryFlags = {'españa': '🇪🇸', 'spain': '🇪🇸', 'usa': '🇺🇸', 'eeuu': '🇺🇸', 'francia': '🇫🇷', 'alemania': '🇩🇪', 'reino unido': '🇬🇧', 'uk': '🇬🇧', 'portugal': '🇵🇹', 'china': '🇨🇳', 'japón': '🇯🇵'};
-    document.querySelectorAll('.country-flag-icon').forEach(span => {
-        const c = (span.dataset.country || '').toLowerCase();
-        let f = '🌍';
-        for (const k in countryFlags) { if (c.includes(k)) { f = countryFlags[k]; break; } }
-        span.textContent = f;
-    });
+<div class="mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
+    <div class="space-y-4 min-w-0">
 
-    // 2. NAV CHART
-    const ctxNav = document.getElementById('navChart');
-    let navChart = null;
-    if (ctxNav) {
-        const navLabels = [{% for nav in valores_diarios %}"{{ nav.fecha|date:'d/m' }}"{% if not forloop.last %},{% endif %}{% endfor %}];
-        const navData = [{% for nav in valores_diarios %}{{ nav.nav|unlocalize }}{% if not forloop.last %},{% endif %}{% endfor %}];
-        navChart = new Chart(ctxNav, {
+        <!-- Evolucion -->
+        <section class="card overflow-hidden">
+            <div class="card-head flex-wrap gap-3">
+                <div><h2 class="card-title">Evolución</h2><p class="text-xs text-slate-400 mt-0.5" id="chartSummary">—</p></div>
+                <div class="flex flex-wrap gap-2">
+                    <div class="flex gap-1 p-1 rounded-xl bg-slate-100 text-xs font-semibold" id="layerBtns">
+                        <button type="button" class="seg is-active" data-layer="nav">Valor part.</button>
+                        <button type="button" class="seg" data-layer="aum">Patrimonio</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 text-xs font-semibold" id="rangeBtns">
+                        <button type="button" class="seg" data-range="today">Hoy</button>
+                        <button type="button" class="seg" data-range="7d">7D</button>
+                        <button type="button" class="seg" data-range="15d">15D</button>
+                        <button type="button" class="seg" data-range="30d">1M</button>
+                        <button type="button" class="seg" data-range="3m">3M</button>
+                        <button type="button" class="seg" data-range="6m">6M</button>
+                        <button type="button" class="seg" data-range="1y">1A</button>
+                        <button type="button" class="seg" data-range="all">Todo</button>
+                    </div>
+                </div>
+            </div>
+            <form id="customRange" class="px-5 pb-3 flex flex-wrap items-center gap-2 text-xs">
+                <span class="label">Fechas</span>
+                <input type="date" name="start" class="field !h-9 !w-auto !text-xs">
+                <span class="text-slate-400">a</span>
+                <input type="date" name="end" class="field !h-9 !w-auto !text-xs">
+                <button class="btn-soft !h-9 !text-xs">Aplicar</button>
+            </form>
+            <div class="px-3 pb-4 h-[300px] md:h-[340px] relative">
+                <canvas id="evoChart"></canvas>
+                <p id="chartEmpty" class="hidden absolute inset-0 flex items-center justify-center text-sm text-slate-400">Sin valoraciones en este periodo.</p>
+            </div>
+        </section>
+
+        <!-- Metricas -->
+        <section class="card p-5 md:p-6">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="card-title">Rentabilidad y riesgo</h2>
+                <span class="text-[11px] text-slate-400">{{ f.valuations }} valoracion{{ f.valuations|pluralize:"es" }}</span>
+            </div>
+            <dl class="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="metric"><dt>Último año</dt><dd>{% include "funds/_pct.html" with v=f.one_year %}</dd><p>{% if f.one_year is None %}Menos de un año de historia{% else %}Últimos 12 meses{% endif %}</p></div>
+                <div class="metric"><dt>Anualizada</dt><dd>{% include "funds/_pct.html" with v=f.annualized %}</dd><p>{% if f.annualized is None %}Necesita un año de historia{% else %}Desde el inicio{% endif %}</p></div>
+                <div class="metric"><dt>Máxima caída</dt><dd>{% if f.max_drawdown is not None %}<span class="tabular {% if f.max_drawdown < 0 %}text-red-600{% endif %}">{{ f.max_drawdown|floatformat:2 }} %</span>{% else %}—{% endif %}</dd><p>{% if f.max_drawdown_date %}Hasta el {{ f.max_drawdown_date|date:"d/m/Y" }}{% else %}Desde un máximo anterior{% endif %}</p></div>
+                <div class="metric"><dt>Volatilidad anual</dt><dd>{% if f.volatility is not None %}<span class="tabular">{{ f.volatility|floatformat:2 }} %</span>{% else %}—{% endif %}</dd><p>{% if f.volatility is None %}Necesita al menos 8 valoraciones{% else %}Según las valoraciones{% endif %}</p></div>
+                <div class="metric"><dt>Variación última</dt><dd>{% include "funds/_pct.html" with v=f.change_last %}</dd><p>Respecto a la valoración anterior</p></div>
+                <div class="metric"><dt>Rentabilidad {% now "Y" %}</dt><dd>{% include "funds/_pct.html" with v=f.ytd %}</dd><p>En lo que va de año</p></div>
+            </dl>
+            <p class="mt-3 text-[11px] text-slate-400">Calculado con el valor de la participación, que ya descuenta las comisiones. Rentabilidades pasadas no garantizan resultados futuros.</p>
+        </section>
+
+        <!-- Rentabilidades mensuales -->
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Rentabilidad mensual (%)</h2></div>
+            {% if f.monthly %}
+            <div class="overflow-x-auto px-3 pb-4">
+                <table class="w-full text-xs tabular border-separate border-spacing-1">
+                    <thead><tr class="text-slate-400"><th class="text-left px-2 font-semibold">Año</th>{% for m in month_names %}<th class="font-semibold">{{ m }}</th>{% endfor %}<th class="font-semibold">Año</th></tr></thead>
+                    <tbody>
+                    {% for row in f.monthly %}
+                        <tr>
+                            <td class="px-2 font-semibold text-slate-600">{{ row.year }}</td>
+                            {% for v in row.months %}<td class="hm {% if v is None %}hm-empty{% elif v > 0 %}hm-pos{% elif v < 0 %}hm-neg{% else %}hm-zero{% endif %}">{% if v is not None %}{{ v|floatformat:1 }}{% endif %}</td>{% endfor %}
+                            <td class="hm font-semibold {% if row.total > 0 %}hm-pos{% elif row.total < 0 %}hm-neg{% else %}hm-zero{% endif %}">{{ row.total|floatformat:1 }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="px-5 pb-6 text-sm text-slate-400">Aparecerá cuando haya valoraciones en varios meses.</p>
+            {% endif %}
+        </section>
+
+        <!-- Posiciones -->
+        <section class="card overflow-hidden">
+            <div class="card-head">
+                <div><h2 class="card-title">Posiciones en cartera</h2><p class="text-xs text-slate-400 mt-0.5">Peso según el coste de compra</p></div>
+                <a href="{% url 'funds:transaction_list' %}?fund={{ fund.id }}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Operaciones <i class="bi bi-arrow-right"></i></a>
+            </div>
+            {% if f.positions %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm whitespace-nowrap">
+                    <thead><tr class="text-left text-[11px] uppercase tracking-wider text-slate-400 border-y border-cotton-line/70 bg-cotton-cream/60">
+                        <th class="px-5 py-2.5 font-semibold">Activo</th><th class="px-3 py-2.5 font-semibold hidden md:table-cell">Clase</th><th class="px-3 py-2.5 font-semibold hidden lg:table-cell">País</th>
+                        <th class="px-3 py-2.5 font-semibold text-right">Cantidad</th><th class="px-3 py-2.5 font-semibold text-right hidden sm:table-cell">Coste</th><th class="px-5 py-2.5 font-semibold text-right">Peso</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for r in f.positions %}
+                        <tr>
+                            <td class="px-5 py-3"><a href="{% url 'products:detail' r.product.pk %}" class="font-semibold hover:text-cotton-gold-dark">{{ r.product.name }}</a><span class="block text-[11px] text-slate-400">{{ r.product.ticker|default:r.product.isin|default:"" }}</span></td>
+                            <td class="px-3 py-3 hidden md:table-cell text-slate-500">{{ r.product.asset_class.name }}</td>
+                            <td class="px-3 py-3 hidden lg:table-cell text-slate-500">{{ r.product.country.name|default:"—" }}</td>
+                            <td class="px-3 py-3 text-right tabular">{{ r.position.quantity|floatformat:"4g" }}</td>
+                            <td class="px-3 py-3 text-right tabular hidden sm:table-cell">{{ r.cost|floatformat:"2g" }} {{ r.product.currency.code }}</td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="inline-flex items-center gap-2"><span class="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden hidden sm:inline-block"><span class="block h-full bg-cotton-gold" style="width: {{ r.weight|unlocalize }}%"></span></span><span class="tabular font-semibold">{{ r.weight|floatformat:1 }} %</span></span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="px-5 pb-8 pt-2 text-center">
+                <p class="text-sm text-slate-400">Todavía no hay posiciones registradas en la cartera.</p>
+                <a href="{% url 'funds:transaction_create' %}" class="btn-soft mt-3 inline-flex"><i class="bi bi-plus-lg"></i> Registrar una compra</a>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- ============ LATERAL ============ -->
+    <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+        <!-- Condiciones (privado: solo gestor) -->
+        <section class="card p-5 md:p-6">
+            <div class="flex items-center justify-between"><h2 class="card-title">Condiciones</h2><a href="{% url 'funds:fees' fund.id %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Editar</a></div>
+            <dl class="mt-4 space-y-2.5 text-sm">
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Estado</dt><dd class="font-semibold {% if fund.is_open %}text-emerald-700{% else %}text-red-600{% endif %}">{% if fund.is_open %}Abierto{% else %}Cerrado{% endif %}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Comisión de suscripción</dt><dd class="tabular">{{ f.fee.entry_percent }} %</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Comisión de gestión</dt><dd class="tabular">{{ f.fee.management_percent }} % anual</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Cobra las comisiones</dt><dd class="text-right truncate">{{ f.fee.recipient_name|default:"—" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Gestión pendiente</dt><dd class="tabular">{{ f.fee.pending|floatformat:"2g" }} €</dd></div>
+            </dl>
+            <p class="mt-3 text-[11px] text-slate-400"><i class="bi bi-shield-lock"></i> Información privada del gestor.</p>
+        </section>
+
+        <!-- Asignacion -->
+        <section class="card p-5 md:p-6">
+            <h2 class="card-title">Asignación objetivo</h2>
+            {% if f.diversification %}
+            <div class="mt-4 h-[200px] relative"><canvas id="allocChart"></canvas></div>
+            <ul class="mt-4 space-y-1.5 text-sm">
+                {% for d in f.diversification %}
+                <li class="flex justify-between gap-3"><span class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 shrink-0 rounded-full" style="background: {{ d.color }}"></span><span class="truncate">{{ d.name }}</span></span><span class="font-semibold tabular">{{ d.percentage|floatformat:1 }} %</span></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mt-3 text-sm text-slate-400">Sin asignación definida para este fondo.</p>
+            {% endif %}
+        </section>
+
+        <!-- Ultimas operaciones -->
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Últimas operaciones</h2><a href="{% url 'funds:transaction_list' %}?fund={{ fund.id }}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ver todas</a></div>
+            <ul class="divide-y divide-cotton-line/60">
+                {% for t in f.trades %}
+                <li class="px-5 py-3 flex items-center gap-3 text-sm">
+                    <span class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center {% if t.transaction_type == 'BUY' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}"><i class="bi {% if t.transaction_type == 'BUY' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></span>
+                    <span class="min-w-0 flex-1"><span class="block font-medium truncate">{{ t.product.name }}</span><span class="block text-[11px] text-slate-400">{{ t.created_at|date:"d/m/Y" }} · {{ t.quantity|floatformat:"4g" }} × {{ t.price|floatformat:"2g" }}</span></span>
+                </li>
+                {% empty %}
+                <li class="px-5 pb-5 text-sm text-slate-400">Sin operaciones de cartera.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <!-- Riesgo -->
+        <section class="card p-5 border-amber-200 bg-amber-50/60">
+            <p class="text-sm font-semibold text-amber-900"><i class="bi bi-exclamation-triangle"></i> Advertencia de riesgo</p>
+            <p class="mt-2 text-xs text-amber-900/75 leading-relaxed">El valor de la participación puede subir o bajar y es posible perder parte del capital.{% if f.max_drawdown is not None and f.max_drawdown < 0 %} Máxima caída registrada: {{ f.max_drawdown|floatformat:2 }} %.{% endif %} Las rentabilidades pasadas no garantizan resultados futuros.</p>
+        </section>
+    </aside>
+</div>
+
+{{ f.series|json_script:"fund-series" }}
+<script id="alloc-data" type="application/json">[{% for d in f.diversification %}{"name": "{{ d.name|escapejs }}", "value": {{ d.percentage|unlocalize }}, "color": "{{ d.color|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]</script>
+{% endwith %}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .seg { @apply px-2.5 h-7 rounded-lg text-slate-500 transition-colors; }
+    .seg.is-active { @apply bg-white text-cotton-dark shadow-sm; }
+    .metric { @apply p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70; }
+    .metric dt { @apply text-[11px] uppercase tracking-wider font-semibold text-slate-400; }
+    .metric dd { @apply mt-1.5 text-lg font-semibold; }
+    .metric p { @apply mt-1 text-[11px] text-slate-400; }
+    .hm { @apply h-8 min-w-[42px] rounded-md text-center; }
+    .hm-empty { @apply bg-slate-50; }
+    .hm-zero { @apply bg-slate-100 text-slate-500; }
+    .hm-pos { @apply bg-emerald-50 text-emerald-700; }
+    .hm-neg { @apply bg-red-50 text-red-600; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const series = JSON.parse(document.getElementById('fund-series').textContent);
+    const fmt = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(v);
+    const state = { layer: 'nav', range: '{{ range_key }}', start: null, end: null };
+    const DAYS = { today: 0, '7d': 7, '15d': 15, '30d': 30, '3m': 92, '6m': 183, '1y': 365 };
+    let chart = null;
+
+    function visible() {
+        if (state.start || state.end) return series.filter((p) => (!state.start || p.d >= state.start) && (!state.end || p.d <= state.end));
+        if (!(state.range in DAYS)) return series;
+        const from = new Date(Date.now() - DAYS[state.range] * 864e5).toISOString().slice(0, 10);
+        return series.filter((p) => p.d >= from);
+    }
+
+    function draw() {
+        const pts = visible();
+        const key = state.layer;
+        document.getElementById('chartEmpty').classList.toggle('hidden', pts.length > 0);
+        const summary = document.getElementById('chartSummary');
+        if (pts.length >= 2) {
+            const a = pts[0][key], b = pts[pts.length - 1][key];
+            const ch = (b / a - 1) * 100;
+            summary.innerHTML = `${key === 'nav' ? 'Valor de la participación' : 'Patrimonio'}: <b class="${ch >= 0 ? 'text-emerald-700' : 'text-red-600'}">${ch >= 0 ? '+' : ''}${fmt(ch)} %</b> en el periodo`;
+        } else summary.textContent = pts.length === 1 ? 'Una sola valoración en el periodo' : 'Sin datos';
+
+        const ctx = document.getElementById('evoChart');
+        const grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 320);
+        grad.addColorStop(0, 'rgba(197,160,89,.28)'); grad.addColorStop(1, 'rgba(197,160,89,0)');
+        const cfg = {
             type: 'line',
             data: {
-                labels: navLabels,
-                datasets: [{
-                    label: 'NAV (€)', data: navData, borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.05)',
-                    borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 6, pointBackgroundColor: '#0f172a', tension: 0.3, fill: true
-                }]
+                labels: pts.map((p) => new Date(p.d + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })),
+                datasets: [{ data: pts.map((p) => p[key]), borderColor: '#C5A059', backgroundColor: grad, fill: true, tension: .3, borderWidth: 2, pointRadius: pts.length < 3 ? 4 : 0, pointHoverRadius: 5, pointBackgroundColor: '#C5A059' }],
             },
             options: {
-                responsive: true, maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: '#0f172a', padding: 12, cornerRadius: 8,
-                        callbacks: { label: ctx => ` NAV: ${ctx.parsed.y.toFixed(4)} €` }
-                    }
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } },
-                    y: { grid: { borderDash: [3, 3], color: '#e2e8f0' }, ticks: { color: '#64748b', font: { size: 11 }, callback: v => v.toFixed(2) + ' €' } }
-                }
-            }
-        });
+                maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => key === 'nav' ? `${fmt(c.parsed.y, 4)} € por participación` : `${fmt(c.parsed.y)} € de patrimonio` } } },
+                scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: '#94a3b8' } }, y: { grid: { color: 'rgba(148,163,184,.15)' }, ticks: { color: '#94a3b8', callback: (v) => fmt(v, key === 'nav' ? 2 : 0) } } },
+            },
+        };
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, cfg);
     }
 
-    async function updateFundChart(params = {}) {
-        if (!navChart) return;
-        const q = new URLSearchParams(params);
-        const url = `{% url 'funds:evolution_data' fund.id %}?${q.toString()}`;
-        try {
-            const r = await fetch(url);
-            const d = await r.json();
-            navChart.data.labels = d.labels;
-            navChart.data.datasets[0].data = d.data;
-            navChart.update();
-        } catch (e) { console.error(e); }
-    }
-
-    document.querySelectorAll('.chart-range-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('.chart-range-btn').forEach(b => b.classList.remove('is-active'));
-            this.classList.add('is-active');
-            updateFundChart({ range: this.dataset.range });
-        });
+    const setActive = (box, attr, value) => box.querySelectorAll('.seg').forEach((b) => b.classList.toggle('is-active', b.dataset[attr] === value));
+    document.querySelectorAll('#rangeBtns .seg').forEach((b) => b.addEventListener('click', () => {
+        state.range = b.dataset.range; state.start = state.end = null;
+        document.getElementById('customRange').reset();
+        setActive(document.getElementById('rangeBtns'), 'range', state.range); draw();
+    }));
+    document.querySelectorAll('#layerBtns .seg').forEach((b) => b.addEventListener('click', () => {
+        state.layer = b.dataset.layer; setActive(document.getElementById('layerBtns'), 'layer', state.layer); draw();
+    }));
+    document.getElementById('customRange').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.start = fd.get('start') || null; state.end = fd.get('end') || null;
+        if (state.start && state.end && state.start > state.end) [state.start, state.end] = [state.end, state.start];
+        setActive(document.getElementById('rangeBtns'), 'range', '');
+        draw();
     });
+    setActive(document.getElementById('rangeBtns'), 'range', state.range);
+    draw();
 
-    const fundForm = document.getElementById('fundRangeForm');
-    if (fundForm) {
-        fundForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            updateFundChart({ start: fundForm.querySelector('input[name="start"]').value, end: fundForm.querySelector('input[name="end"]').value });
-        });
-    }
-
-    // 3. DIVERSIFICATION
-    const ctxDiv = document.getElementById('diversificationChart');
-    if (ctxDiv) {
-        new Chart(ctxDiv, {
-            type: 'doughnut',
-            data: {
-                labels: [{% for d in diversification %}"{{ d.name }}"{% if not forloop.last %},{% endif %}{% endfor %}],
-                datasets: [{
-                    data: [{% for d in diversification %}{{ d.percentage|unlocalize }}{% if not forloop.last %},{% endif %}{% endfor %}],
-                    backgroundColor: [{% for d in diversification %}"{{ d.color }}"{% if not forloop.last %},{% endif %}{% endfor %}],
-                    borderWidth: 0, hoverOffset: 12
-                }]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false, cutout: '72%',
-                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e293b', padding: 12, callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toFixed(2)}%` } } }
-            }
-        });
-    }
-});
+    // Asignacion objetivo
+    const alloc = JSON.parse(document.getElementById('alloc-data').textContent);
+    const ac = document.getElementById('allocChart');
+    if (ac && alloc.length) new Chart(ac, {
+        type: 'doughnut',
+        data: { labels: alloc.map((a) => a.name), datasets: [{ data: alloc.map((a) => a.value), backgroundColor: alloc.map((a) => a.color), borderWidth: 0 }] },
+        options: { maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.label}: ${fmt(c.parsed, 1)} %` } } } },
+    });
+})();
 </script>
 {% endblock %}

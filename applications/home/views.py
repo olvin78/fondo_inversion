@@ -1,7 +1,12 @@
 # Create your views here.
 from django.shortcuts import render
 from django.conf import settings
-from django.http import JsonResponse
+import logging
+
+from django.http import Http404, JsonResponse
+from django.template.defaultfilters import linebreaksbr
+from django.utils.html import escape
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 from urllib import request as urlrequest
 from urllib.parse import urlencode
@@ -9,19 +14,40 @@ import json
 from core.services.email_service import send_email_brevo
 from applications.funds.models import Fund, FundDiversification
 from django.views.generic import TemplateView
+from applications.home.services.map_data import build_map_data
 from django.contrib.admin.views.decorators import staff_member_required
 from django.utils.decorators import method_decorator
 from .models import MapElement, MapElementType
-def index(request):
-    fund = Fund.objects.all()
+
+logger = logging.getLogger(__name__)
+def _performance_series(fund):
+    """
+    Serie publica de evolucion del fondo en base 100.
+    No expone NAV ni capital reales: solo la variacion relativa.
+    """
+    if fund is None:
+        return []
+
+    valores = fund.valores_diarios.filter(nav__gt=0).order_by("fecha").values_list("fecha", "nav")
+    series = []
+    base = None
+    for fecha, nav in valores:
+        if base is None:
+            base = nav
+        series.append({"d": fecha.isoformat(), "v": round(float(nav / base * 100), 2)})
+    return series
 
 
 def index(request):
-    fund1 = Fund.objects.filter(id=1)
-    diversification1 = FundDiversification.objects.filter(is_active=True, fund=1)
+    # Fondo principal: el primero creado (no depender de un id concreto).
+    fund = Fund.objects.order_by("id").first()
+    diversification1 = FundDiversification.objects.filter(is_active=True, fund=fund)
+    performance = _performance_series(fund)
     return render(request, "home/index.html", {
-        "fund1": fund1,
         "diversification1": diversification1,
+        "performance_series": performance,
+        "performance_start": parse_date(performance[0]["d"]) if performance else None,
+        "performance_latest": parse_date(performance[-1]["d"]) if performance else None,
         "recaptcha_site_key": settings.RECAPTCHA_SITE_KEY,
     })
 
@@ -75,16 +101,19 @@ def contact_submit(request):
         return JsonResponse({"error": "invalid_form"}, status=400)
 
     email_subject = "Nuevo mensaje de contacto desde Fondo Capital"
+    # Lo que escribe el visitante se escapa: no puede inyectar HTML en el correo.
+    s_name, s_email, s_phone, s_subject = (escape(v) for v in (name, email, phone, subject))
+    s_message = linebreaksbr(escape(message))
     html_body = (
         "<h2>Nuevo mensaje de contacto</h2>"
         "<p>Has recibido un mensaje desde el formulario de contacto de Fondo Capital.</p>"
         "<ul>"
-        f"<li><strong>Nombre:</strong> {name}</li>"
-        f"<li><strong>Email:</strong> {email}</li>"
-        f"<li><strong>Telefono:</strong> {phone}</li>"
-        f"<li><strong>Asunto:</strong> {subject}</li>"
+        f"<li><strong>Nombre:</strong> {s_name}</li>"
+        f"<li><strong>Email:</strong> {s_email}</li>"
+        f"<li><strong>Telefono:</strong> {s_phone}</li>"
+        f"<li><strong>Asunto:</strong> {s_subject}</li>"
         "</ul>"
-        f"<p><strong>Mensaje:</strong></p><p>{message}</p>"
+        f"<p><strong>Mensaje:</strong></p><p>{s_message}</p>"
     )
     text_body = (
         "Nueva solicitud de contacto\n\n"
@@ -105,13 +134,23 @@ def contact_submit(request):
             text_content=text_body,
             reply_to=email,
         )
-    except Exception as exc:
-        return JsonResponse({"error": "email_failed", "detail": str(exc)}, status=400)
+    except Exception:
+        # El detalle queda en el log; al visitante no se le muestran errores internos.
+        logger.exception("No se pudo enviar el formulario de contacto")
+        return JsonResponse({"error": "email_failed"}, status=400)
 
     return JsonResponse({"ok": True})
 
 class SimuladorRentabilidadView(TemplateView):
+    """Simulador publico. El gestor lo ve dentro de su panel (con el menu lateral)."""
     template_name = "home/simulador-rentabilidad.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        in_panel = self.request.user.is_authenticated and self.request.user.is_staff
+        context["in_panel"] = in_panel
+        context["base_template"] = "gestor/layout.html" if in_panel else "base.html"
+        return context
 
 
 @method_decorator(staff_member_required, name="dispatch")
@@ -120,15 +159,28 @@ class FundMapView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        fund = Fund.objects.first()
-        positions = fund.positions.select_related("product") if fund else []
-        map_elements = MapElement.objects.filter(
-            is_active=True,
-            show_in_map=True
-        )
-
+        funds = list(Fund.objects.order_by("id"))
+        fund_id = self.request.GET.get("fund", "")
+        fund = next((f for f in funds if fund_id.isdigit() and f.id == int(fund_id)), None)
+        context["funds"] = funds
         context["fund"] = fund
-        context["positions"] = positions
-        context["map_elements"] = map_elements
-
+        context["map_data"] = build_map_data(fund)
         return context
+
+
+LEGAL_PAGES = {
+    "aviso-de-riesgo": "Aviso de riesgo",
+    "privacidad": "Política de privacidad",
+    "terminos": "Términos de uso",
+}
+
+
+def legal(request, slug):
+    """Paginas legales publicas (texto estatico en home/legal/<slug>.html)."""
+    if slug not in LEGAL_PAGES:
+        raise Http404
+    return render(request, f"home/legal/{slug}.html", {
+        "page_title": LEGAL_PAGES[slug],
+        "legal_pages": LEGAL_PAGES,
+        "slug": slug,
+    })

@@ -1,0 +1,4 @@
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold
+    {% if row.kind == 'fee' %}bg-amber-50 text-cotton-gold-dark{% elif row.kind == 'redemption' %}bg-red-50 text-red-600{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+    <i class="bi {% if row.kind == 'fee' %}bi-award{% elif row.kind == 'redemption' %}bi-arrow-up-right{% else %}bi-arrow-down-left{% endif %}"></i>{{ row.label }}
+</span>

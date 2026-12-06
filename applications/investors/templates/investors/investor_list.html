@@ -1,427 +1,416 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
 
-{% block title %}Gestión de Inversores | FondoCapital{% endblock %}
+{% block title %}Inversores{% endblock %}
+{% block breadcrumb %}Gestión · {{ fund.name|default:"Sin fondo" }}{% endblock %}
+{% block page_title %}Inversores{% endblock %}
 
-{% block container_class %}p-0{% endblock %}
+{% block topbar_actions %}
+    {% if funds|length > 1 %}
+    <form method="get" class="hidden sm:block">
+        <select name="fund" class="field !h-10 !w-auto pr-8" onchange="this.form.submit()" aria-label="Fondo">
+            {% for f in funds %}<option value="{{ f.id }}" {% if f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+        </select>
+    </form>
+    {% endif %}
+    <button type="button" id="exportCsv" class="btn-soft hidden md:inline-flex"><i class="bi bi-download"></i> Exportar</button>
+    <a href="{% url 'investors:investor_create' %}" class="btn-gold"><i class="bi bi-person-plus"></i><span class="hidden sm:inline">Nuevo inversor</span></a>
+{% endblock %}
 
 {% block content %}
-<style>
-    /* PREMIUM LIGHT & ROYAL BLUE - INVESTOR LIST */
-    :root {
-        --dash-bg: transparent;
-        --dash-card-bg: #ffffff;
-        --dash-text-main: #1e293b;
-        --dash-text-muted: #64748b;
-        --dash-border: #e2e8f0;
-        --dash-primary: #1e3a8a; /* Royal Blue */
-        --dash-accent: #d97706; /* Elegant Gold */
-        --dash-success: #059669;
-        --dash-danger: #dc2626;
-        --dash-card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-    }
 
-    .dashboard-wrapper {
-        padding: 1.25rem 0 4rem;
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-
-    .premium-card {
-        background: var(--dash-card-bg);
-        border: 1px solid var(--dash-border);
-        border-radius: 16px;
-        box-shadow: var(--dash-card-shadow);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        overflow: visible; /* Fix for dropdowns */
-        margin-bottom: 1.5rem;
-        position: relative;
-    }
-
-    .premium-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
-        border-color: #cbd5e1;
-    }
-
-    /* HEADER */
-    .dash-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1.5rem;
-    }
-
-    .dash-welcome h1 {
-        font-weight: 900;
-        color: var(--dash-primary);
-        font-size: 2.25rem;
-        letter-spacing: -0.03em;
-        margin-bottom: 0.25rem;
-    }
-
-    .dash-welcome p {
-        color: var(--dash-text-muted);
-        font-size: 1rem;
-        font-weight: 600;
-    }
-
-    .btn-dash {
-        padding: 0.85rem 1.25rem;
-        border-radius: 12px;
-        font-weight: 800;
-        font-size: 0.95rem;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.2s ease;
-        border: 1px solid transparent;
-        text-decoration: none;
-        white-space: nowrap;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-    }
-
-    .btn-dash-primary {
-        background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-        color: white;
-    }
-
-    .btn-dash-primary:hover {
-        background: linear-gradient(135deg, #1e293b, #2563eb);
-        color: white;
-        transform: translateY(-2px);
-        box-shadow: 0 6px 12px rgba(30, 58, 138, 0.2);
-    }
-
-    /* SEARCH BAR */
-    .search-container {
-        position: relative;
-        max-width: 420px;
-        width: 100%;
-        min-width: 280px;
-    }
-
-    .search-input {
-        width: 100%;
-        padding: 0.85rem 1.25rem 0.85rem 2.75rem;
-        border-radius: 12px;
-        border: 1px solid var(--dash-border);
-        background: #f8fafc;
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: var(--dash-text-main);
-        transition: all 0.2s ease;
-    }
-
-    .search-input:focus {
-        outline: none;
-        border-color: var(--dash-primary);
-        background: #ffffff;
-        box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
-    }
-
-    .search-icon {
-        position: absolute;
-        left: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--dash-text-muted);
-        font-size: 1.1rem;
-    }
-
-    /* TABLE */
-    .table-container {
-        overflow-x: auto;
-    }
-
-    .table-dash {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-
-    .table-dash th {
-        background: #f8fafc;
-        padding: 1.25rem 1.5rem;
-        font-size: 0.75rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #475569;
-        border-bottom: 2px solid #e2e8f0;
-        white-space: nowrap;
-    }
-
-    .table-dash td {
-        padding: 1.25rem 1.5rem;
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #334155;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-    }
-
-    .table-dash tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .table-dash tbody tr:hover td {
-        background: #f8fafc;
-    }
-
-    .avatar-circle {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 0.9rem;
-        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-        color: var(--dash-primary);
-        box-shadow: inset 0 0 0 1px #bfdbfe;
-    }
-
-    .document-badge {
-        font-family: 'JetBrains Mono', 'Monaco', monospace;
-        font-size: 0.75rem;
-        color: #475569;
-        background: #f1f5f9;
-        padding: 4px 8px;
-        border-radius: 6px;
-        font-weight: 700;
-    }
-
-    .fund-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 12px;
-        border-radius: 100px;
-        font-size: 0.75rem;
-        font-weight: 800;
-        background: #f8fafc;
-        color: var(--dash-primary);
-        border: 1px solid #e2e8f0;
-    }
-
-    .badge-units {
-        font-weight: 800;
-        color: var(--dash-primary);
-    }
-
-    /* ACTION BUTTONS */
-    .btn-action-sm {
-        padding: 0.35rem 0.75rem;
-        height: 32px;
-        border-radius: 8px;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.75rem;
-        font-weight: 800;
-        border: 1px solid transparent;
-        transition: all 0.2s ease;
-        text-decoration: none;
-    }
-
-    .btn-action-view {
-        background: #f1f5f9;
-        color: #475569;
-        border-color: #e2e8f0;
-    }
-    .btn-action-view:hover {
-        background: #e2e8f0;
-        color: var(--dash-primary);
-        transform: translateY(-1px);
-    }
-
-    .btn-action-add {
-        background: #eff6ff;
-        color: #2563eb;
-        border-color: #bfdbfe;
-    }
-    .btn-action-add:hover {
-        background: #dbeafe;
-        color: #1d4ed8;
-        transform: translateY(-1px);
-    }
-
-    .btn-action-hijack {
-        background: #fffbeb;
-        color: #d97706;
-        border-color: #fde68a;
-    }
-    .btn-action-hijack:hover {
-        background: #fef3c7;
-        color: #b45309;
-        transform: translateY(-1px);
-    }
-
-    .stat-icon {
-        width: 54px;
-        height: 54px;
-        border-radius: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-        color: #1d4ed8;
-        box-shadow: inset 0 0 0 1px #bfdbfe;
-    }
-
-    @media (max-width: 768px) {
-        .dash-header { flex-direction: column; align-items: flex-start; }
-        .search-container { max-width: 100%; }
-    }
-</style>
-
-<div class="dashboard-wrapper">
-    <div class="container-fluid px-lg-5">
-        
-        <!-- HEADER -->
-        <header class="dash-header">
-            <div class="dash-welcome">
-                <h1>Cartera de Inversores</h1>
-                <p>Directorio centralizado de clientes y mandatos.</p>
-            </div>
-            <div class="d-flex gap-3 align-items-center flex-nowrap w-100 flex-md-row flex-column justify-content-md-end">
-                <div class="search-container flex-grow-1" style="max-width: 420px;">
-                    <i class="bi bi-search search-icon"></i>
-                    <input type="text" class="search-input shadow-sm" placeholder="Buscar por nombre o DNI..." id="investorSearch">
-                </div>
-                <a href="/investors/create/" class="btn-dash btn-dash-primary shadow-sm" style="min-width: 170px; justify-content: center;">
-                    <i class="bi bi-person-plus-fill"></i> Nuevo Inversor
-                </a>
-            </div>
-        </header>
-
-        <!-- STATS ROW (SIMPLE) -->
-        <div class="row g-4 mb-4">
-            <div class="col-md-4">
-                <div class="premium-card p-3 d-flex align-items-center gap-3 mb-0">
-                    <div class="stat-icon" style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); color: #047857; box-shadow: inset 0 0 0 1px #a7f3d0;">
-                        <i class="bi bi-people-fill"></i>
-                    </div>
-                    <div>
-                        <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em;">Total Clientes</div>
-                        <div class="h3 fw-bold mb-0" style="color: var(--dash-primary);">{{ investor_funds|length }}</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- INVESTOR LIST -->
-        <div class="premium-card p-0 overflow-hidden">
-            <div class="table-container">
-                <table class="table-dash" id="investorsTable">
-                    <thead>
-                        <tr>
-                            <th>Código</th>
-                            <th>Identificación y Contacto</th>
-                            <th>Documento (DNI)</th>
-                            <th>Fondo Principal</th>
-                            <th>Participaciones</th>
-                            <th class="text-end">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for investor in investor_funds %}
-                        {% with pos=investor.get_first_fund_position %}
-                        <tr>
-                            <td>
-                                <span class="badge bg-primary bg-opacity-10 fw-bold" style="font-size: 0.75rem; color: var(--dash-primary);">
-                                    INV-{{ investor.id|add:"500" }}
-                                </span>
-                            </td>
-                            <td>
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="avatar-circle">
-                                        {{ investor.user.get_full_name|default:investor.user.username|slice:":2"|upper }}
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold" style="color: var(--dash-primary);">
-                                            {{ investor.user.get_full_name|default:investor.user.username }}
-                                        </div>
-                                        <div class="small fw-bold text-muted" style="font-size: 0.75rem;">{{ investor.user.email }}</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="document-badge">{{ investor.document_id|default:"No registrado" }}</span>
-                            </td>
-                            <td>
-                                {% if pos %}
-                                    <span class="fund-tag">
-                                        <i class="bi bi-diamond-fill" style="font-size: 0.5rem; color: var(--dash-accent);"></i>
-                                        {{ pos.fund.name }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted small fw-bold">— Ninguno —</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if pos %}
-                                    <div class="badge-units">{{ pos.participations|floatformat:4 }}</div>
-                                    <div class="small fw-bold text-muted" style="font-size: 0.7rem;">Unidades</div>
-                                {% else %}
-                                    <span class="text-muted small fw-bold">—</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <div class="d-flex justify-content-end gap-2">
-                                    <a href="/investors/{{ investor.id }}/" class="btn-action-sm btn-action-view shadow-sm">
-                                        <i class="bi bi-eye-fill"></i> Expediente
-                                    </a>
-                                    <a href="{% url 'investors:buy_participations' %}?investor={{ investor.id }}" class="btn-action-sm btn-action-add shadow-sm">
-                                        <i class="bi bi-plus-lg fw-bold"></i> Suscribir
-                                    </a>
-                                    {% if user.is_staff %}
-                                    <form action="{% url 'hijack:acquire' %}" method="post" class="m-0 d-inline-block">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="user_pk" value="{{ investor.user.id }}">
-                                        <input type="hidden" name="next" value="/investors/{{ investor.id }}/">
-                                        <button type="submit" class="btn-action-sm btn-action-hijack shadow-sm">
-                                            <i class="bi bi-person-bounding-box"></i> Admin Login
-                                        </button>
-                                    </form>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        {% endwith %}
-                        {% empty %}
-                        <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
-                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style="width: 80px; height: 80px; background: #f1f5f9; border: 2px solid #e2e8f0;">
-                                    <i class="bi bi-people" style="font-size: 2.5rem; color: #94a3b8;"></i>
-                                </div>
-                                <h3 class="h4 fw-bold text-dark mb-2">No se encontraron inversores</h3>
-                                <p class="text-muted mb-4">Actualmente no existen clientes registrados en la plataforma.</p>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Patrimonio de inversores</p>
+        <p class="mt-3 text-3xl md:text-[2rem] font-semibold tabular">{{ stats.aum|floatformat:"2g" }} <span class="text-lg text-white/50">€</span></p>
+        <p class="mt-3 text-xs text-white/55">{% if overview and overview.nav > 0 %}Valor participación {{ overview.nav|floatformat:"4g" }} €{% else %}Sin valoración válida del fondo{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Inversores</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ stats.active }}<span class="text-base text-slate-400 font-medium"> / {{ stats.total }}</span></p>
+        <p class="mt-3 text-xs text-slate-400">Con posición / registrados{% if stats.new_this_month %} · <span class="text-emerald-700 font-semibold">+{{ stats.new_this_month }} este mes</span>{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Capital aportado</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ stats.invested|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400">Neto de reembolsos</p>
+    </div>
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1">
+        <p class="label">Ticket medio</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ stats.avg_ticket|floatformat:"2g" }} <span class="text-base text-slate-400">€</span></p>
+        <p class="mt-3 text-xs text-slate-400">
+            {% if stats.incomplete %}<button type="button" data-quick-filter="incomplete" class="text-amber-700 font-semibold hover:underline"><i class="bi bi-exclamation-circle"></i> {{ stats.incomplete }} perfil{{ stats.incomplete|pluralize:"es" }} incompleto{{ stats.incomplete|pluralize }}</button>{% else %}Todos los perfiles completos{% endif %}
+        </p>
     </div>
 </div>
 
+<!-- ============ GRÁFICAS ============ -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-4">
+    <div class="card xl:col-span-2 min-w-0">
+        <div class="card-head flex-wrap">
+            <div>
+                <h3 class="card-title">Crecimiento del fondo</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Capital captado, patrimonio a cierre de mes y número de inversores</p>
+            </div>
+            <div class="flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70" role="group" aria-label="Periodo">
+                <button type="button" data-range="6" class="range-btn status-btn">6M</button>
+                <button type="button" data-range="12" class="range-btn status-btn">1A</button>
+                <button type="button" data-range="0" class="range-btn status-btn is-active">Todo</button>
+            </div>
+        </div>
+        <div class="px-5 md:px-6 mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
+            <span class="flex items-center gap-2"><span class="w-5 h-0.5 bg-cotton-gold"></span>Patrimonio</span>
+            <span class="flex items-center gap-2"><span class="w-5 border-t-2 border-dashed border-cotton-ink"></span>Capital aportado</span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-slate-200"></span>Inversores</span>
+        </div>
+        <div class="p-3 md:p-5">
+            <div class="relative h-[260px] md:h-[300px]">
+                {% if growth_series %}<canvas id="growthChart"></canvas>
+                {% else %}<div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm"><i class="bi bi-graph-up text-3xl mb-2"></i>Aún no hay movimientos en el fondo.</div>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card min-w-0">
+        <div class="card-head">
+            <div>
+                <h3 class="card-title">Reparto del fondo</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Peso de cada inversor sobre el total</p>
+            </div>
+        </div>
+        {% if distribution %}
+        <div class="p-5 md:p-6">
+            <div class="relative w-48 h-48 mx-auto">
+                <canvas id="distributionChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                    <span id="distCenterLabel" class="label">Inversores</span>
+                    <span id="distCenterValue" class="text-2xl font-semibold tabular mt-1">{{ stats.active }}</span>
+                </div>
+            </div>
+            <ul id="distributionLegend" class="mt-6 space-y-2.5"></ul>
+            <p id="concentration" class="mt-5 pt-4 border-t border-cotton-line/60 text-xs text-slate-500"></p>
+        </div>
+        {% else %}
+        <div class="h-[300px] flex flex-col items-center justify-center text-slate-400 text-sm"><i class="bi bi-pie-chart text-3xl mb-2"></i>Ningún inversor tiene posición.</div>
+        {% endif %}
+    </div>
+</div>
+
+{{ growth_series|json_script:"growth-series" }}
+{{ distribution|json_script:"distribution-data" }}
+
+<!-- ============ LISTADO ============ -->
+<div class="card mt-4 min-w-0">
+    <!-- Barra de herramientas -->
+    <div class="p-4 md:p-5 flex flex-col lg:flex-row lg:items-center gap-3 border-b border-cotton-line/60">
+        <div class="relative flex-1 min-w-0">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="investorSearch" type="search" class="field pl-10" placeholder="Buscar por nombre, email, código o documento…" autocomplete="off">
+        </div>
+        <div class="flex gap-2 overflow-x-auto">
+            <div class="flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70 shrink-0" role="group" aria-label="Filtrar">
+                <button type="button" data-status="all" class="status-btn is-active">Todos <span class="tabular opacity-60">{{ stats.total }}</span></button>
+                <button type="button" data-status="active" class="status-btn">Con posición <span class="tabular opacity-60">{{ stats.active }}</span></button>
+                <button type="button" data-status="empty" class="status-btn">Sin posición</button>
+                <button type="button" data-status="incomplete" class="status-btn">Incompletos</button>
+            </div>
+            <select id="investorSort" class="field !h-11 !w-auto shrink-0" aria-label="Ordenar">
+                <option value="parts">Mayor posición</option>
+                <option value="value">Mayor valor</option>
+                <option value="pnl">Mejor resultado</option>
+                <option value="recent">Movimiento reciente</option>
+                <option value="joined">Alta más reciente</option>
+                <option value="name">Nombre A–Z</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Tabla escritorio -->
+    <div class="hidden lg:block overflow-x-auto">
+        <table class="w-full text-sm whitespace-nowrap">
+            <thead>
+                <tr class="text-left">
+                    <th class="label px-6 py-3 font-semibold">Inversor</th>
+                    <th class="label px-3 py-3 font-semibold hidden 2xl:table-cell">Documento</th>
+                    <th class="label px-3 py-3 font-semibold w-36">% del fondo</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Participaciones</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Aportado</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Valor</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Resultado</th>
+                    <th class="label px-3 py-3 font-semibold hidden 2xl:table-cell">Último mov.</th>
+                    <th class="label px-6 py-3 font-semibold text-right">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="investorTable" class="divide-y divide-cotton-line/60">
+            {% for row in rows %}
+                <tr class="inv-row group hover:bg-cotton-cream/60 transition-colors" {% include "investors/_investor_row_data.html" %}>
+                    <td class="px-6 py-3.5 max-w-[260px]">
+                        <a href="{% if row.investor.user_id == request.user.id %}{% url 'investors:manager_position' %}{% else %}{% url 'investors:investor_detail' row.investor.pk %}{% endif %}" class="flex items-center gap-3 min-w-0">
+                            <span class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold {% if row.investor.user.is_staff %}bg-cotton-gold text-cotton-ink{% else %}bg-cotton-ink text-white{% endif %}">{{ row.investor.user.get_full_name|default:row.investor.user.username|slice:":2"|upper }}</span>
+                            <span class="min-w-0">
+                                <span class="flex items-center gap-2">
+                                    <span class="font-semibold text-cotton-dark truncate group-hover:text-cotton-gold-dark">{{ row.investor.user.get_full_name|default:row.investor.user.username }}</span>
+                                    {% if row.investor.user.is_staff %}<span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-cotton-gold-dark text-[10px] font-bold uppercase tracking-wide">Gestor</span>{% endif %}
+                                    {% if not row.investor.user.is_active %}<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wide">Inactivo</span>{% endif %}
+                                </span>
+                                <span class="block text-xs text-slate-400 truncate">{{ row.investor.client_code|default:"—" }} · {{ row.investor.user.email|default:"sin email" }}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td class="px-3 py-3.5 hidden 2xl:table-cell">
+                        {% if row.investor.document_id %}<span class="text-xs font-mono text-slate-600">{{ row.investor.document_id }}</span>
+                        {% else %}<span class="text-xs text-amber-700"><i class="bi bi-exclamation-circle"></i> Falta</span>{% endif %}
+                    </td>
+                    <td class="px-3 py-3.5">
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 rounded-full bg-cotton-line/70 overflow-hidden"><div class="h-full rounded-full bg-cotton-gold" style="width: {{ row.weight|floatformat:'2u' }}%"></div></div>
+                            <span class="text-xs font-semibold tabular w-14 text-right">{{ row.weight|floatformat:2 }}%</span>
+                        </div>
+                    </td>
+                    <td class="px-3 py-3.5 text-right tabular font-medium">{{ row.participations|floatformat:"4g" }}</td>
+                    <td class="px-3 py-3.5 text-right tabular text-slate-600">{{ row.invested|floatformat:"2g" }} €</td>
+                    <td class="px-3 py-3.5 text-right tabular font-semibold">{{ row.value|floatformat:"2g" }} €</td>
+                    <td class="px-3 py-3.5 text-right tabular">
+                        {% if row.pnl is not None %}
+                            <span class="font-semibold {% if row.pnl >= 0 %}text-emerald-700{% else %}text-red-600{% endif %}">{% if row.pnl >= 0 %}+{% endif %}{{ row.pnl_pct|floatformat:2 }}%</span>
+                            <span class="block text-[11px] text-slate-400">{% if row.pnl >= 0 %}+{% endif %}{{ row.pnl|floatformat:"2g" }} €</span>
+                        {% else %}<span class="text-slate-300">—</span>{% endif %}
+                    </td>
+                    <td class="px-3 py-3.5 text-xs text-slate-500 hidden 2xl:table-cell">{% if row.last_movement %}{{ row.last_movement|date:"d/m/Y" }}{% else %}<span class="text-slate-300">—</span>{% endif %}</td>
+                    <td class="pl-3 pr-6 py-3.5">
+                        {% include "investors/_investor_actions.html" %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Tarjetas móvil / tablet -->
+    <div id="investorCards" class="lg:hidden divide-y divide-cotton-line/60">
+        {% for row in rows %}
+        <div class="inv-row p-4" {% include "investors/_investor_row_data.html" %}>
+            <a href="{% if row.investor.user_id == request.user.id %}{% url 'investors:manager_position' %}{% else %}{% url 'investors:investor_detail' row.investor.pk %}{% endif %}" class="flex items-center gap-3">
+                <span class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold {% if row.investor.user.is_staff %}bg-cotton-gold text-cotton-ink{% else %}bg-cotton-ink text-white{% endif %}">{{ row.investor.user.get_full_name|default:row.investor.user.username|slice:":2"|upper }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2">
+                        <span class="font-semibold truncate">{{ row.investor.user.get_full_name|default:row.investor.user.username }}</span>
+                        {% if row.investor.user.is_staff %}<span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-cotton-gold-dark text-[10px] font-bold uppercase">Gestor</span>{% endif %}
+                    </span>
+                    <span class="block text-xs text-slate-400 truncate">{{ row.investor.client_code|default:"—" }} · {{ row.investor.user.email|default:"sin email" }}</span>
+                </span>
+                <span class="text-right shrink-0">
+                    <span class="block text-sm font-semibold tabular">{{ row.value|floatformat:"2g" }} €</span>
+                    {% if row.pnl is not None %}<span class="block text-xs font-semibold tabular {% if row.pnl >= 0 %}text-emerald-700{% else %}text-red-600{% endif %}">{% if row.pnl >= 0 %}+{% endif %}{{ row.pnl_pct|floatformat:2 }}%</span>
+                    {% else %}<span class="block text-xs text-slate-300">—</span>{% endif %}
+                </span>
+            </a>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl bg-cotton-cream px-2 py-2"><p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Part.</p><p class="text-xs font-semibold tabular mt-0.5">{{ row.participations|floatformat:"2g" }}</p></div>
+                <div class="rounded-xl bg-cotton-cream px-2 py-2"><p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fondo</p><p class="text-xs font-semibold tabular mt-0.5">{{ row.weight|floatformat:2 }}%</p></div>
+                <div class="rounded-xl bg-cotton-cream px-2 py-2"><p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Aportado</p><p class="text-xs font-semibold tabular mt-0.5">{{ row.invested|floatformat:"0g" }} €</p></div>
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">
+                    {% if not row.profile_complete %}<span class="text-amber-700 font-semibold"><i class="bi bi-exclamation-circle"></i> Perfil incompleto</span>
+                    {% elif row.last_movement %}Último mov. {{ row.last_movement|date:"d/m/Y" }}{% else %}Sin movimientos{% endif %}
+                </span>
+                {% include "investors/_investor_actions.html" %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not rows %}
+    <div class="px-6 py-16 text-center">
+        <i class="bi bi-people text-4xl text-cotton-gold"></i>
+        <p class="mt-3 font-semibold">Todavía no hay inversores</p>
+        <a href="{% url 'investors:investor_create' %}" class="btn-primary mt-5"><i class="bi bi-person-plus"></i> Dar de alta el primero</a>
+    </div>
+    {% else %}
+    <div id="noResults" class="hidden px-6 py-14 text-center text-sm text-slate-400">
+        <i class="bi bi-search text-2xl block mb-2"></i>Ningún inversor coincide con la búsqueda.
+    </div>
+    <div class="px-5 md:px-6 py-3 border-t border-cotton-line/60 text-xs text-slate-400 flex justify-between">
+        <span id="resultCount">{{ stats.total }} inversor{{ stats.total|pluralize:"es" }}</span>
+        <span class="hidden sm:inline">Clic en un inversor para ver su ficha completa</span>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .status-btn { @apply px-3 h-9 rounded-lg text-xs font-semibold text-slate-500 whitespace-nowrap transition-colors hover:text-cotton-dark; }
+    .status-btn.is-active { @apply bg-cotton-ink text-white hover:text-white; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    // Búsqueda en tiempo real simple
-    document.getElementById('investorSearch').addEventListener('keyup', function() {
-        let searchValue = this.value.toLowerCase();
-        let rows = document.querySelectorAll('#investorsTable tbody tr');
-        
-        rows.forEach(row => {
-            let text = row.innerText.toLowerCase();
-            row.style.display = text.includes(searchValue) ? '' : 'none';
+(() => {
+    const search = document.getElementById('investorSearch');
+    const sort = document.getElementById('investorSort');
+    const empty = document.getElementById('noResults');
+    const counter = document.getElementById('resultCount');
+    const containers = [document.getElementById('investorTable'), document.getElementById('investorCards')].filter(Boolean);
+    let status = 'all';
+
+    const normalize = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const matchesStatus = (el) => {
+        if (status === 'active') return Number(el.dataset.parts) > 0;
+        if (status === 'empty') return Number(el.dataset.parts) <= 0;
+        if (status === 'incomplete') return el.dataset.complete === '0';
+        return true;
+    };
+    const sorters = {
+        parts: (a, b) => b.dataset.parts - a.dataset.parts,
+        value: (a, b) => b.dataset.value - a.dataset.value,
+        pnl: (a, b) => (Number(b.dataset.pnl || -Infinity)) - (Number(a.dataset.pnl || -Infinity)),
+        recent: (a, b) => (b.dataset.last || '').localeCompare(a.dataset.last || ''),
+        joined: (a, b) => (b.dataset.joined || '').localeCompare(a.dataset.joined || ''),
+        name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, 'es'),
+    };
+
+    const apply = () => {
+        const q = normalize(search.value.trim());
+        let visible = 0;
+        containers.forEach((box, i) => {
+            const rows = [...box.querySelectorAll('.inv-row')];
+            rows.sort(sorters[sort.value]).forEach((el) => box.appendChild(el));
+            rows.forEach((el) => {
+                const show = matchesStatus(el) && (!q || normalize(el.dataset.search).includes(q));
+                el.classList.toggle('hidden', !show);
+                if (show && i === 0) visible++;
+            });
         });
+        empty?.classList.toggle('hidden', visible > 0);
+        if (counter) counter.textContent = `${visible} inversor${visible === 1 ? '' : 'es'}`;
+    };
+
+    const setStatus = (value) => {
+        status = value;
+        document.querySelectorAll('.status-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.status === value));
+        apply();
+    };
+
+    search?.addEventListener('input', apply);
+    sort?.addEventListener('change', apply);
+    document.querySelectorAll('.status-btn').forEach((b) => b.addEventListener('click', () => setStatus(b.dataset.status)));
+    document.querySelectorAll('[data-quick-filter]').forEach((b) => b.addEventListener('click', () => setStatus(b.dataset.quickFilter)));
+
+    // Exportar a CSV lo que se ve en pantalla
+    document.getElementById('exportCsv')?.addEventListener('click', () => {
+        const rows = [...document.querySelectorAll('#investorTable .inv-row:not(.hidden)')];
+        const header = ['Código', 'Nombre', 'Email', 'Documento', 'Participaciones', '% fondo', 'Aportado €', 'Valor €', 'Resultado €', 'Último movimiento'];
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = rows.map((el) => [el.dataset.code, el.dataset.name, el.dataset.email, el.dataset.doc, el.dataset.parts, el.dataset.weight, el.dataset.invested, el.dataset.value, el.dataset.pnl, el.dataset.last].map(esc).join(';'));
+        const blob = new Blob(['﻿' + [header.map(esc).join(';'), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `inversores-${new Date().toISOString().slice(0, 10)}.csv` });
+        a.click();
+        URL.revokeObjectURL(a.href);
     });
 
+    apply();
+
+    // ============ GRÁFICAS ============
+    if (!window.Chart) return;
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.color = '#94A3B8';
+    const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const pct = (v) => `${eur(v, 2)}%`;
+
+    const growthEl = document.getElementById('growthChart');
+    if (growthEl) {
+        const all = JSON.parse(document.getElementById('growth-series').textContent);
+        const monthLabel = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+        const g = growthEl.getContext('2d').createLinearGradient(0, 0, 0, 300);
+        g.addColorStop(0, 'rgba(197,160,89,0.28)');
+        g.addColorStop(1, 'rgba(197,160,89,0)');
+        const chart = new Chart(growthEl, {
+            data: {
+                labels: [],
+                datasets: [
+                    { type: 'line', label: 'Patrimonio', data: [], borderColor: '#C5A059', backgroundColor: g, fill: true, tension: 0.3, borderWidth: 2.25, pointRadius: 0, pointHoverRadius: 5, spanGaps: true, yAxisID: 'y', order: 1 },
+                    { type: 'line', label: 'Capital aportado', data: [], borderColor: '#06142A', borderDash: [5, 5], borderWidth: 1.5, stepped: true, pointRadius: 0, yAxisID: 'y', order: 2 },
+                    { type: 'bar', label: 'Inversores', data: [], backgroundColor: 'rgba(148,163,184,0.22)', hoverBackgroundColor: 'rgba(148,163,184,0.4)', borderRadius: 6, maxBarThickness: 28, yAxisID: 'y1', order: 3 },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#06142A', padding: 12, cornerRadius: 10,
+                        callbacks: { label: (c) => c.dataset.yAxisID === 'y1' ? ` Inversores: ${c.parsed.y}` : ` ${c.dataset.label}: ${eur(c.parsed.y)} €` },
+                    },
+                },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 4 : 10, font: { size: 11 } } },
+                    y: { position: 'right', beginAtZero: true, grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: (v) => `${eur(v / 1000, 0)}k` } },
+                    y1: { position: 'left', beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { precision: 0, maxTicksLimit: 5, font: { size: 11 } }, suggestedMax: Math.max(...all.map((p) => p.investors), 1) * 2.2 },
+                },
+            },
+        });
+        const draw = (months) => {
+            const s = months ? all.slice(-months) : all;
+            chart.data.labels = s.map((p) => monthLabel(p.m));
+            chart.data.datasets[0].data = s.map((p) => p.capital);
+            chart.data.datasets[1].data = s.map((p) => p.contributed);
+            chart.data.datasets[2].data = s.map((p) => p.investors);
+            chart.update();
+        };
+        document.querySelectorAll('.range-btn').forEach((b) => b.addEventListener('click', () => {
+            document.querySelectorAll('.range-btn').forEach((x) => x.classList.toggle('is-active', x === b));
+            draw(Number(b.dataset.range));
+        }));
+        draw(0);
+    }
+
+    const distEl = document.getElementById('distributionChart');
+    if (distEl) {
+        const dist = JSON.parse(document.getElementById('distribution-data').textContent);
+        const palette = ['#06142A', '#C5A059', '#1E3A5F', '#E5C992', '#475569', '#A68646', '#CBD5E1'];
+        const colors = dist.map((d, i) => d.label.startsWith('Resto') ? '#E2E8F0' : palette[i % palette.length]);
+        const centerLabel = document.getElementById('distCenterLabel');
+        const centerValue = document.getElementById('distCenterValue');
+        const resetCenter = () => { centerLabel.textContent = 'Inversores'; centerValue.textContent = '{{ stats.active }}'; };
+        const focus = (i) => { centerLabel.textContent = dist[i].label.split(' ')[0]; centerValue.textContent = pct(dist[i].weight); };
+
+        const donut = new Chart(distEl, {
+            type: 'doughnut',
+            data: { labels: dist.map((d) => d.label), datasets: [{ data: dist.map((d) => d.weight), backgroundColor: colors, borderWidth: 0, spacing: 2, borderRadius: 3, hoverOffset: 6 }] },
+            options: {
+                cutout: '76%',
+                layout: { padding: 6 },
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                onHover: (_, els) => (els.length ? focus(els[0].index) : resetCenter()),
+            },
+        });
+        distEl.addEventListener('mouseleave', resetCenter);
+
+        const legend = document.getElementById('distributionLegend');
+        dist.forEach((d, i) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-center gap-3 text-sm cursor-default rounded-lg -mx-2 px-2 py-1 hover:bg-cotton-cream';
+            li.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i]}"></span>
+                <span class="flex-1 min-w-0 truncate"></span>
+                <span class="text-xs text-slate-400 tabular">${eur(d.value, 0)} €</span>
+                <span class="w-14 text-right font-semibold tabular">${pct(d.weight)}</span>`;
+            li.children[1].textContent = d.label;
+            if (d.manager) li.children[1].insertAdjacentHTML('beforeend', ' <span class="text-[10px] font-bold uppercase text-cotton-gold-dark">Gestor</span>');
+            li.addEventListener('mouseenter', () => { focus(i); donut.setActiveElements([{ datasetIndex: 0, index: i }]); donut.update(); });
+            li.addEventListener('mouseleave', () => { resetCenter(); donut.setActiveElements([]); donut.update(); });
+            legend.appendChild(li);
+        });
+
+        const top3 = dist.filter((d) => !d.label.startsWith('Resto')).slice(0, 3).reduce((a, d) => a + d.weight, 0);
+        document.getElementById('concentration').innerHTML =
+            `<i class="bi bi-info-circle text-cotton-gold"></i> Los ${Math.min(3, dist.length)} mayores inversores concentran el <strong class="text-cotton-dark">${pct(top3)}</strong> del fondo.`;
+    }
+})();
 </script>
 {% endblock %}

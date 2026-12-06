@@ -1,0 +1,85 @@
+{% extends "gestor/layout.html" %}
+{% block title %}Invitación · {{ invitation.first_name }}{% endblock %}
+{% block breadcrumb %}Gestión · Invitaciones{% endblock %}
+{% block page_title %}Carta de invitación{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'investors:invitations' %}" class="btn-icon" title="Volver" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+<button type="button" class="btn-soft" onclick="window.print()"><i class="bi bi-printer"></i><span class="hidden md:inline">Imprimir / PDF</span></button>
+{% if invitation.is_draft %}
+<form method="post" action="{% url 'investors:invitation_save' invitation.pk %}">
+    {% csrf_token %}
+    <button type="submit" name="action" value="save" class="btn-gold"><i class="bi bi-bookmark-check"></i> Guardar invitación</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="no-print grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+    <section class="card overflow-hidden min-w-0 order-2 2xl:order-1">
+        <div class="card-head"><div><h2 class="card-title">Vista previa</h2><p class="text-xs text-slate-400 mt-0.5">Invitación personal · formato A4{% if regulation_pages %} · Reglamento NOR-01 desde la página 3{% endif %}</p></div><span class="text-[11px] font-semibold text-slate-400">{{ invitation_page_count }} páginas</span></div>
+        <div class="preview-scroll"><div class="preview-sheet">{% include "investors/report_welcome_doc.html" with invitation_mode=True %}{% include "investors/_invitation_regulation_pages.html" %}</div></div>
+    </section>
+    <aside class="space-y-4 min-w-0 order-1 2xl:order-2 2xl:sticky 2xl:top-[96px]">
+        <section class="card p-5">
+            <p class="label">Destinatario</p>
+            <div class="mt-3 flex items-center gap-3">
+                <span class="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink font-semibold flex items-center justify-center">{{ invitation.first_name|slice:":1"|upper }}</span>
+                <div class="min-w-0"><p class="font-semibold truncate">{{ invitation.first_name }}</p><p class="text-xs text-slate-500 truncate">{{ invitation.email|default:"sin email" }}</p></div>
+            </div>
+        </section>
+        {% if not invitation.sent_at %}
+        <section class="card p-5">
+            <p class="label">Enviar invitación</p>
+            <form method="post" action="{% url 'investors:invitation_send' invitation.pk %}" class="mt-3" onsubmit="return confirm('¿Confirmas el envío de esta invitación al correo indicado?')">
+                {% csrf_token %}
+                <label for="invitation-email" class="block text-xs font-semibold text-slate-600 mb-1.5">Correo del destinatario</label>
+                <input id="invitation-email" type="email" name="email" value="{{ invitation.email }}" required class="field" placeholder="nombre@ejemplo.com">
+                <button type="submit" class="btn-gold w-full mt-3"><i class="bi bi-send"></i> Enviar invitación</button>
+            </form>
+        </section>
+        {% endif %}
+        <section class="card p-5">
+            <p class="label">Invitación</p>
+            <dl class="mt-3 space-y-3 text-sm">
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Motivo</dt><dd class="font-semibold text-right">{{ invitation.get_purpose_display }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Referencia</dt><dd class="font-semibold text-cotton-gold-dark">{{ invitation.reference }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Fondo</dt><dd class="font-semibold text-right">{{ invitation.fund.name|default:"Sin seleccionar" }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">Estado</dt><dd class="text-right">{% include "investors/_invitation_status.html" %}{% if invitation.sent_at %}<span class="block text-xs text-slate-500 mt-1">{{ invitation.sent_at|date:"d/m/Y H:i" }}</span>{% endif %}</dd></div>
+            </dl>
+            {% if invitation.is_draft %}
+            <a href="{% url 'investors:invitation_delete' invitation.pk %}" class="inline-flex gap-1 mt-4 text-xs font-semibold text-red-600 hover:underline"><i class="bi bi-trash"></i> Eliminar borrador</a>
+            {% elif not invitation.sent_at %}
+            <form method="post" action="{% url 'investors:invitation_save' invitation.pk %}" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" name="action" value="draft" class="text-xs font-semibold text-slate-600 hover:underline">Volver a borrador</button>
+            </form>
+            {% endif %}
+        </section>
+        <section class="card p-5 text-xs text-slate-500 leading-relaxed"><i class="bi bi-info-circle text-cotton-gold-dark"></i> {% if invitation.sent_at %}El proveedor aceptó el envío; esto no confirma la entrega.{% elif invitation.saved_at %}La invitación está guardada y aún no se ha enviado.{% else %}Puedes guardar esta invitación sin enviarla.{% endif %} La carta no acredita una inversión.</section>
+        {% if regulation_pages %}
+        <section class="card p-5 text-xs text-amber-900 leading-relaxed">
+            <p><strong>Anexo pendiente de revisión.</strong> El reglamento es una propuesta: indica cobro el 31 de enero y gestión proporcional al tiempo. Revísalo antes de compartirlo.</p>
+            <p class="mt-2">El anexo se incluye al imprimir o guardar como PDF, no al enviar por correo desde este panel.</p>
+        </section>
+        {% endif %}
+    </aside>
+</div>
+<div class="print-only">{% include "investors/report_welcome_doc.html" with invitation_mode=True %}{% include "investors/_invitation_regulation_pages.html" %}</div>
+{% endblock %}
+{% block head %}
+<style>
+    .preview-scroll { overflow-x: auto; background: #EEF0F3; padding: 32px 16px; }
+    .preview-sheet { width: 210mm; margin: 0 auto; background: #fff; box-shadow: 0 10px 30px rgba(6,20,42,.12); }
+    .pl-page.pl-regulation-page { padding: 0; }
+    .pl-regulation-page img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .print-only { display: none; }
+    @media print {
+        @page { size: A4; margin: 0; }
+        #sidebar, header, .no-print, #sideOverlay { display: none !important; }
+        .lg\:pl-72 { padding-left: 0 !important; }
+        main { padding: 0 !important; }
+        html, body { background: white !important; margin: 0 !important; padding: 0 !important; }
+        .print-only { display: block !important; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+</style>
+{% endblock %}

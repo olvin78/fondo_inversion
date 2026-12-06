@@ -1,0 +1,205 @@
+{% extends "gestor/layout.html" %}
+
+{% block title %}Comunicaciones{% endblock %}
+{% block breadcrumb %}Gestión · Bandeja con inversores{% endblock %}
+{% block page_title %}Comunicaciones{% endblock %}
+
+{% block topbar_actions %}
+    <button type="button" class="btn-gold" onclick="document.getElementById('newMessageDialog').showModal()"><i class="bi bi-pencil-square"></i><span class="hidden sm:inline">Nuevo comunicado</span></button>
+{% endblock %}
+
+{% block content %}
+{% with opened=request.GET.c %}
+
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <a href="?status=pending" class="card p-4 md:p-5 {% if summary.pending %}bg-cotton-ink border-cotton-ink text-white{% endif %} relative overflow-hidden hover:-translate-y-0.5 transition-transform">
+        <p class="label {% if summary.pending %}!text-white/45{% endif %}">Pendientes de respuesta</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular {% if summary.pending %}text-cotton-gold{% endif %}">{{ summary.pending }}</p>
+        <p class="mt-2 text-xs {% if summary.pending %}text-white/55{% else %}text-slate-400{% endif %}">{% if summary.pending %}Inversores esperando tu respuesta{% else %}Todo respondido{% endif %}</p>
+    </a>
+    <a href="?status=answered" class="card p-4 md:p-5 hover:-translate-y-0.5 transition-transform">
+        <p class="label">Respondidos</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ summary.answered }}</p>
+        <p class="mt-2 text-xs text-slate-400">Consultas de inversores atendidas</p>
+    </a>
+    <a href="?status=sent" class="card p-4 md:p-5 hover:-translate-y-0.5 transition-transform">
+        <p class="label">Comunicados enviados</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ summary.sent }}</p>
+        <p class="mt-2 text-xs text-slate-400">Iniciados por el gestor</p>
+    </a>
+    <div class="card p-4 md:p-5">
+        <p class="label">Mensajes este mes</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ summary.this_month }}</p>
+        <p class="mt-2 text-xs text-slate-400">{{ summary.total }} conversacion{{ summary.total|pluralize:"es" }} en total</p>
+    </div>
+</div>
+
+<!-- ============ BANDEJA ============ -->
+<div class="card mt-4 overflow-hidden grid grid-cols-1 lg:grid-cols-[380px_1fr] min-h-[640px]">
+
+    <!-- Lista de conversaciones -->
+    <aside class="min-w-0 border-r border-cotton-line/60 flex flex-col {% if opened %}hidden lg:flex{% endif %}">
+        <form method="get" class="p-4 space-y-3 border-b border-cotton-line/60">
+            <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
+            <input type="hidden" name="status" value="{{ status }}">
+            <div class="relative">
+                <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="search" name="q" value="{{ q }}" class="field pl-10" placeholder="Buscar inversor, asunto o texto…">
+            </div>
+            <div class="flex gap-2">
+                <div class="flex flex-1 gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70 overflow-x-auto" role="group" aria-label="Estado">
+                    {% for value, label in status_choices %}
+                    <button type="submit" name="status" value="{{ value }}" class="st-btn {% if status == value %}is-active{% endif %}">{{ label }}{% if value == 'pending' and summary.pending %} <span class="ml-0.5 px-1.5 rounded-full bg-cotton-gold text-cotton-ink text-[10px]">{{ summary.pending }}</span>{% endif %}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            <select name="category" class="field !h-10" onchange="this.form.submit()" aria-label="Categoría">
+                <option value="">Todas las categorías</option>
+                {% for value, label in category_choices %}<option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </form>
+
+        <ul class="flex-1 overflow-y-auto max-h-[720px] divide-y divide-cotton-line/50">
+            {% for t in threads %}
+            {% with inv=t.root.investor.user %}
+            <li>
+                <a href="?{% if querystring %}{{ querystring }}&{% endif %}c={{ t.root.pk }}" class="flex gap-3 px-4 py-3.5 transition-colors {% if selected and selected.root.pk == t.root.pk %}bg-cotton-cream lg:shadow-[inset_3px_0_0_#C5A059]{% else %}hover:bg-cotton-cream/60{% endif %}">
+                    <span class="relative w-10 h-10 shrink-0 rounded-full bg-cotton-ink text-white text-xs font-semibold flex items-center justify-center">
+                        {{ inv.get_full_name|default:inv.username|slice:":2"|upper }}
+                        {% if t.pending %}<span class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-cotton-gold border-2 border-white"></span>{% endif %}
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="flex items-baseline justify-between gap-2">
+                            <span class="text-sm truncate {% if t.pending %}font-bold text-cotton-dark{% else %}font-semibold{% endif %}">{{ inv.get_full_name|default:inv.username }}</span>
+                            <span class="text-[11px] text-slate-400 shrink-0">{{ t.last.created_at|date:"d M" }}</span>
+                        </span>
+                        <span class="block text-[13px] truncate {% if t.pending %}text-cotton-dark font-medium{% else %}text-slate-600{% endif %}">{{ t.root.subject }}</span>
+                        <span class="block text-xs text-slate-400 truncate mt-0.5">{% if t.last.sender.is_staff %}Tú: {% endif %}{{ t.last.message|truncatechars:80 }}</span>
+                        <span class="mt-1.5 flex items-center gap-1.5">
+                            {% include "investors/_comm_category.html" with c=t.root %}
+                            {% if t.reply_count %}<span class="text-[10px] text-slate-400"><i class="bi bi-chat"></i> {{ t.reply_count }}</span>{% endif %}
+                            {% if t.root.attachment %}<i class="bi bi-paperclip text-[11px] text-slate-400"></i>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            </li>
+            {% endwith %}
+            {% empty %}
+            <li class="px-6 py-16 text-center text-sm text-slate-400">
+                <i class="bi bi-inbox text-3xl block mb-2"></i>
+                {% if q or category or status %}Nada coincide con los filtros.<br><a href="{% url 'investors:communication_list' %}" class="text-cotton-gold-dark font-semibold">Limpiar filtros</a>{% else %}Todavía no hay comunicaciones.{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </aside>
+
+    <!-- Conversación -->
+    <section class="min-w-0 flex flex-col bg-cotton-cream/40 {% if not opened %}hidden lg:flex{% endif %}">
+        {% if selected %}
+        {% with inv=selected.root.investor %}
+        <header class="px-4 md:px-6 py-4 bg-white border-b border-cotton-line/60 flex items-start gap-3">
+            <a href="?{{ querystring }}" class="lg:hidden btn-icon shrink-0" aria-label="Volver a la bandeja"><i class="bi bi-arrow-left"></i></a>
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    {% include "investors/_comm_category.html" with c=selected.root %}
+                    <span class="text-[11px] font-mono text-slate-400">{{ selected.root.identifier }}</span>
+                    {% if selected.pending %}<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold uppercase">Pendiente</span>{% endif %}
+                </div>
+                <h2 class="mt-1.5 text-lg font-semibold leading-snug">{{ selected.root.subject }}</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Con <a href="{% url 'investors:investor_detail' inv.pk %}" class="font-semibold text-cotton-dark hover:text-cotton-gold-dark">{{ inv.user.get_full_name|default:inv.user.username }}</a> · {{ inv.client_code }} · {{ inv.user.email }}</p>
+            </div>
+            <a href="{% url 'investors:investor_detail' inv.pk %}" class="btn-icon shrink-0 hidden sm:inline-flex" title="Ficha del inversor" aria-label="Ficha del inversor"><i class="bi bi-person"></i></a>
+        </header>
+
+        <div id="thread" class="flex-1 overflow-y-auto max-h-[560px] px-4 md:px-6 py-6 space-y-5">
+            {% for m in selected.messages %}
+            {% with mine=m.sender.is_staff %}
+            <div class="flex {% if mine %}justify-end{% endif %}">
+                <div class="max-w-[85%] md:max-w-[75%]">
+                    <div class="flex items-center gap-2 mb-1.5 text-[11px] text-slate-400 {% if mine %}justify-end{% endif %}">
+                        <span class="font-semibold text-slate-500">{% if mine %}{{ m.sender.get_full_name|default:m.sender.username }} · Gestor{% else %}{{ m.sender.get_full_name|default:m.sender.username }}{% endif %}</span>
+                        <span>{{ m.created_at|date:"d M Y, H:i" }}</span>
+                    </div>
+                    <div class="px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words {% if mine %}bg-cotton-ink text-white rounded-tr-md{% else %}bg-white border border-cotton-line/70 rounded-tl-md{% endif %}">{{ m.message }}</div>
+                    {% if m.attachment %}
+                    <a href="{{ m.attachment.url }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-cotton-line/70 text-xs font-semibold hover:border-cotton-gold {% if mine %}float-right{% endif %}">
+                        <i class="bi bi-file-earmark-text text-cotton-gold-dark"></i> Ver adjunto
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+
+        <form method="post" action="{% url 'investors:communication_reply' selected.root.pk %}" enctype="multipart/form-data" class="p-4 md:p-5 bg-white border-t border-cotton-line/60">
+            {% csrf_token %}
+            <input type="hidden" name="subject" value="RE: {{ selected.root.subject|truncatechars:240 }}">
+            <input type="hidden" name="category" value="{{ selected.root.category }}">
+            <textarea name="message" rows="3" required class="field !h-auto py-3 resize-y" placeholder="Escribe tu respuesta a {{ inv.user.first_name|default:inv.user.username }}…"></textarea>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 cursor-pointer hover:text-cotton-dark">
+                    <i class="bi bi-paperclip text-base"></i><span id="fileName">Adjuntar documento</span>
+                    <input type="file" name="attachment" class="hidden" onchange="document.getElementById('fileName').textContent = this.files[0]?.name || 'Adjuntar documento'">
+                </label>
+                <button class="btn-primary"><i class="bi bi-send"></i> Enviar respuesta</button>
+            </div>
+        </form>
+        {% endwith %}
+        {% else %}
+        <div class="flex-1 flex flex-col items-center justify-center text-center p-10 text-slate-400">
+            <i class="bi bi-chat-square-text text-4xl text-cotton-gold"></i>
+            <p class="mt-3 font-semibold text-cotton-dark">Selecciona una conversación</p>
+            <p class="mt-1 text-sm">o envía un nuevo comunicado a un inversor.</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endwith %}
+
+<!-- ============ NUEVO COMUNICADO ============ -->
+<dialog id="newMessageDialog" class="rounded-2xl p-0 w-[min(440px,92vw)] shadow-2xl">
+    <form method="dialog" class="p-6" id="newMessageForm">
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <h3 class="text-lg font-semibold">Nuevo comunicado</h3>
+                <p class="text-sm text-slate-500 mt-1">Elige el inversor al que quieres escribir.</p>
+            </div>
+            <button type="button" class="btn-icon" onclick="this.closest('dialog').close()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <label class="label block mt-5 mb-2" for="newMessageInvestor">Inversor</label>
+        <select id="newMessageInvestor" class="field" required>
+            <option value="">Selecciona…</option>
+            {% for i in investors %}<option value="{% url 'investors:communicate_investor' i.pk %}">{{ i.user.get_full_name|default:i.user.username }} · {{ i.client_code }}</option>{% endfor %}
+        </select>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="btn-soft" onclick="this.closest('dialog').close()">Cancelar</button>
+            <button type="submit" class="btn-primary" id="newMessageGo">Continuar <i class="bi bi-arrow-right"></i></button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .st-btn { @apply flex-1 px-2.5 h-8 rounded-lg text-xs font-semibold text-slate-500 whitespace-nowrap transition-colors hover:text-cotton-dark; }
+    .st-btn.is-active { @apply bg-cotton-ink text-white hover:text-white; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    // La conversación abierta empieza mostrando el último mensaje.
+    const thread = document.getElementById('thread');
+    if (thread) thread.scrollTop = thread.scrollHeight;
+
+    document.getElementById('newMessageForm')?.addEventListener('submit', (e) => {
+        const url = document.getElementById('newMessageInvestor').value;
+        if (!url) { e.preventDefault(); return; }
+        window.location.href = url;
+    });
+})();
+</script>
+{% endblock %}

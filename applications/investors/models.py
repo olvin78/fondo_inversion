@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from decimal import Decimal
 from django.core.exceptions import ValidationError
@@ -7,6 +8,41 @@ from core.utils.decimal import quantize_4, round4
 
 
 User = get_user_model()
+
+
+class Invitation(models.Model):
+    PURPOSES = [
+        ("PARTICIPATE", "Participar en el proyecto"),
+        ("MEETING", "Reunión"),
+        ("COLLABORATE", "Colaboración"),
+        ("OTHER", "Otro"),
+    ]
+
+    first_name = models.CharField("Nombre", max_length=80)
+    email = models.EmailField("Correo electrónico", blank=True)
+    purpose = models.CharField("Motivo", max_length=20, choices=PURPOSES)
+    fund = models.ForeignKey("funds.Fund", verbose_name="Fondo", null=True, blank=True, on_delete=models.PROTECT, related_name="invitations")
+    notes = models.TextField("Notas internas", blank=True, max_length=1000)
+    saved_at = models.DateTimeField("Fecha de guardado", null=True, blank=True)
+    sent_at = models.DateTimeField("Fecha de envío", null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="created_invitations")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "Borrador de invitación"
+        verbose_name_plural = "Borradores de invitación"
+
+    def __str__(self):
+        return f"{self.first_name} · {self.get_purpose_display()}"
+
+    @property
+    def reference(self):
+        return f"INVIT-{self.pk:06d}" if self.pk else ""
+
+    @property
+    def is_draft(self):
+        return self.saved_at is None and self.sent_at is None
 
 
 # =========================
@@ -165,7 +201,7 @@ class InvestorFund(models.Model):
 
     def apply_transaction(self, transaction):
         """
-        Aplica una transacción BUY o SELL al inversor
+        Aplica una transacción BUY/BONUS (suman) o SELL (resta) al inversor
         y sincroniza las participaciones del fondo
         """
 
@@ -175,10 +211,12 @@ class InvestorFund(models.Model):
                 "Las participaciones deben ser mayores que cero."
             )
 
-        if transaction.transaction_type == "BUY":
+        if transaction.transaction_type in ("BUY", "BONUS"):
 
             # 🔒 Bloquear nuevas aportaciones si el fondo está cerrado
-            if not self.fund.is_open:
+            # (BONUS no es una aportacion: se asigna aunque el fondo este cerrado)
+            # (una anulacion tampoco: deshace un reembolso aunque el fondo este cerrado)
+            if transaction.transaction_type == "BUY" and not self.fund.is_open and not transaction.reversal_of_id:
                 raise ValidationError(
                     "El fondo está cerrado y no acepta nuevas aportaciones."
                 )
@@ -267,8 +305,26 @@ class InvestorFundTransaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     reference = models.CharField(
-        max_length=64,
+        max_length=255,
         blank=True
+    )
+
+    # Correccion de errores sin borrar: un movimiento contrario enlazado al original.
+    reversal_of = models.OneToOneField(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reversal",
+        help_text="Movimiento que este anula",
+    )
+    note = models.CharField(max_length=255, blank=True, help_text="Motivo (anulaciones)")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
     )
 
     class Meta:
@@ -314,6 +370,7 @@ class Notification(models.Model):
         ("MONTHLY", "Informe mensual"),
         ("BUY_REPORT", "Reporte de compra"),
         ("SELL_REPORT", "Reporte de venta"),
+        ("CUSTOM", "Informe personalizado"),
     ]
 
     investor = models.ForeignKey(
@@ -338,6 +395,7 @@ class Notification(models.Model):
 
     STATUS_CHOICES = [
         ("DRAFT", "Borrador"),
+        ("PUBLISHED", "Publicado en el panel"),
         ("SENT", "Enviado"),
         ("ERROR", "Error"),
     ]

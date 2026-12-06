@@ -1,0 +1,521 @@
+{% extends "gestor/layout.html" %}
+{# Pantalla comun de ordenes del gestor: suscripcion (mode=buy) y reembolso (mode=sell). #}
+
+{% block title %}{% if mode == 'buy' %}Suscripción{% else %}Reembolso{% endif %}{% endblock %}
+{% block breadcrumb %}Gestión · Nueva orden{% endblock %}
+{% block page_title %}{% if mode == 'buy' %}Nueva suscripción{% else %}Nuevo reembolso{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+    <div class="flex gap-1 p-1 rounded-xl bg-white border border-cotton-line/70" role="tablist" aria-label="Tipo de orden">
+        <a href="{% url 'investors:buy_participations' %}" class="order-tab {% if mode == 'buy' %}is-active{% endif %}"><i class="bi bi-arrow-down-left"></i><span class="hidden sm:inline">Suscripción</span></a>
+        <a href="{% url 'investors:sell_participations' %}" class="order-tab {% if mode == 'sell' %}is-active{% endif %}"><i class="bi bi-arrow-up-right"></i><span class="hidden sm:inline">Reembolso</span></a>
+    </div>
+{% endblock %}
+
+{% block content %}
+{% if fee_recipient_missing %}
+<div class="mb-4 flex items-start gap-3 px-4 py-3 rounded-xl border bg-red-50 border-red-200 text-red-700 text-sm">
+    <i class="bi bi-x-octagon mt-0.5"></i>
+    <span>No existe el usuario configurado para cobrar las comisiones (<code>FUND_FEE_RECIPIENT</code>). Las suscripciones se rechazarán hasta que lo crees o corrijas la configuración.</span>
+</div>
+{% endif %}
+
+<form method="post" id="orderForm" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="investor" id="investorInput">
+    <input type="hidden" name="fund" id="fundInput">
+
+    <div class="space-y-4 min-w-0">
+        <!-- ============ 1. INVERSOR ============ -->
+        <section class="card p-5 md:p-6">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="step-title"><span class="step-num">1</span>Inversor</h2>
+                <button type="button" id="changeInvestor" class="hidden text-xs font-semibold text-cotton-gold-dark hover:underline">Cambiar</button>
+            </div>
+
+            <div id="investorPicker" class="mt-4">
+                <div class="relative">
+                    <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="search" id="investorSearch" class="field pl-10" placeholder="Buscar por nombre, email, código o DNI…" autocomplete="off">
+                </div>
+                <ul id="investorList" class="mt-3 max-h-[300px] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2"></ul>
+            </div>
+
+            <div id="investorSelected" class="hidden mt-4 flex items-center gap-4 p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70">
+                <span id="selAvatar" class="w-12 h-12 shrink-0 rounded-full bg-cotton-ink text-white font-semibold flex items-center justify-center"></span>
+                <div class="min-w-0 flex-1">
+                    <p class="font-semibold truncate"><span id="selName"></span> <span id="selManager" class="hidden ml-1 px-1.5 py-0.5 rounded-md bg-amber-50 text-cotton-gold-dark text-[10px] font-bold uppercase align-middle">Gestor</span></p>
+                    <p class="text-xs text-slate-500 truncate" id="selMeta"></p>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="label">Posición actual</p>
+                    <p class="mt-1 font-semibold tabular" id="selPosition">—</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 2. FONDO ============ -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">2</span>Fondo</h2>
+            <div id="fundList" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- ============ 3. IMPORTE ============ -->
+        <section class="card p-5 md:p-6">
+            <h2 class="step-title"><span class="step-num">3</span>{% if mode == 'buy' %}Importe a invertir{% else %}Participaciones a reembolsar{% endif %}</h2>
+
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_260px] gap-4">
+                <div>
+                    <label class="label block mb-2" for="mainInput">{% if mode == 'buy' %}Importe bruto{% else %}Participaciones{% endif %}</label>
+                    <div class="money">
+                        {% if mode == 'buy' %}<span class="text-slate-400 font-semibold text-lg">€</span>{% endif %}
+                        <input id="mainInput" name="{% if mode == 'buy' %}amount{% else %}participations{% endif %}" type="number" inputmode="decimal" step="any" min="0" placeholder="0" class="money-input tabular" required>
+                        {% if mode == 'sell' %}<span class="text-slate-400 text-xs font-semibold">part.</span>{% endif %}
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2" id="quickChips">
+                        {% if mode == 'buy' %}
+                            <button type="button" class="chip" data-amount="1000">1.000 €</button>
+                            <button type="button" class="chip" data-amount="5000">5.000 €</button>
+                            <button type="button" class="chip" data-amount="10000">10.000 €</button>
+                            <button type="button" class="chip" data-amount="25000">25.000 €</button>
+                            <button type="button" class="chip" data-amount="50000">50.000 €</button>
+                        {% else %}
+                            <button type="button" class="chip" data-share="0.25">25%</button>
+                            <button type="button" class="chip" data-share="0.5">50%</button>
+                            <button type="button" class="chip" data-share="0.75">75%</button>
+                            <button type="button" class="chip" data-share="1">Todo</button>
+                        {% endif %}
+                    </div>
+                    <p id="mainHint" class="mt-3 text-xs text-slate-400"></p>
+                </div>
+                <div>
+                    <label class="label block mb-2" for="navInput">Valor de la participación</label>
+                    <div class="money !h-[60px]">
+                        <input id="navInput" name="nav_price" type="number" inputmode="decimal" step="any" min="0" placeholder="0,0000" class="money-input !text-xl tabular" required>
+                        <span class="text-slate-400 text-xs font-semibold">€</span>
+                    </div>
+                    <button type="button" id="resetNav" class="mt-2 text-xs font-semibold text-cotton-gold-dark hover:underline hidden"><i class="bi bi-arrow-counterclockwise"></i> Usar valor actual del fondo</button>
+                    <p id="navWarning" class="mt-2 text-xs text-amber-700 hidden"></p>
+                </div>
+            </div>
+
+            <!-- Valoracion del dia: el precio de la orden sale del capital real de hoy -->
+            <div id="valBox" class="mt-5 rounded-2xl border border-cotton-line bg-cotton-cream/60 hidden">
+                <label class="flex items-start gap-3 p-4 cursor-pointer">
+                    <input type="checkbox" id="valToggle" class="mt-1 w-4 h-4 accent-[#0B1F3A]">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold">Registrar la valoración de hoy con esta orden</span>
+                        <span class="block text-xs text-slate-500 mt-0.5" id="valToggleHint">Introduce el capital actual de los brókers y la orden se hará al valor de participación de hoy.</span>
+                    </span>
+                </label>
+                <div id="valFields" class="hidden px-4 pb-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="label block mb-1.5" for="valIb">Interactive Brokers (en euros)</label>
+                            <div class="money !h-12"><span class="text-slate-400 font-semibold">€</span><input id="valIb" name="val_ib" type="number" inputmode="decimal" step="any" min="0" placeholder="0,00" class="money-input !text-lg tabular" disabled></div>
+                            <p class="mt-1 text-[11px] text-slate-400" id="valIbLast"></p>
+                        </div>
+                        <div>
+                            <label class="label block mb-1.5" for="valBn">Binance (en euros)</label>
+                            <div class="money !h-12"><span class="text-slate-400 font-semibold">€</span><input id="valBn" name="val_binance" type="number" inputmode="decimal" step="any" min="0" placeholder="0,00" class="money-input !text-lg tabular" disabled></div>
+                            <p class="mt-1 text-[11px] text-slate-400" id="valBnLast"></p>
+                        </div>
+                    </div>
+                    <p class="mt-2 text-[11px] text-slate-500"><i class="bi bi-currency-euro"></i> Pon siempre el saldo <b>en euros</b> (en Binance elige mostrar el valor en EUR).</p>
+                    <label class="mt-3 flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="valIncludes" name="val_includes" value="1" class="mt-0.5 w-4 h-4 accent-[#0B1F3A]" disabled>
+                        <span id="valIncludesText">{% if mode == 'buy' %}El capital que he puesto <b>ya incluye</b> el dinero que ha ingresado este inversor.{% else %}El capital que he puesto <b>ya descuenta</b> el dinero que se devuelve a este inversor.{% endif %}</span>
+                    </label>
+                    <dl class="mt-4 pt-3 border-t border-cotton-line/70 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs" id="valCalc">
+                        <dt class="text-slate-500">Capital antes de la orden</dt><dd class="text-right tabular" id="vcGross">—</dd>
+                        <dt class="text-slate-500">Comisión de gestión pendiente</dt><dd class="text-right tabular text-cotton-gold-dark" id="vcFee">—</dd>
+                        <dt class="text-slate-500">Patrimonio neto</dt><dd class="text-right tabular" id="vcNet">—</dd>
+                        <dt class="text-slate-500">Participaciones</dt><dd class="text-right tabular" id="vcParts">—</dd>
+                        <dt class="font-semibold">Valor de la participación hoy</dt><dd class="text-right tabular font-semibold" id="vcNav">—</dd>
+                    </dl>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ============ RESUMEN / TICKET ============ -->
+    <aside class="xl:sticky xl:top-[96px] min-w-0">
+        <div class="card overflow-hidden">
+            <div class="px-6 pt-6 pb-5 bg-cotton-ink text-white relative overflow-hidden">
+                <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-cotton-gold/15 blur-2xl"></div>
+                <p class="label !text-white/45">{% if mode == 'buy' %}Orden de suscripción{% else %}Orden de reembolso{% endif %}</p>
+                <p class="mt-3 text-[2rem] leading-none font-semibold tabular whitespace-nowrap" id="ticketMain">0,00 <span class="text-lg text-white/50">{% if mode == 'buy' %}part.{% else %}€{% endif %}</span></p>
+                <p class="mt-2 text-xs text-white/55">{% if mode == 'buy' %}Participaciones que recibirá el inversor{% else %}Importe a devolver al inversor{% endif %}</p>
+            </div>
+
+            <dl class="px-6 py-5 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Inversor</dt><dd class="font-semibold text-right truncate" id="tInvestor">—</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Fondo</dt><dd class="font-semibold text-right truncate" id="tFund">—</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Valor participación</dt><dd class="font-semibold tabular" id="tNav">—</dd></div>
+                <div class="border-t border-dashed border-cotton-line pt-3"></div>
+                {% if mode == 'buy' %}
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Importe bruto</dt><dd class="tabular" id="tGross">0,00 €</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Comisión de entrada (<span id="tFeePct">{{ fee_percent }}</span>%)</dt><dd class="tabular text-cotton-gold-dark" id="tFee">−0,00 €</dd></div>
+                <div class="flex justify-between gap-4 text-base"><dt class="font-semibold">Inversión neta</dt><dd class="font-semibold tabular" id="tNet">0,00 €</dd></div>
+                {% else %}
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Participaciones</dt><dd class="tabular" id="tParts">0,0000</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Coste medio</dt><dd class="tabular" id="tAvg">—</dd></div>
+                <div class="flex justify-between gap-4 text-base"><dt class="font-semibold">Resultado de la venta</dt><dd class="font-semibold tabular" id="tPnl">—</dd></div>
+                {% endif %}
+            </dl>
+
+            <div class="mx-6 mb-5 p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70">
+                <p class="label">Posición tras la operación</p>
+                <div class="mt-2 flex items-center gap-2 text-sm tabular">
+                    <span id="tBefore" class="text-slate-500">0,0000</span>
+                    <i class="bi bi-arrow-right text-cotton-gold-dark"></i>
+                    <span id="tAfter" class="font-semibold">0,0000</span>
+                    <span class="text-slate-400 text-xs">part.</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-400" id="tWeight"></p>
+            </div>
+
+            {% if mode == 'buy' %}
+            <p class="mx-6 mb-5 text-xs text-slate-500 flex gap-2" id="feeNote"><i class="bi bi-award text-cotton-gold-dark"></i><span></span></p>
+            {% endif %}
+
+            <div class="px-6 pb-6">
+                <p id="formError" class="hidden mb-3 text-xs font-semibold text-red-600"></p>
+                <button type="button" id="reviewBtn" class="btn-primary w-full !h-12 disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                    Revisar y confirmar <i class="bi bi-shield-check"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ============ CONFIRMACIÓN ============ -->
+    <dialog id="confirmDialog" class="rounded-2xl p-0 w-[min(460px,92vw)] shadow-2xl">
+        <div class="p-6">
+            <span class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl {% if mode == 'buy' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}"><i class="bi {% if mode == 'buy' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></span>
+            <h3 class="mt-4 text-lg font-semibold">Confirmar {% if mode == 'buy' %}suscripción{% else %}reembolso{% endif %}</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed" id="confirmText"></p>
+            <label class="mt-5 flex items-start gap-3 text-sm text-slate-600 cursor-pointer">
+                <input type="checkbox" id="confirmCheck" class="mt-0.5 w-4 h-4 accent-cotton-gold">
+                <span>{% if mode == 'buy' %}He verificado que el dinero se ha recibido y los datos son correctos.{% else %}He verificado la solicitud del inversor y los datos son correctos.{% endif %}</span>
+            </label>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class="btn-soft" id="cancelConfirm">Cancelar</button>
+                <button type="submit" class="btn-primary disabled:opacity-40" id="submitBtn" disabled>Ejecutar orden</button>
+            </div>
+        </div>
+    </dialog>
+</form>
+
+{{ investors_data|json_script:"investors-data" }}
+{{ funds_data|json_script:"funds-data" }}
+{{ order_config|json_script:"order-config" }}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .order-tab { @apply inline-flex items-center gap-2 h-8 px-3 rounded-lg text-xs font-semibold text-slate-500 transition-colors hover:text-cotton-dark; }
+    .order-tab.is-active { @apply bg-cotton-ink text-white hover:text-white; }
+    .step-title { @apply flex items-center text-[15px] font-semibold text-cotton-dark; }
+    .step-num { @apply inline-flex items-center justify-center w-6 h-6 mr-2.5 rounded-full bg-cotton-ink text-cotton-gold text-[11px] font-bold; }
+    .money { @apply flex items-center gap-2 h-[68px] px-4 rounded-2xl border border-cotton-line bg-cotton-cream transition focus-within:border-cotton-gold focus-within:ring-4 focus-within:ring-cotton-gold/15 focus-within:bg-white; }
+    .money-input { @apply flex-1 min-w-0 bg-transparent border-0 outline-none text-[1.75rem] font-semibold text-cotton-dark; }
+    .chip { @apply h-8 px-3 rounded-lg border border-cotton-line bg-white text-xs font-semibold text-slate-500 transition-colors hover:border-cotton-gold hover:text-cotton-dark; }
+    .pick { @apply w-full flex items-center gap-3 p-3 rounded-xl border border-cotton-line/70 bg-white text-left transition-colors hover:border-cotton-gold; }
+    .fund-card { @apply w-full text-left p-4 rounded-2xl border border-cotton-line bg-white transition-colors hover:border-cotton-gold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-cotton-line; }
+    .fund-card.is-active { @apply border-cotton-ink ring-2 ring-cotton-ink/10 bg-cotton-cream; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const investors = JSON.parse(document.getElementById('investors-data').textContent);
+    const funds = JSON.parse(document.getElementById('funds-data').textContent);
+    const cfg = JSON.parse(document.getElementById('order-config').textContent);
+    const BUY = cfg.mode === 'buy';
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(v);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+    const num = (el) => { const v = parseFloat(String(el.value).replace(',', '.')); return Number.isFinite(v) && v > 0 ? v : 0; };
+
+    const state = { investor: null, fund: null };
+    const mainInput = $('mainInput');
+    const navInput = $('navInput');
+
+    // ---------- Inversor ----------
+    const renderInvestors = () => {
+        const q = norm($('investorSearch').value.trim());
+        const list = $('investorList');
+        const matches = investors.filter((i) => !q || norm(`${i.name} ${i.email} ${i.code} ${i.doc}`).includes(q));
+        list.innerHTML = matches.length ? '' : `<li class="md:col-span-2 py-8 text-center text-sm text-slate-400">${BUY ? 'Ningún inversor coincide.' : 'Ningún inversor con posición coincide.'}</li>`;
+        matches.forEach((i) => {
+            const li = document.createElement('li');
+            const parts = Object.values(i.positions).reduce((a, p) => a + p.parts, 0);
+            li.innerHTML = `<button type="button" class="pick">
+                <span class="w-9 h-9 shrink-0 rounded-full ${i.manager ? 'bg-cotton-gold text-cotton-ink' : 'bg-cotton-ink text-white'} text-[11px] font-semibold flex items-center justify-center">${esc(initials(i.name))}</span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${esc(i.name)}</span><span class="block text-[11px] text-slate-400 truncate">${esc(i.code)} · ${esc(i.email || 'sin email')}</span></span>
+                <span class="text-[11px] text-slate-400 tabular shrink-0">${parts ? `${fmt(parts, 2)} part.` : 'Sin posición'}</span>
+            </button>`;
+            li.firstElementChild.addEventListener('click', () => selectInvestor(i));
+            list.appendChild(li);
+        });
+    };
+    const selectInvestor = (i) => {
+        state.investor = i;
+        $('investorInput').value = i ? i.id : '';
+        $('investorPicker').classList.toggle('hidden', !!i);
+        $('investorSelected').classList.toggle('hidden', !i);
+        $('changeInvestor').classList.toggle('hidden', !i);
+        if (i) {
+            $('selAvatar').textContent = initials(i.name);
+            $('selName').textContent = i.name;
+            $('selManager').classList.toggle('hidden', !i.manager);
+            $('selMeta').textContent = [i.code, i.email, i.doc].filter(Boolean).join(' · ');
+            // En reembolsos, si solo tiene posición en un fondo, se selecciona solo.
+            if (!BUY) {
+                const held = Object.keys(i.positions);
+                if (held.length === 1) selectFund(funds.find((f) => String(f.id) === held[0]));
+                else if (state.fund && !i.positions[state.fund.id]) selectFund(null);
+            }
+        } else {
+            $('investorSearch').focus();
+        }
+        renderFunds();
+        update();
+    };
+    $('investorSearch').addEventListener('input', renderInvestors);
+    $('changeInvestor').addEventListener('click', () => selectInvestor(null));
+
+    // ---------- Fondo ----------
+    const renderFunds = () => {
+        const box = $('fundList');
+        box.innerHTML = funds.length ? '' : '<p class="text-sm text-slate-400">No hay fondos creados.</p>';
+        funds.forEach((f) => {
+            const pos = state.investor?.positions[f.id];
+            const blocked = BUY ? !f.is_open : !pos;
+            const reason = BUY ? 'Cerrado a aportaciones' : 'Sin posición en este fondo';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `fund-card ${state.fund?.id === f.id ? 'is-active' : ''}`;
+            btn.disabled = blocked && !!(BUY || state.investor);
+            btn.innerHTML = `<div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0"><p class="font-semibold truncate">${esc(f.name)}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">${f.valuation_date ? `Valorado el ${new Date(f.valuation_date + 'T00:00:00').toLocaleDateString('es-ES')}` : 'Sin valoraciones'}</p></div>
+                    <span class="w-5 h-5 shrink-0 rounded-full border-2 ${state.fund?.id === f.id ? 'border-cotton-ink bg-cotton-ink shadow-[inset_0_0_0_3px_#fff]' : 'border-cotton-line'}"></span>
+                </div>
+                <div class="mt-3 flex items-end justify-between gap-3">
+                    <div><p class="label">Valor part.</p><p class="mt-1 font-semibold tabular">${f.nav ? `${fmt(f.nav, 4)} €` : '—'}</p></div>
+                    <p class="text-[11px] text-right ${btn.disabled ? 'text-red-500 font-semibold' : f.valuation_outdated ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}">
+                        ${btn.disabled ? reason : f.valuation_outdated ? '<i class="bi bi-exclamation-triangle"></i> Valoración no es de hoy' : '<i class="bi bi-check-circle"></i> Valorado hoy'}
+                        ${pos ? `<span class="block text-slate-400 font-medium">${fmt(pos.parts, 4)} part. del inversor</span>` : ''}
+                    </p>
+                </div>`;
+            btn.addEventListener('click', () => selectFund(f));
+            box.appendChild(btn);
+        });
+    };
+    const selectFund = (f) => {
+        state.fund = f || null;
+        $('fundInput').value = f ? f.id : '';
+        if (f) navInput.value = f.nav ? f.nav : '';
+        $('valBox').classList.toggle('hidden', !f);
+        if (f) {
+            $('valIbLast').textContent = f.valuation_date ? `Última valoración: ${fmt(f.last_ib)} €` : '';
+            $('valBnLast').textContent = f.valuation_date ? `Última valoración: ${fmt(f.last_binance)} €` : '';
+            // Si la valoracion no es de hoy, se propone registrarla con la orden.
+            setValuation(!!f.valuation_outdated && f.participations > 0);
+        }
+        renderFunds();
+        update();
+    };
+
+    // ---------- Valoración de hoy ----------
+    const valFields = ['valIb', 'valBn', 'valIncludes'];
+    const valOn = () => !!state.fund && $('valToggle').checked;
+    function setValuation(on) {
+        $('valToggle').checked = on;
+        $('valFields').classList.toggle('hidden', !on);
+        valFields.forEach((id) => { $(id).disabled = !on; });  // deshabilitados no se envian
+        navInput.readOnly = on;
+        navInput.classList.toggle('opacity-60', on);
+        if (!on && state.fund) navInput.value = state.fund.nav || '';
+        update();
+    }
+    $('valToggle').addEventListener('change', (e) => { setValuation(e.target.checked); if (e.target.checked) $('valIb').focus(); });
+    ['valIb', 'valBn'].forEach((id) => $(id).addEventListener('input', update));
+    $('valIncludes').addEventListener('change', update);
+
+    const r4 = (v) => Math.round(v * 10000) / 10000;
+    // Igual que fees.pending_after_today(): pendiente anterior + devengo de los dias sin valorar.
+    const pendingFor = (f, gross) => {
+        const a = f.accrual || { pending_before: 0, rate: 0, days: 0 };
+        const base = gross - a.pending_before;
+        const accrual = base > 0 && a.days ? r4(base * a.rate * a.days / 365) : 0;
+        return Math.max(r4(a.pending_before + accrual - (a.paid_today || 0)), 0);
+    };
+    // Igual que orders.nav_before_order().
+    function valuationNav() {
+        const f = state.fund;
+        const gross = num($('valIb')) + num($('valBn'));
+        const includes = $('valIncludes').checked;
+        const qty = num(mainInput);
+        const P = f.participations;
+        let before = gross, parts = P;
+        if (includes && BUY) before = gross - qty;
+        if (includes && !BUY) parts = P - qty;
+        const pending = pendingFor(f, before);
+        const net = before - pending;
+        const nav = gross && parts > 0 && net > 0 ? r4(net / parts) : 0;
+        return { gross, before, pending, net, parts, nav };
+    }
+    function renderValuation() {
+        if (!valOn()) return null;
+        const v = valuationNav();
+        navInput.value = v.nav ? v.nav.toFixed(4) : '';
+        $('vcGross').textContent = v.gross ? `${fmt(v.before)} €` : '—';
+        $('vcFee').textContent = v.gross ? `−${fmt(v.pending)} €` : '—';
+        $('vcNet').textContent = v.gross ? `${fmt(v.net)} €` : '—';
+        $('vcParts').textContent = fmt(v.parts, 4);
+        $('vcNav').textContent = v.nav ? `${fmt(v.nav, 4)} €` : '—';
+        return v;
+    }
+
+    // ---------- Importe ----------
+    document.querySelectorAll('#quickChips .chip').forEach((c) => c.addEventListener('click', () => {
+        if (BUY) mainInput.value = c.dataset.amount;
+        else {
+            const pos = state.investor && state.fund && state.investor.positions[state.fund.id];
+            if (!pos) return;
+            const share = parseFloat(c.dataset.share);
+            mainInput.value = share === 1 ? pos.parts : Math.floor(pos.parts * share * 10000) / 10000;
+        }
+        update();
+    }));
+    mainInput.addEventListener('input', update);
+    navInput.addEventListener('input', update);
+    $('resetNav').addEventListener('click', () => { if (state.fund) { navInput.value = state.fund.nav; update(); } });
+
+    // ---------- Cálculo y validación ----------
+    function compute() {
+        const val = renderValuation();
+        const nav = num(navInput);
+        const feeRate = state.fund ? state.fund.fee_rate : cfg.feeRate;
+        const value = num(mainInput);
+        const pos = (state.investor && state.fund && state.investor.positions[state.fund.id]) || { parts: 0, avg: 0 };
+        let error = '';
+        let r;
+        if (BUY) {
+            const fee = Math.round(value * feeRate * 10000) / 10000;
+            const net = value - fee;
+            const parts = nav ? Math.round((net / nav) * 10000) / 10000 : 0;
+            r = { nav, gross: value, fee, net, parts, before: pos.parts, after: pos.parts + parts };
+        } else {
+            const parts = value;
+            const amount = Math.round(parts * nav * 10000) / 10000;
+            const pnl = pos.avg ? (nav - pos.avg) * parts : null;
+            if (parts > pos.parts + 1e-9) error = `Solo tiene ${fmt(pos.parts, 4)} participaciones en este fondo.`;
+            r = { nav, parts, amount, pnl, avg: pos.avg, before: pos.parts, after: Math.max(pos.parts - parts, 0) };
+        }
+        if (!state.investor) error = error || 'Selecciona un inversor.';
+        else if (!state.fund) error = error || 'Selecciona un fondo.';
+        else if (!value) error = error || (BUY ? 'Indica el importe.' : 'Indica las participaciones.');
+        else if (val && !val.gross) error = error || 'Indica el capital de los brókers (en euros).';
+        else if (val && !val.nav) error = error || 'Con ese capital el valor de la participación no es válido. Revisa las cifras.';
+        else if (!nav) error = error || 'Indica el valor de la participación.';
+        r.valuation = val;
+        return { ...r, error };
+    }
+
+    function update() {
+        const r = compute();
+        const f = state.fund;
+        $('tInvestor').textContent = state.investor?.name || '—';
+        if (state.investor) {
+            const all = Object.values(state.investor.positions).reduce((a, p) => a + p.parts, 0);
+            $('selPosition').textContent = f
+                ? `${fmt(r.before, 4)} part. en ${f.name}`
+                : all ? `${fmt(all, 4)} part.` : 'Sin posición';
+        }
+        $('tFund').textContent = f?.name || '—';
+        $('tNav').textContent = r.nav ? `${fmt(r.nav, 4)} €` : '—';
+        $('tBefore').textContent = fmt(r.before, 4);
+        $('tAfter').textContent = fmt(r.after, 4);
+        if (f && f.participations) {
+            const totalAfter = f.participations + (BUY ? r.parts : -r.parts);
+            $('tWeight').textContent = totalAfter > 0 ? `${fmt((r.after / totalAfter) * 100, 2)}% del fondo tras la operación` : '';
+        } else $('tWeight').textContent = '';
+
+        if (BUY) {
+            $('ticketMain').innerHTML = `${fmt(r.parts, 4)} <span class="text-lg text-white/50">part.</span>`;
+            $('tGross').textContent = `${fmt(r.gross)} €`;
+            $('tFee').textContent = `−${fmt(r.fee)} €`;
+            if (f) $('tFeePct').textContent = fmt(f.fee_rate * 100, 2).replace(/,00$/, '');
+            $('tNet').textContent = `${fmt(r.net)} €`;
+            const note = $('feeNote');
+            const recipient = f ? f.fee_recipient : cfg.feeRecipient;
+            if (note) note.lastElementChild.textContent = recipient
+                ? `La comisión (${fmt(r.fee)} €) se abona a ${recipient} en participaciones del fondo.`
+                : 'No hay destinatario configurado para la comisión.';
+            $('mainHint').textContent = r.gross ? `Se invierten ${fmt(r.net)} € netos tras la comisión de entrada.` : '';
+        } else {
+            $('ticketMain').innerHTML = `${fmt(r.amount || 0)} <span class="text-lg text-white/50">€</span>`;
+            $('tParts').textContent = fmt(r.parts, 4);
+            $('tAvg').textContent = r.avg ? `${fmt(r.avg, 4)} €` : '—';
+            const pnl = $('tPnl');
+            pnl.textContent = r.pnl === null || !r.parts ? '—' : `${r.pnl >= 0 ? '+' : ''}${fmt(r.pnl)} €`;
+            pnl.className = `font-semibold tabular ${r.pnl > 0 ? 'text-emerald-700' : r.pnl < 0 ? 'text-red-600' : ''}`;
+            $('mainHint').textContent = r.before ? `Disponible: ${fmt(r.before, 4)} participaciones (${fmt(r.before * (r.nav || 0))} €).` : '';
+        }
+
+        // Aviso si el valor introducido se aleja del último valor del fondo
+        const warn = $('navWarning');
+        const diff = f && f.nav && r.nav ? Math.abs(r.nav / f.nav - 1) : 0;
+        $('resetNav').classList.toggle('hidden', valOn() || !f || !f.nav || Math.abs(r.nav - f.nav) < 1e-9);
+        if (f && !f.nav) { warn.textContent = 'El fondo no tiene un valor de participación registrado: introdúcelo manualmente.'; warn.classList.remove('hidden'); }
+        else if (diff > 0.02) { warn.textContent = `Difiere un ${fmt(diff * 100, 1)}% del último valor del fondo (${fmt(f.nav, 4)} €).`; warn.classList.remove('hidden'); }
+        else if (f && f.valuation_outdated && !valOn()) { warn.textContent = 'La última valoración del fondo no es de hoy. Comprueba que el valor está actualizado.'; warn.classList.remove('hidden'); }
+        else warn.classList.add('hidden');
+
+        const showError = r.error && (mainInput.value || navInput.value) && state.investor && state.fund;
+        $('formError').textContent = showError ? r.error : '';
+        $('formError').classList.toggle('hidden', !showError);
+        $('reviewBtn').disabled = !!r.error;
+        return r;
+    }
+
+    // ---------- Confirmación ----------
+    const dialog = $('confirmDialog');
+    $('reviewBtn').addEventListener('click', () => {
+        const r = update();
+        if (r.error) return;
+        $('confirmText').innerHTML = BUY
+            ? `Vas a suscribir <b>${fmt(r.gross)} €</b> para <b>${esc(state.investor.name)}</b> en <b>${esc(state.fund.name)}</b> a ${fmt(r.nav, 4)} € por participación. Recibirá <b>${fmt(r.parts, 4)} participaciones</b> (comisión ${fmt(r.fee)} €).`
+            : `Vas a reembolsar <b>${fmt(r.parts, 4)} participaciones</b> de <b>${esc(state.investor.name)}</b> en <b>${esc(state.fund.name)}</b> a ${fmt(r.nav, 4)} €. Importe a devolver: <b>${fmt(r.amount)} €</b>.`;
+        if (r.valuation) $('confirmText').innerHTML += `<br><br><i class="bi bi-calendar-check"></i> Se guardará también la <b>valoración de hoy</b>: capital ${fmt(r.valuation.gross)} € en brókers${$('valIncludes').checked ? (BUY ? ' (ya incluye este ingreso)' : ' (ya descuenta este reembolso)') : ''}.`;
+        $('confirmCheck').checked = false;
+        $('submitBtn').disabled = true;
+        dialog.showModal();
+    });
+    $('confirmCheck').addEventListener('change', (e) => { $('submitBtn').disabled = !e.target.checked; });
+    $('cancelConfirm').addEventListener('click', () => dialog.close());
+    $('orderForm').addEventListener('submit', (e) => {
+        if (compute().error || !$('confirmCheck').checked) { e.preventDefault(); return; }
+        $('submitBtn').disabled = true;
+        $('submitBtn').innerHTML = '<i class="bi bi-hourglass-split"></i> Procesando…';
+    });
+
+    // ---------- Estado inicial ----------
+    renderInvestors();
+    const preInvestor = investors.find((i) => i.id === cfg.selectedInvestor);
+    const selectable = BUY ? funds.filter((f) => f.is_open) : funds;
+    const preFund = funds.find((f) => f.id === cfg.selectedFund) || (selectable.length === 1 ? selectable[0] : null);
+    if (preFund && (BUY ? preFund.is_open : true)) selectFund(preFund);
+    if (preInvestor) selectInvestor(preInvestor);
+    renderFunds();
+    update();
+})();
+</script>
+{% endblock %}

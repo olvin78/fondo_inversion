@@ -208,7 +208,7 @@
                 <label class="form-label fw-semibold">Correo de destino</label>
                 <div class="send-modal-input-group">
                     <i class="bi bi-envelope"></i>
-                    <input type="email" id="sendNotificationEmail" class="form-control" placeholder="correo@dominio.com" value="" required>
+                    <input type="email" id="sendNotificationEmail" class="form-control" placeholder="correo@dominio.com" value="" required{% if not request.user.is_staff %} readonly title="Los informes se envían a tu email registrado"{% endif %}>
                 </div>
                 <div class="small text-muted mt-2">Puedes editar el correo si el inversor lo ha actualizado.</div>
             </div>
@@ -283,7 +283,7 @@
                         setTimeout(() => { window.location.reload(); }, 1200);
                     } else {
                         const data = await response.json();
-                        alert(data.detail || "No se pudo enviar el aviso.");
+                        alert(data.detail || (data.error === "only_own_email" ? "Solo puedes enviar el informe a tu email registrado." : data.error === "no_email" ? "Tu cuenta no tiene email registrado." : "No se pudo enviar el aviso."));
                     }
                 } catch (err) {
                     alert("Error de conexion.");

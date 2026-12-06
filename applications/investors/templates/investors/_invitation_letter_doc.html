@@ -1,0 +1,125 @@
+{% load static l10n %}
+<div class="pl-page">
+    <div class="pl-mast">
+        <div class="pl-brand"><span class="pl-mark">F</span><div><div class="pl-name">Fondo<b>Capital</b></div><span class="pl-tag">Fondo familiar privado</span></div></div>
+        <div class="pl-mast-r">Confidencial · Invitación personal</div>
+    </div>
+    <div class="pl-head">
+        <div class="pl-to"><b>{{ invitation.first_name }}</b>Invitación personal{% if invitation.fund %}<br>{{ invitation.fund.name }}{% endif %}</div>
+        <div class="pl-date">Oiartzun (Gipuzkoa)<br><b>{{ invitation.created_at|date:"j \d\e F \d\e Y" }}</b></div>
+    </div>
+    <div class="pl-kicker">Carta de invitación</div>
+    <div class="pl-title">Una conversación para conocernos</div>
+    <div class="pl-cols">
+        <div class="pl-body">
+            <p class="pl-dear">Hola, {{ invitation.first_name }}:</p>
+            <p>Soy Olvin Duarte Bermúdez y me gustaría invitarte a conocer {% if invitation.fund %}{{ invitation.fund.name }}{% else %}FondoCapital{% endif %}, nuestro proyecto de inversión privada.</p>
+            {% if invitation.purpose == 'COLLABORATE' %}
+            <p>Me haría ilusión conversar contigo sobre cómo podríamos colaborar y conocer tus ideas, intereses y experiencia.</p>
+            {% elif invitation.purpose == 'MEETING' %}
+            <p>Me gustaría proponerte una reunión para presentarte el proyecto y responder a las preguntas que tengas.</p>
+            {% elif invitation.purpose == 'PARTICIPATE' %}
+            <p>Me gustaría explicarte cómo funciona el proyecto y conversar, sin compromiso, sobre la posibilidad de que participes como inversor.{% if invitation_fee_calendar %} Si más adelante decides invertir, la <b>aportación inicial mínima es de 100 €</b>.{% endif %}</p>
+            {% else %}
+            <p>Me gustaría compartir contigo nuestra forma de trabajar y ver qué intereses tenemos en común.</p>
+            {% endif %}
+            <p>Antes de invertir, nos gusta entender bien en qué ponemos el dinero. Por eso usamos herramientas como TIKR, una suscripción que nos ayuda a seguir de cerca a las empresas y a revisar sus resultados cuando los publican.</p>
+            <p>Si te interesa saber más, dímelo y te cuento. No hace falta que aportes nada ni que te comprometas a participar.</p>
+            <p>Un saludo,</p>
+            <div class="pl-sign pl-sign-invitation">
+                <div><div class="pl-sign-script">Olvin Duarte Bermúdez</div><div class="pl-sign-line"><b>Gestor de FondoCapital</b>Fondo familiar privado</div></div>
+                <div class="pl-seal pl-seal-invitation">Fondo<span>FC</span>Capital</div>
+            </div>
+        </div>
+        <aside class="pl-side">
+            <img class="pl-photo" src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Olvin Duarte Bermúdez, gestor">
+            <div class="pl-side-name">Olvin Duarte Bermúdez</div>
+            <div class="pl-side-role">Gestor</div>
+            <div class="pl-side-list">
+                <b>Correo</b><span>duarteolvin30@gmail.com</span>
+                <b>Web</b><span>fondocapital.olvinduarte.com</span>
+                <b>Sede</b><span>20180 Oiartzun (Gipuzkoa)</span>
+                {% if invitation.fund %}<b>Proyecto</b><span>{{ invitation.fund.name }}</span>{% endif %}
+            </div>
+        </aside>
+    </div>
+    <div class="pl-values">
+        <div><span>I</span><b>Prudencia</b>Una relación construida con responsabilidad.</div>
+        <div><span>II</span><b>Transparencia</b>Información clara antes de tomar decisiones.</div>
+        <div><span>III</span><b>Cercanía</b>Una conversación directa y personal.</div>
+    </div>
+    <div class="pl-foot"><span><b>FondoCapital</b> · Fondo familiar privado · Confidencial</span><span>Página 1 de {{ invitation_page_count|default:2 }}</span></div>
+</div>
+<div class="pl-page pl-invite-detail">
+    <div class="pl-mast">
+        <div class="pl-brand"><span class="pl-mark">F</span><div><div class="pl-name">Fondo<b>Capital</b></div><span class="pl-tag">Fondo familiar privado</span></div></div>
+        <div class="pl-mast-r">Información para conocernos</div>
+    </div>
+    <div class="pl-kicker">El proyecto en breve</div>
+    <div class="pl-title">Cómo invertimos y qué conviene saber</div>
+    {% if invitation_allocation %}
+    <section class="pl-invite-allocation">
+        <h2 class="pl-h2">¿En qué invertimos?</h2>
+        <p>Así se reparte la estrategia de {{ invitation.fund.name }} por tipo de activo.</p>
+        <div class="pl-alloc-strip" aria-hidden="true">
+            {% for asset in invitation_allocation %}
+            <span class="pl-alloc-{{ asset.product_type|lower }}" style="width:{{ asset.percentage|unlocalize }}%"></span>
+            {% endfor %}
+        </div>
+        <table class="pl-alloc-key" aria-label="Reparto orientativo por tipo de activo">
+            <tbody>
+                {% for asset in invitation_allocation %}
+                <tr>
+                    <th scope="row"><i class="pl-alloc-{{ asset.product_type|lower }}" aria-hidden="true"></i>{% if asset.product_type == 'STOCK' %}Acciones de empresas{% else %}{{ asset.get_product_type_display }}{% endif %}</th>
+                    <td>{{ asset.percentage|floatformat:"-2" }}&nbsp;%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="pl-alloc-note">Reparto orientativo. La cartera real puede tener otros pesos.</p>
+    </section>
+    {% endif %}
+    <section class="pl-invite-section">
+        <h2>De euros a participaciones</h2>
+        <p class="pl-invite-copy">Con cada aportación compras participaciones. El <b>valor liquidativo (NAV)</b> es el valor de una participación: el patrimonio neto del fondo dividido entre todas sus participaciones.</p>
+        <div class="pl-invite-formula">
+            <b>Valor de tu inversión = tus participaciones × NAV vigente</b>
+            <span>Si el NAV sube o baja, el valor de tu inversión cambia con él.</span>
+        </div>
+        <p class="pl-invite-copy pl-invite-private"><b>Área privada.</b> Si te incorporas al fondo, podrás ver cuántas participaciones tienes y cuánto valen según la última valoración.</p>
+    </section>
+    {% if invitation_fee_calendar %}
+    <section class="pl-invite-section">
+        <div class="pl-invite-example">
+            <h3>Ejemplo de una aportación <span>NAV de 10 € por participación</span></h3>
+            <dl class="pl-invite-example-grid">
+                <div><dt>Aportación</dt><dd>100 €</dd></div>
+                <div><dt>Comisión de entrada</dt><dd>−1 €</dd></div>
+                <div><dt>Importe invertido</dt><dd>99 €</dd></div>
+                <div><dt>Participaciones</dt><dd>9,90</dd></div>
+            </dl>
+            <p>Con 99 € compras 9,90 participaciones a un NAV de 10 €. El 1 % de entrada se aplica a cada nueva aportación.</p>
+        </div>
+    </section>
+    <section class="pl-invite-section">
+        <h2>Qué comisiones se aplican</h2>
+        <dl class="pl-invite-fees">
+            <div><dt><strong>1 %</strong> Gestión anual</dt><dd>Sobre el valor neto de tu posición al cierre, tengas o no ganancias.</dd></div>
+            <div><dt><strong>15 %</strong> Sobre ganancias</dt><dd>Solo sobre tu ganancia anual. Si no tienes ganancias, no se aplica.</dd></div>
+            <div><dt><strong>0 %</strong> Por retirada</dt><dd>Si retiras capital, no pagas comisión de salida.</dd></div>
+        </dl>
+    </section>
+    <section class="pl-invite-section">
+        <h2>Calendario del cierre 2026</h2>
+        <div class="pl-invite-calendar">
+            <div><span>Fecha de cierre</span><b>{{ invitation_fee_calendar.closing|date:"d/m/Y" }}</b></div>
+            <div><span>Aviso en tu espacio privado</span><b>{{ invitation_fee_calendar.notice|date:"d/m/Y" }}</b></div>
+            <div><span>Cobro previsto</span><b>{{ invitation_fee_calendar.payment|date:"d/m/Y" }}</b></div>
+        </div>
+    </section>
+    {% endif %}
+    <div class="pl-invite-bottom">
+        <p class="pl-legal">Este documento es una invitación personal de carácter informativo. No acredita la condición de partícipe, no constituye una recomendación personalizada ni garantiza resultados. Toda inversión implica riesgos y puede perder valor.</p>
+        <div class="pl-foot"><span><b>FondoCapital</b> · Fondo familiar privado · Confidencial</span><span>Página 2 de {{ invitation_page_count|default:2 }}</span></div>
+    </div>
+</div>

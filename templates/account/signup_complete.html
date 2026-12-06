@@ -1,0 +1,18 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Cuenta creada{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Registro completado</p>
+    <h1 id="access-title">Tu cuenta está lista</h1>
+    <p class="fc-intro">Este es el número que te corresponde en FondoCapital.</p>
+{% endblock %}
+
+{% block access_content %}
+    <dl class="fc-signup-code">
+        <dt>Tu número de inversor</dt>
+        <dd>{{ investor_code }}</dd>
+    </dl>
+    <a class="fc-submit" href="{% url 'investors:dashboard' %}">Ir a mi área privada <span aria-hidden="true">→</span></a>
+    <p class="fc-signup-note">Este número identifica tu cuenta. No implica una inversión ni asigna participaciones.</p>
+{% endblock %}

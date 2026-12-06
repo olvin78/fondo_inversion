@@ -1,0 +1,453 @@
+{% extends "gestor/layout.html" %}
+{# Expediente del inversor (vista del gestor). Datos en services/investor_file.py #}
+
+{% block title %}{{ investor.user.get_full_name|default:investor.user.username }}{% endblock %}
+{% block breadcrumb %}Gestión · Inversores · {{ investor.client_code }}{% endblock %}
+{% block page_title %}Expediente del inversor{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:investor_list' %}" class="btn-icon" title="Volver a inversores"><i class="bi bi-arrow-left"></i></a>
+<a href="{% url 'investors:notification_list' %}?investor={{ investor.id }}" class="btn-soft" title="Reportes mensuales"><i class="bi bi-file-earmark-bar-graph"></i><span class="hidden lg:inline">Reportes mensuales</span></a>
+<a href="{% url 'investors:investor_tax' investor.id %}" class="btn-soft" title="Información fiscal"><i class="bi bi-file-earmark-ruled"></i><span class="hidden lg:inline">Fiscal</span></a>
+<a href="{% url 'investors:communicate_investor' investor.id %}" class="btn-soft" title="Comunicar"><i class="bi bi-envelope"></i><span class="hidden lg:inline">Comunicar</span></a>
+{% if file.active_positions %}<a href="{% url 'investors:sell_participations' %}?investor={{ investor.id }}" class="btn-soft"><i class="bi bi-arrow-up-right"></i><span class="hidden lg:inline">Reembolso</span></a>{% endif %}
+<a href="{% url 'investors:buy_participations' %}?investor={{ investor.id }}" class="btn-gold"><i class="bi bi-arrow-down-left"></i><span class="hidden sm:inline">Suscripción</span></a>
+{% endblock %}
+
+{% block content %}
+{% with user=investor.user %}
+<!-- ============ CABECERA ============ -->
+<section class="relative overflow-hidden rounded-3xl p-6 md:p-8 text-white bg-[radial-gradient(120%_140%_at_100%_0%,#1B3B66_0%,#0B1F3A_45%,#06142A_100%)]">
+    <div class="absolute -right-16 -bottom-24 w-72 h-72 rounded-full bg-cotton-gold/10 blur-3xl"></div>
+    <div class="relative grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)_auto] gap-6 items-center">
+        <span class="w-20 h-20 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink text-2xl font-semibold flex items-center justify-center ring-[6px] ring-cotton-gold/15">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":2"|upper }}{% endif %}</span>
+        <div class="min-w-0">
+            <h1 class="text-2xl md:text-[2rem] leading-tight font-semibold truncate">{{ user.get_full_name|default:user.username }}</h1>
+            <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="chip-dark !text-cotton-gold-light !bg-cotton-gold/15"><i class="bi bi-hash"></i>{{ investor.client_code }}</span>
+                {% if user.is_staff %}<span class="chip-dark !text-cotton-gold-light !bg-cotton-gold/15"><i class="bi bi-shield-check"></i> Gestor</span>{% endif %}
+                <span class="chip-dark"><i class="bi bi-speedometer2"></i> Riesgo {{ investor.get_risk_level_display|lower }}</span>
+                <span class="chip-dark"><i class="bi bi-calendar3"></i> Cliente desde {{ user.date_joined|date:"M Y" }}</span>
+                {% if not user.is_active %}<span class="chip-dark !bg-red-500/20 !text-red-200"><i class="bi bi-slash-circle"></i> Acceso desactivado</span>{% endif %}
+            </div>
+            <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-white/70">
+                {% if user.email %}<a href="mailto:{{ user.email }}" class="hover:text-white"><i class="bi bi-envelope mr-1.5 text-white/40"></i>{{ user.email }}</a>{% endif %}
+                {% if investor.phone %}<a href="tel:{{ investor.phone }}" class="hover:text-white"><i class="bi bi-telephone mr-1.5 text-white/40"></i>{{ investor.phone }}</a>{% endif %}
+                {% if investor.document_id %}<span><i class="bi bi-person-vcard mr-1.5 text-white/40"></i>{{ investor.document_id }}</span>{% endif %}
+                {% if investor.city %}<span><i class="bi bi-geo-alt mr-1.5 text-white/40"></i>{{ investor.city }}{% if investor.country %}, {{ investor.country }}{% endif %}</span>{% endif %}
+            </div>
+        </div>
+        <div class="lg:text-right">
+            <p class="label !text-white/45">Valor actual</p>
+            <p class="mt-1 text-3xl md:text-4xl font-semibold tabular whitespace-nowrap">{{ file.value|floatformat:"2g" }} €</p>
+            {% if file.result is not None %}
+            <p class="mt-1 text-sm font-semibold tabular {% if file.result >= 0 %}text-emerald-300{% else %}text-red-300{% endif %}">
+                {% if file.result >= 0 %}+{% endif %}{{ file.result|floatformat:"2g" }} €{% if file.result_pct is not None %} · {% if file.result_pct >= 0 %}+{% endif %}{{ file.result_pct|floatformat:2 }}%{% endif %}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+{% if file.integrity_issues %}
+<div class="mt-4 flex items-start gap-3 px-4 py-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-800 text-sm">
+    <i class="bi bi-exclamation-triangle mt-0.5"></i>
+    <div><p class="font-semibold">La posición guardada no coincide con los movimientos.</p>
+        {% for i in file.integrity_issues %}<p class="text-xs mt-0.5">{{ i.fund.name }}: movimientos {{ i.expected|floatformat:4 }} part. · guardado {{ i.stored|floatformat:4 }} part.</p>{% endfor %}</div>
+</div>
+{% endif %}
+
+<!-- ============ KPIs ============ -->
+<div class="mt-4 grid grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="card p-5">
+        <p class="label">Capital aportado neto</p>
+        <p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ file.net_contributed|floatformat:"2g" }} €</p>
+        <p class="mt-1 text-xs text-slate-400">Aportaciones menos reembolsos</p>
+    </div>
+    <div class="card p-5">
+        <p class="label">Resultado</p>
+        <p class="mt-2 text-xl md:text-2xl font-semibold tabular {% if file.result > 0 %}text-emerald-700{% elif file.result < 0 %}text-red-600{% endif %}">{% if file.result is None %}—{% else %}{% if file.result >= 0 %}+{% endif %}{{ file.result|floatformat:"2g" }} €{% endif %}</p>
+        <p class="mt-1 text-xs text-slate-400">{% if file.result_pct is not None %}{% if file.result_pct >= 0 %}+{% endif %}{{ file.result_pct|floatformat:2 }}% sobre lo aportado{% else %}Sin valoración del fondo{% endif %}</p>
+    </div>
+    <div class="card p-5">
+        <p class="label">Participaciones</p>
+        <p class="mt-2 text-xl md:text-2xl font-semibold tabular">{% for p in file.active_positions %}{% if forloop.first %}{{ p.total_participations|floatformat:"4g" }}{% endif %}{% empty %}0{% endfor %}</p>
+        <p class="mt-1 text-xs text-slate-400">{% if file.active_positions|length == 1 %}{% with p=file.active_positions.0 %}{{ p.fund_weight|floatformat:2 }}% de {{ p.fund.name }}{% endwith %}{% elif file.active_positions %}En {{ file.active_positions|length }} fondos{% else %}Sin posición abierta{% endif %}</p>
+    </div>
+    <div class="card p-5">
+        <p class="label">Último movimiento</p>
+        {% if file.last_movement %}
+        <p class="mt-2 text-xl md:text-2xl font-semibold">{{ file.last_movement.created_at|date:"d M Y" }}</p>
+        <p class="mt-1 text-xs text-slate-400">{{ file.movements|length }} movimiento{{ file.movements|length|pluralize }} en total</p>
+        {% else %}
+        <p class="mt-2 text-xl md:text-2xl font-semibold text-slate-300">—</p>
+        <p class="mt-1 text-xs text-slate-400">Todavía no ha invertido</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start">
+    <div class="space-y-4 min-w-0">
+        <!-- ============ EVOLUCIÓN ============ -->
+        <section class="card">
+            <div class="card-head flex-wrap gap-3">
+                <div><h2 class="card-title">Evolución de la inversión</h2><p class="text-xs text-slate-400 mt-0.5">Valor de la posición frente al capital aportado</p></div>
+                <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70" id="rangeBtns">
+                    <button type="button" class="range-btn" data-days="1">Hoy</button>
+                    <button type="button" class="range-btn" data-days="7">7D</button>
+                    <button type="button" class="range-btn" data-days="15">15D</button>
+                    <button type="button" class="range-btn" data-days="30">1M</button>
+                    <button type="button" class="range-btn" data-days="90">3M</button>
+                    <button type="button" class="range-btn" data-days="182">6M</button>
+                    <button type="button" class="range-btn" data-days="365">1A</button>
+                    <button type="button" class="range-btn is-active" data-days="0">Todo</button>
+                </div>
+            </div>
+            <div class="px-5 pb-5">
+                {% if file.series %}
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <span class="text-[11px] font-semibold text-slate-400 mr-1"><i class="bi bi-layers"></i> Capas</span>
+                    <button type="button" class="layer-btn is-on" data-layer="0"><span class="w-2.5 h-2.5 rounded-sm bg-cotton-ink"></span>Valor de cartera</button>
+                    <button type="button" class="layer-btn is-on" data-layer="1"><span class="w-2.5 h-0.5 bg-cotton-gold"></span>Capital invertido</button>
+                    <button type="button" class="layer-btn" data-layer="2"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Rendimiento neto</button>
+                    <form id="customRange" class="flex items-center gap-1.5 ml-auto text-[11px] text-slate-500">
+                        <input type="date" name="start" class="field !h-8 !w-[8.5rem] !text-xs !px-2" aria-label="Desde">
+                        <span>—</span>
+                        <input type="date" name="end" class="field !h-8 !w-[8.5rem] !text-xs !px-2" aria-label="Hasta">
+                        <button type="submit" class="btn-icon !w-8 !h-8" title="Aplicar rango"><i class="bi bi-arrow-right"></i></button>
+                    </form>
+                </div>
+                <p class="text-xs tabular mb-2" id="rangeDelta"></p>
+                <div class="relative h-[300px]"><canvas id="evolutionChart"></canvas></div>
+                {% else %}
+                <div class="h-[220px] flex flex-col items-center justify-center text-center text-sm text-slate-400">
+                    <i class="bi bi-graph-up text-3xl text-slate-300"></i>
+                    <p class="mt-2">Aún no hay historial: aparecerá tras la primera suscripción y valoración del fondo.</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- ============ POSICIONES ============ -->
+        {% if file.positions %}
+        <section class="card">
+            <div class="card-head"><h2 class="card-title">Posición por fondo</h2></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm whitespace-nowrap">
+                    <thead><tr class="text-left text-[11px] uppercase tracking-wider text-slate-400 border-y border-cotton-line/70 bg-cotton-cream/60">
+                        <th class="px-5 py-2.5 font-semibold">Fondo</th>
+                        <th class="px-3 py-2.5 font-semibold text-right">Participaciones</th>
+                        <th class="px-3 py-2.5 font-semibold text-right hidden 2xl:table-cell">Valor part.</th>
+                        <th class="px-3 py-2.5 font-semibold text-right">Valor</th>
+                        <th class="px-3 py-2.5 font-semibold text-right">Aportado neto</th>
+                        <th class="px-5 py-2.5 font-semibold text-right">Resultado</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for p in file.positions %}
+                        <tr class="{% if not p.total_participations %}text-slate-400{% endif %}">
+                            <td class="px-5 py-3.5"><p class="font-semibold">{{ p.fund.name }}</p><p class="text-[11px] text-slate-400">{% if p.total_participations %}{{ p.fund_weight|floatformat:2 }}% del fondo{% else %}Posición cerrada{% endif %}{% if p.fee_participations %} · {{ p.fee_participations|floatformat:"4g" }} part. de comisiones{% endif %}</p></td>
+                            <td class="px-3 py-3.5 text-right tabular">{{ p.total_participations|floatformat:"4g" }}</td>
+                            <td class="px-3 py-3.5 text-right tabular hidden 2xl:table-cell">{% if p.nav %}{{ p.nav|floatformat:"4g" }} €{% else %}—{% endif %}</td>
+                            <td class="px-3 py-3.5 text-right tabular font-semibold">{{ p.value|floatformat:"2g" }} €</td>
+                            <td class="px-3 py-3.5 text-right tabular">{{ p.net_contributed|floatformat:"2g" }} €</td>
+                            <td class="px-5 py-3.5 text-right tabular font-semibold {% if p.result > 0 %}text-emerald-700{% elif p.result < 0 %}text-red-600{% endif %}">{% if p.result is None %}—{% else %}{% if p.result >= 0 %}+{% endif %}{{ p.result|floatformat:"2g" }} €{% if p.result_pct is not None %}<span class="block text-[11px] font-medium">{% if p.result_pct >= 0 %}+{% endif %}{{ p.result_pct|floatformat:2 }}%</span>{% endif %}{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- ============ MOVIMIENTOS ============ -->
+        <section class="card">
+            <div class="card-head">
+                <div><h2 class="card-title">Movimientos</h2><p class="text-xs text-slate-400 mt-0.5">{% if file.fees_earned %}Suscripciones, reembolsos y comisiones cobradas{% else %}Suscripciones y reembolsos{% endif %}</p></div>
+                {% if file.movements %}
+                <div class="flex items-center gap-2">
+                    <a href="{% url 'investors:transaction_list_full' %}?investor={{ investor.id }}&export=csv" class="btn-soft !h-8 !text-xs"><i class="bi bi-download"></i> CSV</a>
+                    <a href="{% url 'investors:transaction_list_full' %}?investor={{ investor.id }}" class="btn-soft !h-8 !text-xs"><i class="bi bi-search"></i> Ver auditoría</a>
+                </div>
+                {% endif %}
+            </div>
+            {% if file.movements %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm whitespace-nowrap">
+                    <thead><tr class="text-left text-[11px] uppercase tracking-wider text-slate-400 border-y border-cotton-line/70 bg-cotton-cream/60">
+                        <th class="px-5 py-2.5 font-semibold">Fecha</th>
+                        <th class="px-3 py-2.5 font-semibold">Tipo</th>
+                        <th class="px-3 py-2.5 font-semibold hidden md:table-cell">Fondo</th>
+                        <th class="px-3 py-2.5 font-semibold text-right">Participaciones</th>
+                        <th class="px-3 py-2.5 font-semibold text-right hidden sm:table-cell">Valor part.</th>
+                        <th class="px-5 py-2.5 font-semibold text-right">Importe</th>
+                        <th class="pr-4 py-2.5"><span class="sr-only">Acciones</span></th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for row in file.movements %}
+                        <tr title="{{ row.tx.reference }}{% if row.tx.note %} · {{ row.tx.note }}{% endif %}" class="{% if forloop.counter > 8 %}extra-row hidden{% endif %} {% if row.tx.reversal %}opacity-50{% endif %}">
+                            <td class="px-5 py-3"><p class="font-medium">{{ row.tx.created_at|date:"d/m/Y" }}</p><p class="text-[11px] text-slate-400">{{ row.tx.created_at|date:"H:i" }}</p></td>
+                            <td class="px-3 py-3">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold {% if row.origin == 'fee' %}bg-amber-50 text-cotton-gold-dark{% elif row.origin == 'redemption' %}bg-red-50 text-red-600{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+                                    <i class="bi {% if row.tx.reversal_of_id %}bi-arrow-counterclockwise{% elif row.origin == 'fee' %}bi-award{% elif row.origin == 'redemption' %}bi-arrow-up-right{% else %}bi-arrow-down-left{% endif %}"></i>{% if row.origin == 'own' and not row.tx.reversal_of_id %}Suscripción{% else %}{{ row.label }}{% endif %}
+                                </span>
+                                {% if row.tx.reversal %}<span class="ml-1 text-[11px] font-semibold text-slate-400">Anulado</span>{% endif %}
+                            </td>
+                            <td class="px-3 py-3 hidden md:table-cell text-slate-500">{{ row.tx.fund.name }}</td>
+                            <td class="px-3 py-3 text-right tabular">{% if row.sign < 0 %}−{% else %}+{% endif %}{{ row.tx.participations|floatformat:"4g" }}</td>
+                            <td class="px-3 py-3 text-right tabular hidden sm:table-cell text-slate-500">{{ row.tx.nav_price|floatformat:"4g" }} €</td>
+                            <td class="px-5 py-3 text-right tabular font-semibold {% if row.tx.reversal %}line-through{% endif %}">{{ row.tx.amount|floatformat:"2g" }} €</td>
+                            <td class="pr-4 py-3 text-right">
+                                {% if not row.tx.reversal_of_id and not row.tx.reversal and row.tx.transaction_type != 'BONUS' and row.origin != 'fee' %}
+                                <button type="button" class="btn-icon !w-8 !h-8 text-slate-400 hover:text-red-600" title="Anular este movimiento" aria-label="Anular movimiento"
+                                    data-reverse="{% url 'investors:transaction_reverse' row.tx.pk %}"
+                                    data-reverse-text="{% if row.origin == 'redemption' %}Reembolso{% else %}Suscripción{% endif %} del {{ row.tx.created_at|date:'d/m/Y' }}: {{ row.tx.participations|floatformat:'4g' }} participaciones ({{ row.tx.amount|floatformat:'2g' }} €)"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if file.movements|length > 8 %}
+            <button type="button" id="moreRows" class="w-full py-3 border-t border-cotton-line/70 text-xs font-semibold text-cotton-gold-dark hover:bg-cotton-cream">Ver los {{ file.movements|length }} movimientos <i class="bi bi-chevron-down"></i></button>
+            {% endif %}
+            {% else %}
+            <div class="px-5 pb-8 pt-2 text-center">
+                <p class="text-sm text-slate-400">Este inversor todavía no tiene movimientos.</p>
+                <a href="{% url 'investors:buy_participations' %}?investor={{ investor.id }}" class="btn-gold mt-4 inline-flex"><i class="bi bi-arrow-down-left"></i> Registrar primera suscripción</a>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- ============ LATERAL ============ -->
+    <aside class="space-y-4 min-w-0">
+        {% if file.allocation %}
+        <section class="card">
+            <div class="card-head"><h2 class="card-title">Diversificación</h2><span class="text-xs text-slate-400">por fondo</span></div>
+            <div class="px-5 pb-5">
+                <div class="relative h-[180px]"><canvas id="allocationChart"></canvas>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><p class="label">Total</p><p class="font-semibold tabular">{{ file.value|floatformat:"2g" }} €</p></div>
+                </div>
+                <ul class="mt-4 space-y-2 text-sm" id="allocationLegend">
+                    {% for a in file.allocation %}
+                    <li class="flex items-center gap-2"><span class="w-2.5 h-2.5 shrink-0 rounded-full" data-swatch="{{ forloop.counter0 }}"></span><span class="truncate flex-1">{{ a.name }}</span><span class="tabular text-slate-500">{{ a.weight|floatformat:1 }}%</span><span class="tabular font-semibold w-28 text-right">{{ a.value|floatformat:"2g" }} €</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="card">
+            <div class="card-head"><h2 class="card-title">Ficha del cliente</h2><span class="text-xs font-semibold tabular {% if file.profile_percent == 100 %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ file.profile_percent }}%</span></div>
+            <div class="px-5 pb-5">
+                <div class="h-1.5 rounded-full bg-cotton-line/60 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-[#A68646] to-[#E5C992]" style="width: {{ file.profile_percent }}%"></div></div>
+                <dl class="mt-4 space-y-2.5 text-sm">
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Usuario</dt><dd class="font-medium truncate">{{ user.username }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">DNI / Pasaporte</dt><dd class="font-medium">{{ investor.document_id|default:"—" }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Nacimiento</dt><dd class="font-medium">{{ investor.birth_date|date:"d/m/Y"|default:"—" }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Teléfono</dt><dd class="font-medium">{{ investor.phone|default:"—" }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500 shrink-0">Dirección</dt><dd class="font-medium text-right">{% if investor.address %}{{ investor.address }}<br>{% endif %}{{ investor.postal_code|default:"" }} {{ investor.city|default:"" }}{% if not investor.address and not investor.city %}—{% endif %}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Último acceso</dt><dd class="font-medium">{% if user.last_login %}{{ user.last_login|date:"d/m/Y H:i" }}{% else %}Nunca{% endif %}</dd></div>
+                </dl>
+                {% if file.missing_fields %}
+                <div class="mt-4 pt-4 border-t border-cotton-line/70">
+                    <p class="label mb-2">Datos pendientes</p>
+                    <div class="flex flex-wrap gap-1.5">{% for f in file.missing_fields %}<span class="px-2 py-1 rounded-md bg-amber-50 text-amber-700 text-[11px] font-semibold">{{ f }}</span>{% endfor %}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Comunicaciones {% if file.pending_threads %}<span class="ml-1 px-1.5 py-0.5 rounded-md bg-red-50 text-red-600 text-[10px] font-bold align-middle">{{ file.pending_threads }} pendiente{{ file.pending_threads|pluralize }}</span>{% endif %}</h2>
+                <a href="{% url 'investors:communicate_investor' investor.id %}" class="btn-icon" title="Nueva comunicación"><i class="bi bi-plus-lg"></i></a>
+            </div>
+            {% if file.threads %}
+            <div class="px-2 pb-2">
+                {% for t in file.threads %}
+                <details class="group rounded-xl open:bg-cotton-cream/70 {% if forloop.counter > 5 %}extra-thread hidden{% endif %}">
+                    <summary class="flex gap-3 p-3 rounded-xl cursor-pointer list-none hover:bg-cotton-cream transition-colors">
+                        <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full {% if t.status == 'pending' %}bg-red-500{% elif t.status == 'answered' %}bg-emerald-500{% else %}bg-slate-300{% endif %}" title="{% if t.status == 'pending' %}Pendiente de respuesta{% elif t.status == 'answered' %}Respondido{% else %}Enviado{% endif %}"></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold truncate">{{ t.root.subject }}</span>
+                            <span class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">{% include "investors/_comm_category.html" with c=t.root %}<span>{{ t.last.created_at|date:"d M Y" }}</span>{% if t.reply_count %}<span><i class="bi bi-chat"></i> {{ t.reply_count }}</span>{% endif %}{% for m in t.messages %}{% if m.attachment %}<i class="bi bi-paperclip" title="Con adjunto"></i>{% endif %}{% endfor %}</span>
+                        </span>
+                        <i class="bi bi-chevron-down text-slate-400 text-xs mt-1.5 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="px-3 pb-3 space-y-2">
+                        {% for m in t.messages %}
+                        <div class="p-3 rounded-xl bg-white border border-cotton-line/70 {% if not m.sender.is_staff %}ml-4 border-l-2 border-l-cotton-gold{% endif %}">
+                            <div class="flex justify-between gap-2 text-[11px] text-slate-400"><span class="font-semibold text-cotton-dark">{{ m.sender.get_full_name|default:m.sender.username }}{% if m.sender.is_staff %} · Gestor{% endif %}</span><span>{{ m.created_at|date:"d/m/Y H:i" }}</span></div>
+                            <p class="mt-1.5 text-xs text-slate-600 whitespace-pre-line leading-relaxed">{{ m.message }}</p>
+                            {% if m.attachment %}<a href="{{ m.attachment.url }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-cotton-gold-dark hover:underline"><i class="bi bi-download"></i> Descargar documento</a>{% endif %}
+                        </div>
+                        {% endfor %}
+                        <a href="{% url 'investors:communication_list' %}?c={{ t.root.id }}" class="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-cotton-gold-dark hover:underline"><i class="bi bi-reply"></i> Responder en la bandeja</a>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+            {% if file.threads|length > 5 %}<button type="button" id="moreThreads" class="block w-full px-5 pb-4 text-left text-xs font-semibold text-cotton-gold-dark hover:underline">Ver las {{ file.threads|length }} conversaciones</button>{% endif %}
+            {% else %}
+            <div class="px-5 pb-6 text-center text-sm text-slate-400">Sin comunicaciones todavía.</div>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+<dialog id="reverseDialog" class="rounded-2xl p-0 w-[min(480px,92vw)] shadow-2xl">
+    <form method="post" id="reverseForm" class="p-6">
+        {% csrf_token %}
+        <span class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-xl"><i class="bi bi-arrow-counterclockwise"></i></span>
+        <h3 class="mt-4 text-lg font-semibold">Anular movimiento</h3>
+        <p class="mt-2 text-sm text-slate-600" id="reverseText"></p>
+        <p class="mt-3 text-xs text-slate-500 leading-relaxed">No se borra nada: se registra el movimiento contrario al mismo valor de participación y ambos quedan en el historial. Si es una suscripción, también se anula su comisión de entrada.</p>
+        <label class="block mt-4"><span class="label">Motivo</span>
+            <input name="reason" class="field mt-1.5" maxlength="200" required placeholder="Ej.: importe mal introducido">
+        </label>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="btn-soft" onclick="document.getElementById('reverseDialog').close()">Cancelar</button>
+            <button type="submit" class="btn bg-red-600 text-white hover:bg-red-700"><i class="bi bi-arrow-counterclockwise"></i> Anular</button>
+        </div>
+    </form>
+</dialog>
+{% endwith %}
+
+{{ file.series|json_script:"series-data" }}
+{{ file.allocation_chart|json_script:"allocation-data" }}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .chip-dark { @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-white/80; }
+    .range-btn { @apply h-7 px-2.5 rounded-lg text-[11px] font-bold text-slate-500 transition-colors hover:text-cotton-dark; }
+    .range-btn.is-active { @apply bg-cotton-ink text-white; }
+    .layer-btn { @apply inline-flex items-center gap-2 h-7 px-2.5 rounded-lg border border-cotton-line bg-white text-[11px] font-semibold text-slate-400 transition-colors; }
+    .layer-btn.is-on { @apply text-cotton-dark border-cotton-dark/30 bg-cotton-cream; }
+    details > summary::-webkit-details-marker { display: none; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const read = (id) => JSON.parse(document.getElementById(id).textContent);
+    const fmt = (v) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }).format(v);
+    const PALETTE = ['#0B1F3A', '#C5A059', '#3E6A9E', '#7A8CA5', '#E5C992', '#A68646'];
+
+    // ---------- Mostrar más filas / conversaciones ----------
+    const reveal = (btnId, cls) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.addEventListener('click', () => { document.querySelectorAll(`.${cls}`).forEach((el) => el.classList.remove('hidden')); btn.remove(); });
+    };
+    reveal('moreRows', 'extra-row');
+    reveal('moreThreads', 'extra-thread');
+
+    // ---------- Diversificación ----------
+    const allocation = read('allocation-data');
+    document.querySelectorAll('[data-swatch]').forEach((el) => { el.style.background = PALETTE[el.dataset.swatch % PALETTE.length]; });
+    const allocCanvas = document.getElementById('allocationChart');
+    if (allocCanvas && allocation.length) {
+        const total = allocation.reduce((a, r) => a + r.value, 0);
+        new Chart(allocCanvas, {
+            type: 'doughnut',
+            data: { labels: allocation.map((r) => r.name), datasets: [{ data: allocation.map((r) => r.value), backgroundColor: allocation.map((_, i) => PALETTE[i % PALETTE.length]), borderWidth: 0, hoverOffset: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false },
+                tooltip: { callbacks: { label: (c) => ` ${c.label}: ${fmt(c.parsed)} € (${(c.parsed / total * 100).toFixed(1)}%)` } } } },
+        });
+    }
+
+    // ---------- Evolución ----------
+    const series = read('series-data');
+    const canvas = document.getElementById('evolutionChart');
+    if (!canvas || !series.length) return;
+
+    const label = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' });
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    gradient.addColorStop(0, 'rgba(11,31,58,.22)');
+    gradient.addColorStop(1, 'rgba(11,31,58,0)');
+
+    const chart = new Chart(canvas, {
+        type: 'line',
+        data: { labels: [], datasets: [
+            { label: 'Valor de cartera', data: [], borderColor: '#0B1F3A', backgroundColor: gradient, fill: true, borderWidth: 2, tension: .3, pointRadius: 0, pointHoverRadius: 4 },
+            { label: 'Capital invertido', data: [], borderColor: '#C5A059', borderDash: [6, 4], borderWidth: 1.5, stepped: true, pointRadius: 0, fill: false },
+            { label: 'Rendimiento neto', data: [], borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,.08)', borderWidth: 1.5, tension: .3, pointRadius: 0, fill: 'origin', hidden: true },
+        ] },
+        options: {
+            responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y)} €` } } },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#94A3B8', maxTicksLimit: 8, font: { size: 11 } } },
+                y: { grid: { color: 'rgba(232,228,218,.7)' }, border: { display: false }, ticks: { color: '#94A3B8', font: { size: 11 }, callback: (v) => `${new Intl.NumberFormat('es-ES', { notation: 'compact' }).format(v)} €` } },
+            },
+        },
+    });
+
+    const form = document.getElementById('customRange');
+    form.start.min = form.end.min = series[0].d;
+    form.start.max = form.end.max = iso(new Date());
+
+    const render = (from, to) => {
+        let rows = series.filter((r) => (!from || r.d >= from) && (!to || r.d <= to));
+        // Si el rango no tiene valoraciones, se muestra la última conocida anterior.
+        if (!rows.length) rows = series.filter((r) => !to || r.d <= to).slice(-1);
+        if (!rows.length) rows = series.slice(0, 1);
+        chart.data.labels = rows.map((r) => label(r.d));
+        chart.data.datasets[0].data = rows.map((r) => r.value);
+        chart.data.datasets[1].data = rows.map((r) => r.contributed);
+        chart.data.datasets[2].data = rows.map((r) => Math.round((r.value - r.contributed) * 100) / 100);
+        chart.data.datasets.forEach((ds) => { ds.pointRadius = rows.length < 3 ? 5 : 0; ds.pointBackgroundColor = ds.borderColor; });
+        chart.update();
+        form.start.value = rows[0].d;
+        form.end.value = rows[rows.length - 1].d;
+        const first = rows[0], last = rows[rows.length - 1];
+        const delta = (last.value - last.contributed) - (first.value - first.contributed);
+        const out = document.getElementById('rangeDelta');
+        out.textContent = rows.length > 1 ? `Resultado en el periodo: ${delta >= 0 ? '+' : ''}${fmt(delta)} €` : `Valoración del ${label(last.d)}: ${fmt(last.value)} €`;
+        out.className = `text-xs tabular mb-2 font-semibold ${rows.length > 1 && delta > 0 ? 'text-emerald-700' : rows.length > 1 && delta < 0 ? 'text-red-600' : 'text-slate-500'}`;
+    };
+    const setActive = (btn) => document.querySelectorAll('#rangeBtns .range-btn').forEach((x) => x.classList.toggle('is-active', x === btn));
+
+    document.querySelectorAll('#rangeBtns .range-btn').forEach((b) => b.addEventListener('click', () => {
+        setActive(b);
+        const days = parseInt(b.dataset.days, 10);
+        if (!days) return render();
+        const from = new Date();
+        from.setDate(from.getDate() - (days - 1));
+        render(iso(from));
+    }));
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let [from, to] = [form.start.value, form.end.value];
+        if (from && to && from > to) [from, to] = [to, from];
+        setActive(null);
+        render(from, to);
+    });
+    document.querySelectorAll('.layer-btn').forEach((b) => b.addEventListener('click', () => {
+        const ds = chart.data.datasets[b.dataset.layer];
+        ds.hidden = !ds.hidden;
+        b.classList.toggle('is-on', !ds.hidden);
+        chart.update();
+    }));
+    render();
+})();
+
+// Anular movimiento
+(() => {
+    const dlg = document.getElementById('reverseDialog');
+    if (!dlg) return;
+    document.querySelectorAll('[data-reverse]').forEach((b) => b.addEventListener('click', () => {
+        const form = document.getElementById('reverseForm');
+        form.action = b.dataset.reverse;
+        form.reason.value = '';
+        document.getElementById('reverseText').textContent = b.dataset.reverseText;
+        dlg.showModal();
+    }));
+})();
+</script>
+{% endblock %}

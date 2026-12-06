@@ -1,0 +1,23 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Crear cuenta{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Área privada</p>
+    <h1 id="access-title">Crea tu cuenta</h1>
+    <p class="fc-intro">Al crear tu cuenta te asignamos tu número de inversor. Lo verás aquí, al terminar el registro y confirmar tu correo.</p>
+{% endblock %}
+
+{% block access_content %}
+    {% if not SOCIALACCOUNT_ONLY %}
+    <form method="post" action="{% url 'account_signup' %}" class="fc-form">
+        {% csrf_token %}
+        {{ redirect_field }}
+        {% include "account/_fund_form_fields.html" %}
+        <button class="fc-submit" type="submit">Crear mi cuenta <span aria-hidden="true">→</span></button>
+    </form>
+    {% endif %}
+    {% include "account/_fund_social.html" %}
+    <p class="fc-access-link">¿Ya tienes cuenta? <a href="{{ login_url }}">Inicia sesión</a></p>
+    <p class="fc-signup-note">Crear una cuenta no implica una inversión ni te convierte en partícipe.</p>
+{% endblock %}

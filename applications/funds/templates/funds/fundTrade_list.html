@@ -1,188 +1,249 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "gestor/layout.html" %}
 
-{% block title %}Libro Mayor | FondoCapital{% endblock %}
+{% block title %}Operaciones de cartera{% endblock %}
+{% block breadcrumb %}Fondo · Libro de operaciones{% endblock %}
+{% block page_title %}Operaciones de cartera{% endblock %}
 
-{% block container_class %}container-fluid px-0{% endblock %}
+{% block topbar_actions %}
+    <a href="{% url 'products:list' %}" class="btn-soft hidden sm:inline-flex"><i class="bi bi-box-seam"></i> Activos</a>
+    <a href="{% url 'funds:transaction_create' %}" class="btn-gold"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">Nueva operación</span></a>
+{% endblock %}
 
 {% block content %}
-<style>
-    /* =========================================
-       LIGHT SEAMLESS LEDGER DESIGN
-       ========================================= */
-    :root {
-        --tr-accent: #3b82f6;
-        --tr-text: #0f172a;
-        --tr-muted: #64748b;
-        --tr-border: #f1f5f9;
-        --tr-success: #10b981;
-        --tr-danger: #ef4444;
-    }
 
-    body { background-color: #ffffff; }
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Inversión neta</p>
+        <p class="mt-3 text-3xl md:text-[2rem] font-semibold tabular whitespace-nowrap">{{ summary.net_invested|floatformat:"2g" }}</p>
+        <p class="mt-3 text-xs text-white/55">Compras menos ventas · en la divisa de cada activo{% if filters.active %} · <span class="text-cotton-gold">filtrado</span>{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Compras</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ summary.buys|floatformat:"2g" }}</p>
+        <p class="mt-3 text-xs text-slate-400">{{ summary.buys_count }} {% if summary.buys_count == 1 %}operación{% else %}operaciones{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-red-400"></span>Ventas</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular whitespace-nowrap">{{ summary.sells|floatformat:"2g" }}</p>
+        <p class="mt-3 text-xs text-slate-400">{{ summary.sells_count }} {% if summary.sells_count == 1 %}operación{% else %}operaciones{% endif %}</p>
+    </div>
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1">
+        <p class="label">Activos operados</p>
+        <p class="mt-3 text-xl sm:text-2xl md:text-[1.75rem] font-semibold tabular">{{ summary.products }}</p>
+        <p class="mt-3 text-xs text-slate-400">{{ positions|length }} en cartera actualmente</p>
+    </div>
+</div>
 
-    .ledger-wrapper {
-        padding: 3rem 5rem;
-        max-width: 1600px;
-        margin: 0 auto;
-    }
-
-    /* MINIMALIST HEADER */
-    .ledger-header {
-        margin-bottom: 3rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-    }
-
-    .ledger-tag {
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--tr-accent);
-        margin-bottom: 0.75rem;
-        display: block;
-    }
-
-    .ledger-title {
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: var(--tr-text);
-        letter-spacing: -0.03em;
-        margin-bottom: 0.5rem;
-    }
-
-    .ledger-desc {
-        font-size: 1.1rem;
-        color: var(--tr-muted);
-        max-width: 600px;
-        margin-bottom: 0;
-    }
-
-    .btn-new {
-        background: var(--tr-text);
-        color: white;
-        border: none;
-        padding: 0.75rem 1.5rem;
-        border-radius: 10px;
-        font-weight: 700;
-        font-size: 0.9rem;
-        text-decoration: none;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-    }
-    .btn-new:hover { background: #1e293b; color: white; transform: translateY(-2px); }
-
-    /* SEAMLESS TABLE */
-    .table-container {
-        margin-top: 1rem;
-    }
-
-    .ledger-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .ledger-table th {
-        padding: 1rem 0.5rem;
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: var(--tr-muted);
-        border-bottom: 1px solid var(--tr-border);
-        text-align: left;
-    }
-
-    .ledger-table td {
-        padding: 1.5rem 0.5rem;
-        font-size: 0.95rem;
-        border-bottom: 1px solid var(--tr-border);
-        vertical-align: middle;
-    }
-
-    .ledger-table tr:hover td { background-color: #fafbfc; }
-
-    /* NUMBERS PRECISION */
-    .val-mono {
-        font-family: 'JetBrains Mono', monospace;
-        font-weight: 700;
-        text-align: right;
-        font-size: 0.9rem;
-    }
-
-    .fund-name { font-weight: 800; color: var(--tr-text); }
-    .asset-name { font-weight: 700; color: var(--tr-text); }
-    .asset-meta { font-size: 0.75rem; color: var(--tr-muted); font-weight: 500; }
-
-    .badge-op {
-        font-weight: 800;
-        font-size: 0.7rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .op-buy { color: var(--tr-success); }
-    .op-sell { color: var(--tr-danger); }
-
-    @media (max-width: 992px) {
-        .ledger-wrapper { padding: 2rem; }
-        .ledger-header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
-    }
-</style>
-
-<div class="ledger-wrapper">
-    <header class="ledger-header">
-        <div>
-            <span class="ledger-tag">Libro Mayor de Operaciones</span>
-            <h1 class="ledger-title">Historial de Transacciones</h1>
-            <p class="ledger-desc">Registro exhaustivo de ejecución de mercado y movimientos de activos financieros.</p>
+<!-- ============ GRÁFICA + CARTERA ============ -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-4">
+    <div class="card xl:col-span-2 min-w-0">
+        <div class="card-head flex-wrap">
+            <div>
+                <h3 class="card-title">Volumen mensual</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Importe comprado y vendido cada mes</p>
+            </div>
+            <div class="flex gap-5 text-xs text-slate-500">
+                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-cotton-ink"></span>Compras</span>
+                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-cotton-gold"></span>Ventas</span>
+            </div>
         </div>
-        <a href="{% url 'funds:transaction_create' %}" class="btn-new">
-            <i class="bi bi-plus-lg"></i> Registrar Operación
-        </a>
-    </header>
+        <div class="p-3 md:p-5">
+            <div class="relative h-[240px] md:h-[280px]">
+                {% if summary.monthly %}<canvas id="volumeChart"></canvas>
+                {% else %}<div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm"><i class="bi bi-bar-chart text-3xl mb-2"></i>No hay operaciones para mostrar.</div>{% endif %}
+            </div>
+        </div>
+    </div>
 
-    <div class="table-container">
-        <table class="ledger-table">
+    <div class="card min-w-0">
+        <div class="card-head">
+            <div>
+                <h3 class="card-title">Cartera actual</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Peso de cada activo a precio de coste</p>
+            </div>
+        </div>
+        <ul class="p-5 md:p-6 space-y-4">
+            {% for p in positions|slice:":7" %}
+            <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                    <span class="min-w-0 truncate"><span class="font-semibold">{{ p.ticker|default:p.name }}</span>{% if p.ticker %} <span class="text-xs text-slate-400">{{ p.name }}</span>{% endif %}</span>
+                    <span class="font-semibold tabular shrink-0">{{ p.weight|floatformat:1 }}%</span>
+                </div>
+                <div class="mt-1.5 h-1.5 rounded-full bg-cotton-line/70 overflow-hidden"><div class="h-full rounded-full bg-cotton-gold" style="width: {{ p.weight|floatformat:'2u' }}%"></div></div>
+                <p class="mt-1 text-[11px] text-slate-400 tabular">{{ p.quantity|floatformat:"4g" }} uds · {{ p.cost|floatformat:"2g" }} {{ p.currency }}</p>
+            </li>
+            {% empty %}
+            <li class="py-10 text-center text-sm text-slate-400"><i class="bi bi-pie-chart text-2xl block mb-2"></i>La cartera está vacía.</li>
+            {% endfor %}
+            {% if positions|length > 7 %}<li class="text-xs text-slate-400">y {{ positions|length|add:"-7" }} activo{{ positions|length|add:"-7"|pluralize }} más</li>{% endif %}
+        </ul>
+    </div>
+</div>
+
+<!-- ============ LISTADO ============ -->
+<div class="card mt-4 min-w-0">
+    <form method="get" class="p-4 md:p-5 border-b border-cotton-line/60 flex flex-col lg:flex-row gap-3">
+        <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
+        <input type="hidden" name="type" value="{{ filters.type }}">
+        <div class="relative flex-1 min-w-0">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="search" name="q" value="{{ filters.q }}" class="field pl-10" placeholder="Buscar por activo, ticker o ISIN…">
+        </div>
+        <div class="flex gap-2 overflow-x-auto">
+            <div class="flex gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70 shrink-0" role="group" aria-label="Tipo">
+                {% for value, label in type_choices %}
+                <button type="submit" name="type" value="{{ value }}" class="type-btn {% if filters.type == value %}is-active{% endif %}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            {% if funds|length > 1 %}
+            <select name="fund" class="field !w-auto shrink-0" onchange="this.form.submit()" aria-label="Fondo">
+                <option value="">Todos los fondos</option>
+                {% for f in funds %}<option value="{{ f.id }}" {% if filters.fund == f.id|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            {% if filters.active %}<a href="{% url 'funds:transaction_list' %}" class="btn text-slate-500 hover:text-cotton-dark shrink-0"><i class="bi bi-x-circle"></i> Limpiar</a>{% endif %}
+        </div>
+    </form>
+
+    <!-- Tabla escritorio -->
+    <div class="hidden lg:block overflow-x-auto">
+        <table class="w-full text-sm whitespace-nowrap">
             <thead>
-                <tr>
-                    <th>Fecha</th>
-                    <th>Fondo / Vehículo</th>
-                    <th>Activo / Instrumento</th>
-                    <th>Operación</th>
-                    <th class="text-end">Cantidad</th>
-                    <th class="text-end">Precio Medio</th>
-                    <th class="text-end">Importe Neto</th>
+                <tr class="text-left">
+                    <th class="label px-6 py-3 font-semibold">Fecha</th>
+                    <th class="label px-3 py-3 font-semibold">Activo</th>
+                    <th class="label px-3 py-3 font-semibold">Operación</th>
+                    <th class="label px-3 py-3 font-semibold hidden 2xl:table-cell">Fondo</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Cantidad</th>
+                    <th class="label px-3 py-3 font-semibold text-right">Precio</th>
+                    <th class="label px-6 py-3 font-semibold text-right">Importe</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for tx in transactions %}
-                <tr>
-                    <td class="text-muted small">{{ tx.created_at|date:"d/m/Y H:i" }}</td>
-                    <td class="fund-name">{{ tx.fund.name }}</td>
-                    <td>
-                        <span class="asset-name">{{ tx.product.name }}</span>
-                        <div class="asset-meta">{{ tx.product.sector|default:"Mercado General" }}</div>
+            <tbody class="divide-y divide-cotton-line/60">
+            {% for tx in page %}
+                <tr class="hover:bg-cotton-cream/60 transition-colors">
+                    <td class="px-6 py-3.5">
+                        <a href="{% url 'funds:transaction_detail' tx.pk %}" class="block hover:text-cotton-gold-dark">
+                            <span class="block font-medium">{{ tx.created_at|date:"d M Y" }}</span>
+                            <span class="block text-[11px] text-slate-400">{{ tx.created_at|date:"H:i" }}</span>
+                        </a>
                     </td>
-                    <td>
-                        {% if tx.transaction_type == 'BUY' %}
-                            <span class="badge-op op-buy"><i class="bi bi-plus-circle-fill"></i> COMPRA</span>
-                        {% else %}
-                            <span class="badge-op op-sell"><i class="bi bi-dash-circle-fill"></i> VENTA</span>
-                        {% endif %}
+                    <td class="px-3 py-3.5 max-w-[280px]">
+                        <a href="{% url 'products:detail' tx.product.pk %}" class="flex items-center gap-3 min-w-0 group">
+                            <span class="w-9 h-9 shrink-0 rounded-xl bg-cotton-cream border border-cotton-line/70 flex items-center justify-center text-[10px] font-bold text-cotton-dark">{{ tx.product.ticker|default:tx.product.name|slice:":4"|upper }}</span>
+                            <span class="min-w-0">
+                                <span class="block font-semibold truncate group-hover:text-cotton-gold-dark">{{ tx.product.name }}</span>
+                                <span class="block text-[11px] text-slate-400 truncate">{{ tx.product.asset_class.name }}{% if tx.product.sector %} · {{ tx.product.sector.name }}{% endif %}</span>
+                            </span>
+                        </a>
                     </td>
-                    <td class="val-mono">{{ tx.quantity|floatformat:4 }}</td>
-                    <td class="val-mono text-muted">{{ tx.price|floatformat:4 }} €</td>
-                    <td class="val-mono text-dark">{{ tx.total|floatformat:4 }} €</td>
+                    <td class="px-3 py-3.5">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold {% if tx.transaction_type == 'BUY' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}">
+                            <i class="bi {% if tx.transaction_type == 'BUY' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i>{{ tx.get_transaction_type_display }}
+                        </span>
+                    </td>
+                    <td class="px-3 py-3.5 text-slate-600 hidden 2xl:table-cell">{{ tx.fund.name }}</td>
+                    <td class="px-3 py-3.5 text-right tabular">{{ tx.quantity|floatformat:"4g" }}</td>
+                    <td class="px-3 py-3.5 text-right tabular text-slate-500">{{ tx.price|floatformat:"4g" }} {{ tx.product.currency.symbol|default:tx.product.currency.code }}</td>
+                    <td class="px-6 py-3.5 text-right tabular font-semibold">{{ tx.total|floatformat:"2g" }} {{ tx.product.currency.symbol|default:tx.product.currency.code }}</td>
                 </tr>
-                {% empty %}
-                <tr><td colspan="7" class="text-center py-5 text-muted">No se han registrado operaciones todavía.</td></tr>
-                {% endfor %}
+            {% endfor %}
             </tbody>
         </table>
     </div>
+
+    <!-- Lista móvil -->
+    <ul class="lg:hidden divide-y divide-cotton-line/60">
+        {% for tx in page %}
+        <li>
+            <a href="{% url 'funds:transaction_detail' tx.pk %}" class="px-4 py-3.5 flex items-center gap-3">
+                <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center {% if tx.transaction_type == 'BUY' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-500{% endif %}">
+                    <i class="bi {% if tx.transaction_type == 'BUY' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold truncate">{{ tx.product.name }}</span>
+                    <span class="block text-xs text-slate-400 truncate">{{ tx.get_transaction_type_display }} · {{ tx.created_at|date:"d/m/Y" }}</span>
+                </span>
+                <span class="text-right shrink-0">
+                    <span class="block text-sm font-semibold tabular">{{ tx.total|floatformat:"2g" }} {{ tx.product.currency.symbol|default:tx.product.currency.code }}</span>
+                    <span class="block text-[11px] text-slate-400 tabular">{{ tx.quantity|floatformat:"2g" }} × {{ tx.price|floatformat:"2g" }}</span>
+                </span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+
+    {% if not page.object_list %}
+    <div class="px-6 py-16 text-center">
+        <i class="bi bi-receipt text-4xl text-cotton-gold"></i>
+        {% if filters.active %}
+            <p class="mt-3 font-semibold">Ninguna operación coincide con los filtros</p>
+            <a href="{% url 'funds:transaction_list' %}" class="btn-soft mt-5"><i class="bi bi-x-circle"></i> Limpiar filtros</a>
+        {% else %}
+            <p class="mt-3 font-semibold">Todavía no hay operaciones de cartera</p>
+            <a href="{% url 'funds:transaction_create' %}" class="btn-primary mt-5"><i class="bi bi-plus-lg"></i> Registrar la primera</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if page.paginator.count %}
+    <div class="px-5 md:px-6 py-3 border-t border-cotton-line/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <span>Mostrando {{ page.start_index }}–{{ page.end_index }} de {{ page.paginator.count }} operaciones</span>
+        {% if page.has_other_pages %}
+        <nav class="flex items-center gap-1" aria-label="Paginación">
+            {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}" class="btn-icon" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>{% endif %}
+            <span class="px-3 font-semibold text-cotton-dark">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}" class="btn-icon" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></a>{% endif %}
+        </nav>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
+
+{{ summary.monthly|json_script:"monthly-volume" }}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .type-btn { @apply px-3 h-9 rounded-lg text-xs font-semibold text-slate-500 whitespace-nowrap transition-colors hover:text-cotton-dark; }
+    .type-btn.is-active { @apply bg-cotton-ink text-white hover:text-white; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const el = document.getElementById('volumeChart');
+    if (!el || !window.Chart) return;
+    Chart.defaults.font.family = 'Inter';
+    Chart.defaults.color = '#94A3B8';
+    const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const data = JSON.parse(document.getElementById('monthly-volume').textContent).slice(-24);
+    new Chart(el, {
+        type: 'bar',
+        data: {
+            labels: data.map((p) => new Date(`${p.m}-01T00:00:00`).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' })),
+            datasets: [
+                { label: 'Compras', data: data.map((p) => p.buy), backgroundColor: '#06142A', borderRadius: 6, maxBarThickness: 26 },
+                { label: 'Ventas', data: data.map((p) => p.sell), backgroundColor: '#C5A059', borderRadius: 6, maxBarThickness: 26 },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: { backgroundColor: '#06142A', padding: 12, cornerRadius: 10, callbacks: { label: (c) => ` ${c.dataset.label}: ${eur(c.parsed.y)}` } },
+            },
+            scales: {
+                x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 4 : 12, font: { size: 11 } } },
+                y: { position: 'right', beginAtZero: true, grid: { color: 'rgba(148,163,184,0.15)' }, border: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: (v) => (Math.abs(v) >= 1000 ? `${eur(v / 1000, 0)}k` : eur(v, 0)) } },
+            },
+        },
+    });
+})();
+</script>
 {% endblock %}

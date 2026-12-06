@@ -6,27 +6,35 @@ from applications.investors.models import Investor
 
 User = get_user_model()
 
+INPUT = {"class": "fcp-input"}
+
 
 class UserProfileForm(forms.ModelForm):
+    """
+    Nombre y apellidos. El email NO se edita aqui: lo gestiona allauth
+    (/accounts/email/), que exige verificar la nueva direccion.
+    """
+
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "email"]
+        fields = ["first_name", "last_name"]
         widgets = {
-            "first_name": forms.TextInput(attrs={"class": "form-control"}),
-            "last_name": forms.TextInput(attrs={"class": "form-control"}),
-            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "first_name": forms.TextInput(attrs=INPUT),
+            "last_name": forms.TextInput(attrs=INPUT),
         }
 
 
 class InvestorProfileForm(forms.ModelForm):
+    # Datos que solo puede modificar el gestor. Al estar deshabilitados,
+    # Django ignora lo que llegue en el POST para estos campos.
+    MANAGER_ONLY_FIELDS = ("document_id", "risk_level", "address", "city", "postal_code", "country")
+
     def __init__(self, *args, **kwargs):
-        user = kwargs.pop('user', None)
+        user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         if user and not user.is_staff:
-            self.fields['address'].disabled = True
-            self.fields['city'].disabled = True
-            self.fields['postal_code'].disabled = True
-            self.fields['country'].disabled = True
+            for name in self.MANAGER_ONLY_FIELDS:
+                self.fields[name].disabled = True
 
     class Meta:
         model = Investor
@@ -41,12 +49,12 @@ class InvestorProfileForm(forms.ModelForm):
             "risk_level",
         ]
         widgets = {
-            "document_id": forms.TextInput(attrs={"class": "form-control"}),
-            "phone": forms.TextInput(attrs={"class": "form-control"}),
-            "birth_date": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
-            "address": forms.TextInput(attrs={"class": "form-control"}),
-            "city": forms.TextInput(attrs={"class": "form-control"}),
-            "postal_code": forms.TextInput(attrs={"class": "form-control"}),
-            "country": forms.TextInput(attrs={"class": "form-control"}),
-            "risk_level": forms.Select(attrs={"class": "form-select"}),
+            "document_id": forms.TextInput(attrs=INPUT),
+            "phone": forms.TextInput(attrs={**INPUT, "type": "tel"}),
+            "birth_date": forms.DateInput(attrs={**INPUT, "type": "date"}, format="%Y-%m-%d"),
+            "address": forms.TextInput(attrs=INPUT),
+            "city": forms.TextInput(attrs=INPUT),
+            "postal_code": forms.TextInput(attrs=INPUT),
+            "country": forms.TextInput(attrs=INPUT),
+            "risk_level": forms.Select(attrs=INPUT),
         }

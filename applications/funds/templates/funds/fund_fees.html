@@ -1,0 +1,239 @@
+{% extends "gestor/layout.html" %}
+{# Comisiones del fondo (solo gestor: informacion privada). Logica en funds/services/fees.py. #}
+
+{% block title %}Comisiones · {{ fund.name }}{% endblock %}
+{% block breadcrumb %}Fondo · {{ fund.name }}{% endblock %}
+{% block page_title %}Comisiones{% endblock %}
+
+{% block topbar_actions %}
+{% if funds|length > 1 %}
+<div class="hidden sm:block">
+    <select class="field !h-10 !w-auto pr-8" onchange="location.href=this.value" aria-label="Fondo">
+        {% for f in funds %}<option value="{% url 'funds:fees' f.id %}" {% if f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+    </select>
+</div>
+{% endif %}
+<a href="{% url 'investors:dashboard-gestor' %}?fund={{ fund.id }}" class="btn-soft"><i class="bi bi-grid-1x2"></i><span class="hidden sm:inline">Panel de control</span></a>
+{% endblock %}
+
+{% block content %}
+{% with s=summary %}
+
+<!-- ============ KPIs ============ -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cotton-gold/10 blur-2xl"></div>
+        <p class="label !text-white/45">Comisión de gestión pendiente</p>
+        <p class="mt-3 text-3xl font-semibold tabular">{{ s.pending|floatformat:"2g" }} <span class="text-lg text-white/50">€</span></p>
+        <p class="mt-2 text-xs text-white/55">
+            {% if s.estimated_since %}+ {{ s.estimated_since|floatformat:"2g" }} € estimados desde la última valoración (se devengan al valorar).
+            {% elif s.management_rate %}Devengada hasta la última valoración.
+            {% else %}La comisión de gestión está desactivada (0 %).{% endif %}
+        </p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Gestión cobrada {% now "Y" %}</p>
+        <p class="mt-3 text-2xl font-semibold tabular">{{ s.paid_year|floatformat:"2g" }} €</p>
+        <p class="mt-1 text-xs text-slate-400">Devengada este año: {{ s.accrued_year|floatformat:"2g" }} €</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Suscripción cobrada {% now "Y" %}</p>
+        <p class="mt-3 text-2xl font-semibold tabular">{{ s.entry_fees_year|floatformat:"2g" }} €</p>
+        <p class="mt-1 text-xs text-slate-400">{{ s.entry_percent }} % de cada aportación</p>
+    </div>
+    <div class="card p-4 md:p-6">
+        <p class="label">Última valoración</p>
+        {% if s.last_valuation %}
+        <p class="mt-3 text-2xl font-semibold tabular {% if s.stale %}text-amber-700{% endif %}">{% if s.days_since_valuation == 0 %}Hoy{% else %}Hace {{ s.days_since_valuation }} día{{ s.days_since_valuation|pluralize }}{% endif %}</p>
+        <p class="mt-1 text-xs text-slate-400">{{ s.last_valuation.fecha|date:"d/m/Y" }} · {{ s.last_valuation.nav|floatformat:"4g" }} € por participación</p>
+        {% else %}
+        <p class="mt-3 text-2xl font-semibold text-amber-700">Sin valorar</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start">
+
+    <!-- ============ PRINCIPAL ============ -->
+    <div class="space-y-4 min-w-0">
+
+        <!-- Como funciona -->
+        <section class="card p-5 md:p-6">
+            <h2 class="card-title flex items-center gap-2"><i class="bi bi-info-circle text-cotton-gold-dark"></i> Cómo se cobran</h2>
+            <div class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm text-slate-600 leading-relaxed">
+                <div class="p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70">
+                    <p class="font-semibold text-cotton-dark">Suscripción · {{ s.entry_percent }} %</p>
+                    <p class="mt-1">De cada aportación, el {{ s.entry_percent }} % se convierte en participaciones de <b>{{ s.recipient_name|default:"—" }}</b> al mismo valor. El dinero entra entero al fondo: no perjudica a nadie.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-cotton-cream border border-cotton-line/70">
+                    <p class="font-semibold text-cotton-dark">Gestión · {{ s.management_percent }} % anual</p>
+                    <p class="mt-1">Se descuenta del patrimonio por días en cada valoración, como en un fondo real: todos pagan en proporción a su parte y solo por los días que han estado. Da igual cada cuánto valores.{% if s.management_start %} Activa desde el {{ s.management_start|date:"d/m/Y" }}.{% endif %}</p>
+                </div>
+            </div>
+            <p class="mt-3 text-xs text-slate-400"><i class="bi bi-shield-lock"></i> Esta página solo la ven los gestores. Los inversores ven el valor de la participación ya neto de comisiones.</p>
+        </section>
+
+        <!-- Historial -->
+        <section class="card overflow-hidden">
+            <div class="card-head flex-wrap gap-3">
+                <h2 class="card-title">Historial</h2>
+                <div class="flex gap-1 p-1 rounded-xl bg-slate-100 text-xs font-semibold" role="tablist">
+                    <button type="button" class="tab is-active" data-tab="tabPayments">Cobros ({{ payments|length }})</button>
+                    <button type="button" class="tab" data-tab="tabAccruals">Devengos ({{ accruals|length }})</button>
+                    <button type="button" class="tab" data-tab="tabEntry">Suscripción ({{ entry_fees|length }})</button>
+                </div>
+            </div>
+
+            <div id="tabPayments" class="tab-panel overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="text-left text-[11px] uppercase tracking-wider text-slate-400"><tr><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Forma</th><th class="px-5 py-3">Destinatario</th><th class="px-5 py-3 text-right">Importe</th></tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for p in payments %}
+                        <tr>
+                            <td class="px-5 py-3 tabular whitespace-nowrap">{{ p.fecha|date:"d/m/Y" }}</td>
+                            <td class="px-5 py-3">{% if p.transaction %}<span class="text-emerald-700"><i class="bi bi-pie-chart"></i> {{ p.transaction.participations|floatformat:"4g" }} part.</span>{% else %}<span><i class="bi bi-cash"></i> Dinero</span>{% endif %}{% if p.note %}<span class="block text-[11px] text-slate-400">{{ p.note }}</span>{% endif %}</td>
+                            <td class="px-5 py-3">{{ p.recipient.get_full_name|default:p.recipient.username }}</td>
+                            <td class="px-5 py-3 text-right font-semibold tabular">{{ p.amount|floatformat:"2g" }} €</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="px-5 py-10 text-center text-slate-400">Todavía no has cobrado comisión de gestión.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="tabAccruals" class="tab-panel overflow-x-auto hidden">
+                <table class="w-full text-sm">
+                    <thead class="text-left text-[11px] uppercase tracking-wider text-slate-400"><tr><th class="px-5 py-3">Valoración</th><th class="px-5 py-3 text-right">Capital brókers</th><th class="px-5 py-3 text-right">Devengado</th><th class="px-5 py-3 text-right">Pendiente</th><th class="px-5 py-3 text-right">Valor part.</th></tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for v in accruals %}
+                        <tr>
+                            <td class="px-5 py-3 tabular">{{ v.fecha|date:"d/m/Y" }}</td>
+                            <td class="px-5 py-3 text-right tabular">{{ v.valor_bruto|floatformat:"2g" }} €</td>
+                            <td class="px-5 py-3 text-right tabular text-cotton-gold-dark">+{{ v.comision_devengada|floatformat:"2g" }} €</td>
+                            <td class="px-5 py-3 text-right tabular">{{ v.comision_pendiente|floatformat:"2g" }} €</td>
+                            <td class="px-5 py-3 text-right tabular">{{ v.nav|floatformat:"4g" }} €</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="px-5 py-10 text-center text-slate-400">Sin devengos todavía. Aparecerán al registrar valoraciones con la comisión de gestión activa.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="tabEntry" class="tab-panel overflow-x-auto hidden">
+                <table class="w-full text-sm">
+                    <thead class="text-left text-[11px] uppercase tracking-wider text-slate-400"><tr><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Detalle</th><th class="px-5 py-3 text-right">Participaciones</th><th class="px-5 py-3 text-right">Importe</th></tr></thead>
+                    <tbody class="divide-y divide-cotton-line/60">
+                    {% for t in entry_fees %}
+                        <tr>
+                            <td class="px-5 py-3 tabular whitespace-nowrap">{{ t.created_at|date:"d/m/Y" }}</td>
+                            <td class="px-5 py-3">{{ t.reference }}<span class="block text-[11px] text-slate-400">Para {{ t.investor.user.get_full_name|default:t.investor.user.username }}</span></td>
+                            <td class="px-5 py-3 text-right tabular">{{ t.participations|floatformat:"4g" }}</td>
+                            <td class="px-5 py-3 text-right font-semibold tabular">{{ t.amount|floatformat:"2g" }} €</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="px-5 py-10 text-center text-slate-400">Sin comisiones de suscripción registradas.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- ============ LATERAL ============ -->
+    <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+
+        <!-- Cobrar -->
+        <section class="card p-5 md:p-6" id="cobrar">
+            <h2 class="card-title">Cobrar comisión de gestión</h2>
+            {% if s.pending > 0 %}
+            <form method="post" class="mt-4 space-y-4" id="collectForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="collect">
+                <div>
+                    <label class="label block mb-1.5" for="{{ collect_form.amount.id_for_label }}">Importe (máx. {{ s.pending|floatformat:"2g" }} €)</label>
+                    {{ collect_form.amount }}
+                    {% for e in collect_form.amount.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}
+                </div>
+                <fieldset>
+                    <legend class="label mb-2">Forma de cobro</legend>
+                    <div class="grid grid-cols-1 gap-2">
+                        {% for radio in collect_form.method %}
+                        <label class="method">
+                            {{ radio.tag }}
+                            <span>
+                                <span class="block text-sm font-semibold">{{ radio.choice_label }}</span>
+                                <span class="block text-xs text-slate-500">{% if radio.data.value == "UNITS" %}Se reinvierte: {{ s.recipient_name|default:"el destinatario" }} recibe participaciones al valor de hoy. No sale dinero.{% else %}Retiras el importe de los brókers. Si ya valoraste hoy, se descuenta del capital de Interactive Brokers.{% endif %}</span>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <div>
+                    <label class="label block mb-1.5" for="{{ collect_form.note.id_for_label }}">Nota</label>
+                    {{ collect_form.note }}
+                </div>
+                <button type="submit" class="btn-gold w-full justify-center" id="collectBtn"><i class="bi bi-check2-circle"></i> Registrar cobro</button>
+                {% if s.estimated_since %}<p class="text-[11px] text-slate-400"><i class="bi bi-lightbulb"></i> Registra antes la valoración de hoy para cobrar también los {{ s.estimated_since|floatformat:"2g" }} € estimados.</p>{% endif %}
+            </form>
+            {% else %}
+            <p class="mt-3 text-sm text-slate-500">No hay comisión de gestión pendiente.{% if s.estimated_since %} Registra la valoración de hoy para devengar los {{ s.estimated_since|floatformat:"2g" }} € estimados.{% endif %}</p>
+            {% endif %}
+        </section>
+
+        <!-- Configuracion -->
+        <section class="card p-5 md:p-6">
+            <h2 class="card-title">Configuración</h2>
+            <form method="post" class="mt-4 space-y-4" id="configForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="config">
+                {% for field in config_form %}
+                <div>
+                    <label class="label block mb-1.5" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.name == "entry_percent" %}<p class="mt-1 text-[11px] text-slate-400">Sobre cada aportación. Máximo legal orientativo: 5 %.</p>
+                    {% elif field.name == "management_percent" %}<p class="mt-1 text-[11px] text-slate-400">Anual sobre el patrimonio. 0 = desactivada. Máximo orientativo: 2,25 %.</p>
+                    {% elif field.name == "management_start" %}<p class="mt-1 text-[11px] text-slate-400">Si lo dejas vacío, empieza hoy. Nunca cobra días anteriores a esta fecha.</p>
+                    {% elif field.name == "recipient" %}<p class="mt-1 text-[11px] text-slate-400">Recibe las comisiones en participaciones del fondo. Puede ser cualquier gestor o inversor.</p>{% endif %}
+                    {% for e in field.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}
+                </div>
+                {% endfor %}
+                {% for e in config_form.non_field_errors %}<p class="text-xs text-red-600">{{ e }}</p>{% endfor %}
+                <button type="submit" class="btn-primary w-full justify-center"><i class="bi bi-save"></i> Guardar configuración</button>
+                <p class="text-[11px] text-slate-400">Los cambios se aplican desde ahora: lo ya devengado o cobrado no se modifica.</p>
+            </form>
+        </section>
+    </aside>
+</div>
+{% endwith %}
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .tab { @apply px-3 h-8 rounded-lg text-slate-500 transition-colors; }
+    .tab.is-active { @apply bg-white text-cotton-dark shadow-sm; }
+    .method { @apply flex items-start gap-3 p-3 rounded-xl border border-cotton-line cursor-pointer transition-colors hover:border-cotton-gold; }
+    .method:has(input:checked) { @apply border-cotton-ink bg-cotton-cream; }
+    .method input { @apply mt-1 accent-[#0B1F3A]; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('is-active', x === t));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== t.dataset.tab));
+    }));
+    const form = document.getElementById('collectForm');
+    if (form) form.addEventListener('submit', (e) => {
+        const amount = form.amount.value;
+        const units = form.method.value === 'UNITS';
+        if (!confirm(`¿Registrar el cobro de ${amount} € ${units ? 'en participaciones' : 'en dinero'}?`)) { e.preventDefault(); return; }
+        const btn = document.getElementById('collectBtn');
+        setTimeout(() => { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Registrando…'; }, 0);
+    });
+})();
+</script>
+{% endblock %}

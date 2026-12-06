@@ -1,0 +1,2 @@
+{# Porcentaje con signo y color; "—" si no hay datos. Uso: include with v=valor big=True #}
+{% if v is None %}<span class="block {% if big %}mt-2 text-xl md:text-2xl{% endif %} font-semibold text-slate-300">—</span>{% else %}<span class="block {% if big %}mt-2 text-xl md:text-2xl{% endif %} font-semibold tabular {% if v > 0 %}text-emerald-700{% elif v < 0 %}text-red-600{% endif %}">{% if v > 0 %}+{% endif %}{{ v|floatformat:2 }} %</span>{% endif %}

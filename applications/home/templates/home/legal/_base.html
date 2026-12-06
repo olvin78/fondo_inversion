@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#06142A">
+    <meta name="robots" content="noindex">
+    <title>{{ page_title }} | FondoCapital</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: {
+            colors: { cotton: { ink: '#06142A', dark: '#0B1F3A', slate: '#1E293B', gold: '#C5A059', 'gold-dark': '#A68646', cream: '#FAF8F3' } },
+            fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Playfair Display', 'serif'] },
+        } } };
+    </script>
+    <style type="text/tailwindcss">
+        .legal h2 { @apply font-display text-2xl md:text-3xl text-cotton-dark mt-12 mb-4; }
+        .legal h3 { @apply font-semibold text-cotton-dark mt-8 mb-2; }
+        .legal p, .legal li { @apply text-cotton-slate/75 leading-relaxed font-light; }
+        .legal p { @apply mb-4; }
+        .legal ul { @apply list-disc pl-6 space-y-2 mb-4; }
+        .legal strong { @apply font-semibold text-cotton-dark; }
+        .legal a { @apply text-cotton-gold-dark underline underline-offset-2; }
+    </style>
+</head>
+<body class="bg-cotton-cream text-cotton-slate font-sans antialiased">
+    <header class="bg-cotton-ink">
+        <div class="max-w-4xl mx-auto px-6 py-6 flex items-center justify-between">
+            <a href="{% url 'home:index' %}" class="font-display text-2xl text-white">Fondo<span class="text-cotton-gold">Capital</span></a>
+            <a href="{% url 'home:index' %}" class="text-sm text-white/60 hover:text-cotton-gold"><i class="bi bi-arrow-left"></i> Volver</a>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-6 py-14 md:py-20">
+        <p class="text-[11px] uppercase tracking-[0.3em] text-cotton-gold font-semibold">Información legal</p>
+        <h1 class="font-display text-4xl md:text-5xl text-cotton-dark mt-4">{{ page_title }}</h1>
+        <p class="mt-4 text-sm text-cotton-slate/50">Última actualización: {% block updated %}diciembre de 2026{% endblock %}</p>
+        <article class="legal mt-8">{% block legal %}{% endblock %}</article>
+    </main>
+
+    <footer class="border-t border-cotton-dark/10">
+        <div class="max-w-4xl mx-auto px-6 py-8 flex flex-col sm:flex-row gap-4 justify-between text-sm">
+            <p class="text-cotton-slate/50">© {% now "Y" %} Fondo Capital</p>
+            <nav class="flex flex-wrap gap-5">
+                {% for key, title in legal_pages.items %}
+                <a href="{% url 'home:legal' key %}" class="{% if key == slug %}text-cotton-dark font-semibold{% else %}text-cotton-slate/60 hover:text-cotton-gold{% endif %}">{{ title }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

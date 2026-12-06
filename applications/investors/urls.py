@@ -7,8 +7,10 @@ app_name = "investors"
 urlpatterns = [
     path("", views.investor_list, name="investor_list"),
     path("create/", views.investor_create, name="investor_create"),
+    path("create/check/", views.investor_create_check, name="investor_create_check"),
     path("invest/", views.invest, name="invest"),
     path("<int:pk>/", views.investor_detail, name="investor_detail"),
+    path("<int:pk>/fiscal/", views.investor_tax_view, name="investor_tax"),
     path("<int:pk>/communicate/", views.communicate_investor, name="communicate_investor"),
     path("<int:pk>/evolution-data/", views.investor_evolution_data, name="investor_evolution_data"),
     path("buy/", buy_participations_view, name="buy_participations"),
@@ -29,8 +31,13 @@ urlpatterns = [
 
     path(
         "notifications/create/informative/",
-        views.notification_create_informative,  # 👈 AQUÍ
+        views.notification_create_informative,
         name="notification_create_info",
+    ),
+    path(
+        "notifications/create/custom/",
+        views.notification_create_custom,
+        name="notification_create_custom",
     ),
     path(
         "notifications/create/buy/",
@@ -52,6 +59,16 @@ urlpatterns = [
 
     path("dashboard/", views.dashboard, name="dashboard"),
     path("dashboard-gestor/", views.dashboard_gestor, name="dashboard-gestor"),
+    path("dashboard-gestor/sincronizar-ibkr/", views.sync_ibkr_now, name="sync_ibkr_now"),
+    path("invitaciones/", views.invitations, name="invitations"),
+    path("invitaciones/<int:pk>/", views.invitation_preview, name="invitation_preview"),
+    path("invitaciones/<int:pk>/reglamento/<int:page>/", views.invitation_regulation_page, name="invitation_regulation_page"),
+    path("invitaciones/<int:pk>/guardar/", views.invitation_save, name="invitation_save"),
+    path("invitaciones/<int:pk>/enviar/", views.invitation_send, name="invitation_send"),
+    path("invitaciones/<int:pk>/eliminar/", views.invitation_delete, name="invitation_delete"),
+    path("control/", views.control_view, name="control"),
+    path("mi-inversion/", views.manager_position, name="manager_position"),
+    path("transactions/<int:pk>/anular/", views.transaction_reverse, name="transaction_reverse"),
     path("transactions/", views.transaction_list_full, name="transaction_list_full"),
     path("invest/", views.invest, name="invest"),
     path("convert-honorarios/", views.convert_honorarios_view, name="convert_honorarios"),

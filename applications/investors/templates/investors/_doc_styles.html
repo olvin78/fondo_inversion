@@ -1,0 +1,69 @@
+{# Estilos comunes de los documentos A4 (extracto mensual, confirmacion de operacion). #}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600&display=swap');
+    .em-page { font-family: 'Inter', Arial, sans-serif; color: #1e293b; background: #fff; width: 210mm; height: 297mm; box-sizing: border-box; position: relative; overflow: hidden; margin: 0 auto; font-size: 8.6pt; line-height: 1.45; }
+    .em-page * { box-sizing: border-box; }
+    .em-top { background: #0b1f3a; color: #fff; padding: 8mm 14mm 6.5mm; position: relative; overflow: hidden; }
+    .em-top:after { content: ''; position: absolute; right: -25mm; top: -30mm; width: 90mm; height: 90mm; border-radius: 50%; background: radial-gradient(circle, rgba(197,160,89,.22), rgba(197,160,89,0) 70%); }
+    .em-brand { display: flex; align-items: center; gap: 3mm; }
+    .em-mark { width: 9mm; height: 9mm; border-radius: 50%; border: .35mm solid #c5a059; color: #c5a059; font: 600 13pt 'Playfair Display', Georgia, serif; display: flex; align-items: center; justify-content: center; }
+    .em-name { font: 500 15pt 'Playfair Display', Georgia, serif; }
+    .em-name b { color: #c5a059; font-weight: 500; }
+    .em-doc { position: absolute; right: 14mm; top: 9mm; text-align: right; font-size: 7.3pt; color: rgba(255,255,255,.55); line-height: 1.6; z-index: 1; }
+    .em-doc b { color: #fff; font-weight: 600; }
+    .em-title { margin-top: 7mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; position: relative; z-index: 1; }
+    .em-kicker { font-size: 7pt; letter-spacing: .25em; text-transform: uppercase; color: #c5a059; font-weight: 700; }
+    .em-h1 { font: 500 24pt 'Playfair Display', Georgia, serif; margin-top: 1mm; line-height: 1.1; }
+    .em-who { margin-top: 2mm; color: rgba(255,255,255,.7); font-size: 9pt; }
+    .em-who b { color: #fff; }
+    .em-value { text-align: right; }
+    .em-value small { display: block; font-size: 6.8pt; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+    .em-value strong { display: block; font-size: 22pt; font-weight: 700; margin-top: .5mm; font-variant-numeric: tabular-nums; }
+    .em-value em { font-style: normal; font-size: 8.5pt; font-weight: 600; }
+    .em-body { padding: 6mm 14mm 0; }
+    .em-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; }
+    .em-kpi { border: .25mm solid #e8e4da; border-radius: 2.5mm; padding: 3mm 3.2mm; background: #faf8f3; }
+    .em-kpi b { display: block; font-size: 6.6pt; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
+    .em-kpi span { display: block; margin-top: 1.2mm; font-size: 12pt; font-weight: 700; color: #0b1f3a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .em-kpi i { display: block; font-style: normal; font-size: 7pt; color: #64748b; margin-top: .6mm; }
+    .em-pos { color: #047857 !important; }
+    .em-neg { color: #dc2626 !important; }
+    .em-flow { display: flex; align-items: center; gap: 3mm; margin-top: 3.5mm; padding: 2.6mm 3.5mm; border-radius: 2.5mm; font-size: 8.2pt; line-height: 1.45; border: .25mm solid; }
+    .em-flow b { color: #0b1f3a; }
+    .em-flow-icon { width: 7mm; height: 7mm; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11pt; color: #fff; }
+    .em-flow-none { background: #f8fafc; border-color: #e2e8f0; } .em-flow-none .em-flow-icon { background: #64748b; }
+    .em-flow-in, .em-flow-both { background: #ecfdf5; border-color: #a7f3d0; } .em-flow-in .em-flow-icon, .em-flow-both .em-flow-icon { background: #059669; }
+    .em-flow-out { background: #fef2f2; border-color: #fecaca; } .em-flow-out .em-flow-icon { background: #dc2626; }
+    .em-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 4.5mm; }
+    .em-h2 { font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; color: #0b1f3a; font-weight: 800; margin: 0 0 2mm; display: flex; align-items: center; gap: 2mm; }
+    .em-h2:before { content: ''; width: 3mm; height: .6mm; background: #c5a059; }
+    .em-rows { width: 100%; border-collapse: collapse; }
+    .em-rows td { padding: 1.2mm 0; border-bottom: .2mm solid #eef0f3; }
+    .em-rows td + td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .em-rows tr.em-total td { border-bottom: none; border-top: .35mm solid #0b1f3a; font-weight: 800; color: #0b1f3a; padding-top: 2mm; }
+    .em-muted { color: #64748b; }
+    .em-chart { border: .25mm solid #e8e4da; border-radius: 2.5mm; padding: 2.5mm 3mm 1.5mm; }
+    .em-chart svg { display: block; width: 100%; height: 26mm; }
+    .em-chart-foot { display: flex; justify-content: space-between; font-size: 6.8pt; color: #94a3b8; margin-top: 1mm; }
+    .em-table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+    .em-table th { background: #0b1f3a; color: #fff; font-weight: 600; text-align: left; padding: 1.8mm 2.5mm; font-size: 7pt; letter-spacing: .04em; }
+    .em-table th:first-child { border-radius: 1.5mm 0 0 1.5mm; }
+    .em-table th:last-child { border-radius: 0 1.5mm 1.5mm 0; }
+    .em-table td { padding: 1.8mm 2.5mm; border-bottom: .2mm solid #eef0f3; }
+    .em-table .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .em-section { margin-top: 4mm; }
+    .em-holder { display: grid; grid-template-columns: 1.4fr 1fr 1.6fr 1fr .6fr; margin-top: 4mm; border: .25mm solid #e8e4da; border-radius: 2.5mm; overflow: hidden; }
+    .em-holder div { padding: 2mm 3mm; border-right: .2mm solid #eef0f3; min-width: 0; }
+    .em-holder div:last-child { border-right: none; }
+    .em-holder b { display: block; font-size: 6.5pt; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
+    .em-holder span { display: block; margin-top: .5mm; font-weight: 600; color: #0b1f3a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .em-letter { display: grid; grid-template-columns: 17mm 1fr; gap: 4mm; align-items: center; margin-top: 4mm; padding: 2.5mm 3mm; border-radius: 2.5mm; background: #faf8f3; border: .25mm solid #e8e4da; }
+    .em-photo { width: 17mm; height: 20mm; border-radius: 2mm; overflow: hidden; position: relative; }
+    .em-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .em-letter p { margin: 0; font-size: 8.2pt; color: #334155; }
+    .em-sign { margin-top: 1.5mm !important; font: 500 10pt 'Playfair Display', Georgia, serif !important; color: #0b1f3a !important; }
+    .em-legal { margin-top: 2.5mm; font-size: 6.6pt; color: #94a3b8; line-height: 1.5; text-align: justify; }
+    .em-foot { position: absolute; left: 0; right: 0; bottom: 0; background: #0b1f3a; color: rgba(255,255,255,.55); font-size: 6.8pt; padding: 3mm 14mm; display: flex; justify-content: space-between; }
+    .em-foot b { color: #c5a059; font-weight: 600; }
+    @media print { .em-page, .em-top, .em-foot, .em-kpi, .em-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>

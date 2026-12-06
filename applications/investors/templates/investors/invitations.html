@@ -1,0 +1,101 @@
+{% extends "gestor/layout.html" %}
+
+{% block title %}Invitaciones{% endblock %}
+{% block breadcrumb %}Gestión · Invitaciones{% endblock %}
+{% block page_title %}Invitaciones{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+    <div>
+        <p class="label text-cotton-gold-dark">Relaciones · Fondo Capital</p>
+        <h2 class="font-display text-3xl md:text-4xl text-cotton-dark mt-2">Invitaciones<span class="text-cotton-gold">.</span></h2>
+        <p class="mt-2 text-sm text-slate-500 max-w-2xl">Prepara una invitación personal para una reunión, colaboración o para conocer el proyecto.</p>
+    </div>
+    <a href="#nueva-invitacion" class="btn-gold self-start"><i class="bi bi-plus-lg"></i> Nueva invitación</a>
+</div>
+
+<div class="rounded-2xl border border-cotton-line/70 bg-white px-5 py-4 flex items-start gap-3 mb-5">
+    <i class="bi bi-info-circle text-cotton-gold-dark mt-0.5"></i>
+    <p class="text-sm text-slate-600"><strong>Envío bajo confirmación.</strong> Guardar una invitación no envía correos, no crea cuentas ni concede acceso al fondo.</p>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+    <section class="card xl:col-span-2 min-w-0">
+        <div class="card-head flex-wrap">
+            <div>
+                <h3 class="card-title">Mis invitaciones</h3>
+                <p class="text-xs text-slate-400 mt-1">{{ total_invitations }} invitación{{ total_invitations|pluralize:"es" }} registrada{{ total_invitations|pluralize:"s" }}</p>
+            </div>
+        </div>
+        <form method="get" class="px-5 md:px-6 pt-4 flex flex-col sm:flex-row gap-2">
+            <label class="sr-only" for="invitation-search">Buscar por nombre o correo</label>
+            <input id="invitation-search" name="q" value="{{ query }}" class="field sm:flex-1" placeholder="Buscar por nombre o correo">
+            <label class="sr-only" for="invitation-purpose">Filtrar por motivo</label>
+            <select id="invitation-purpose" name="purpose" class="field sm:!w-48">
+                <option value="">Todos los motivos</option>
+                {% for value, label in purposes %}<option value="{{ value }}" {% if value == purpose %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn-soft"><i class="bi bi-search"></i> Buscar</button>
+        </form>
+
+        <div class="mt-4 divide-y divide-cotton-line/60">
+            {% for invitation in page %}
+            <article class="px-5 md:px-6 py-4 flex flex-wrap items-start gap-3">
+                <span class="w-10 h-10 shrink-0 rounded-full bg-cotton-cream text-cotton-gold-dark font-semibold flex items-center justify-center">{{ invitation.first_name|slice:":1"|upper }}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-cotton-dark break-words">{{ invitation.first_name }}</p>
+                    <p class="text-[11px] font-semibold tracking-wider text-cotton-gold-dark mt-1">{{ invitation.reference }}</p>
+                    <p class="text-xs text-slate-500 mt-1 break-all">{{ invitation.email|default:"Sin correo indicado" }}</p>
+                    {% if invitation.fund %}<p class="text-xs text-slate-500 mt-1">{{ invitation.fund.name }}</p>{% endif %}
+                    {% if invitation.notes %}<p class="text-xs text-slate-500 mt-2 whitespace-pre-line break-words">{{ invitation.notes }}</p>{% endif %}
+                    <a href="{% url 'investors:invitation_preview' invitation.pk %}" class="inline-flex mt-3 text-xs font-semibold text-cotton-gold-dark hover:underline"><i class="bi bi-file-earmark-text mr-1"></i> Ver invitación</a>
+                    {% if invitation.is_draft %}
+                    <a href="{% url 'investors:invitation_delete' invitation.pk %}" class="ml-4 text-xs font-semibold text-red-600 hover:underline"><i class="bi bi-trash"></i> Eliminar borrador</a>
+                    {% endif %}
+                </div>
+                <div class="text-right">
+                    {% include "investors/_invitation_status.html" %}
+                    <p class="text-xs text-slate-500 mt-2">{{ invitation.get_purpose_display }}</p>
+                    <p class="text-[11px] text-slate-400 mt-1">{{ invitation.created_at|date:"d/m/Y H:i" }}</p>
+                </div>
+            </article>
+            {% empty %}
+            <div class="px-6 py-12 text-center">
+                <span class="mx-auto w-12 h-12 rounded-2xl bg-cotton-cream text-cotton-gold-dark flex items-center justify-center"><i class="bi bi-envelope-heart text-xl"></i></span>
+                <p class="mt-4 text-sm font-semibold text-cotton-dark">{% if query or purpose %}No hay resultados para esta búsqueda{% else %}Aún no hay invitaciones{% endif %}</p>
+                <p class="mt-1 text-xs text-slate-400">{% if query or purpose %}Prueba con otros filtros.{% else %}Crea tu primer borrador con el formulario.{% endif %}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% if page.has_other_pages %}
+        <div class="px-5 py-4 border-t border-cotton-line/70 flex items-center justify-between text-xs text-slate-500">
+            <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+            <div class="flex gap-3">
+                {% if page.has_previous %}<a class="font-semibold text-cotton-gold-dark" href="?q={{ query|urlencode }}&amp;purpose={{ purpose|urlencode }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}
+                {% if page.has_next %}<a class="font-semibold text-cotton-gold-dark" href="?q={{ query|urlencode }}&amp;purpose={{ purpose|urlencode }}&amp;page={{ page.next_page_number }}">Siguiente</a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <section id="nueva-invitacion" class="card min-w-0 scroll-mt-24">
+        <div class="card-head">
+            <div><h3 class="card-title">Nuevo borrador</h3><p class="text-xs text-slate-400 mt-1">Indica el nombre y el fondo para preparar la carta.</p></div>
+        </div>
+        <form method="post" class="p-5 md:p-6 space-y-4">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+            <div>
+                <label for="{{ field.id_for_label }}" class="block text-xs font-semibold text-slate-600 mb-1.5">{{ field.label }}{% if not field.field.required %} <span class="font-normal text-slate-400">· opcional</span>{% endif %}</label>
+                {{ field }}
+                {% for error in field.errors %}<p class="mt-1 text-xs text-red-700">{{ error }}</p>{% endfor %}
+                {% if field.name == 'notes' %}<p class="mt-1 text-xs text-slate-400">Solo visible para el equipo gestor; evita datos sensibles innecesarios.</p>{% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary w-full"><i class="bi bi-bookmark-plus"></i> Guardar borrador</button>
+            <p class="text-xs text-slate-400 text-center">No se enviará ningún mensaje.</p>
+        </form>
+    </section>
+</div>
+{% endblock %}

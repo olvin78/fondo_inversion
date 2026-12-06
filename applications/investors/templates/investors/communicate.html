@@ -1,0 +1,217 @@
+{% extends "gestor/layout.html" %}
+{% load static %}
+{# Nueva comunicacion del gestor a un inversor. Plantillas: services/comm_templates.py #}
+
+{% block title %}Comunicar · {{ investor.user.get_full_name|default:investor.user.username }}{% endblock %}
+{% block breadcrumb %}Comunicaciones · {{ investor.client_code }}{% endblock %}
+{% block page_title %}Nueva comunicación{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:investor_detail' investor.pk %}" class="btn-icon" title="Volver a la ficha" aria-label="Volver a la ficha"><i class="bi bi-arrow-left"></i></a>
+<a href="{% url 'investors:communication_list' %}" class="btn-soft"><i class="bi bi-inbox"></i><span class="hidden sm:inline">Bandeja</span></a>
+<button type="submit" form="commForm" class="btn-gold"><i class="bi bi-send"></i><span class="hidden sm:inline">Enviar</span></button>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start">
+
+    <form id="commForm" method="post" enctype="multipart/form-data" class="space-y-4 min-w-0" novalidate>
+        {% csrf_token %}
+
+        <!-- Destinatario -->
+        <section class="card p-5 flex flex-wrap items-center gap-4">
+            <span class="w-12 h-12 shrink-0 rounded-2xl bg-cotton-gold/15 text-cotton-gold-dark font-semibold flex items-center justify-center uppercase">{{ investor.user.first_name|default:investor.user.username|slice:":1" }}{{ investor.user.last_name|slice:":1" }}</span>
+            <div class="min-w-0 flex-1">
+                <p class="label">Para</p>
+                <p class="font-semibold truncate">{{ investor.user.get_full_name|default:investor.user.username }} <span class="text-slate-400 font-normal text-sm">· {{ investor.client_code }}</span></p>
+                <p class="text-xs text-slate-400 truncate">{{ investor.user.email|default:"Sin email" }}</p>
+            </div>
+            <div class="flex gap-6 text-right">
+                <div><p class="label">Posición</p><p class="font-semibold tabular">{{ file.value|floatformat:"2g" }} €</p></div>
+                <div class="hidden sm:block"><p class="label">Mensajes</p><p class="font-semibold tabular">{{ file.threads|length }}{% if file.pending_threads %} <span class="text-red-600 text-xs">· {{ file.pending_threads }} sin responder</span>{% endif %}</p></div>
+            </div>
+        </section>
+
+        <!-- Plantillas -->
+        <section class="card p-5">
+            <div class="flex items-center justify-between gap-3">
+                <p class="label">Empezar con una plantilla</p>
+                <span class="text-[11px] text-slate-400">Se rellenan con sus datos; puedes editarlas</span>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2" id="tplBtns">
+                {% for t in templates %}
+                <button type="button" class="tpl" data-tpl="{{ forloop.counter0 }}"><i class="bi bi-file-earmark-text"></i> {{ t.label }}</button>
+                {% endfor %}
+                <button type="button" class="tpl" data-tpl="clear"><i class="bi bi-eraser"></i> En blanco</button>
+            </div>
+            {{ templates|json_script:"tpl-data" }}
+        </section>
+
+        <!-- Mensaje -->
+        <section class="card p-5 md:p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-4">
+                <div>
+                    <div class="flex justify-between"><label class="label" for="{{ form.subject.id_for_label }}">Asunto <span class="text-red-500">*</span></label><span class="text-[11px] text-slate-400 tabular" id="subjectCount"></span></div>
+                    <div class="mt-1.5">{{ form.subject }}</div>
+                    {% for e in form.subject.errors %}<p class="mt-1.5 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label class="label" for="{{ form.category.id_for_label }}">Categoría</label>
+                    <div class="mt-1.5">{{ form.category }}</div>
+                </div>
+            </div>
+            <div>
+                <div class="flex justify-between"><label class="label" for="{{ form.message.id_for_label }}">Mensaje <span class="text-red-500">*</span></label><span class="text-[11px] text-slate-400 tabular" id="msgCount"></span></div>
+                <div class="mt-1.5">{{ form.message }}</div>
+                {% for e in form.message.errors %}<p class="mt-1.5 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+            </div>
+            <div>
+                <p class="label">Documento adjunto</p>
+                <label id="dropZone" class="mt-1.5 flex items-center gap-3 p-4 rounded-2xl border-2 border-dashed border-cotton-line hover:border-cotton-gold cursor-pointer transition-colors {% if form.attachment.errors %}!border-red-300 bg-red-50/40{% endif %}">
+                    <span class="w-10 h-10 shrink-0 rounded-xl bg-cotton-cream flex items-center justify-center text-cotton-gold-dark"><i class="bi bi-paperclip text-lg"></i></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-semibold truncate" id="fileName">Arrastra un archivo o pulsa para elegir</span>
+                        <span class="block text-[11px] text-slate-400" id="fileInfo">{{ attachment_hint }} · opcional</span>
+                    </span>
+                    <button type="button" id="fileClear" class="btn-icon hidden" title="Quitar adjunto" aria-label="Quitar adjunto"><i class="bi bi-x-lg"></i></button>
+                    <span class="sr-only">{{ form.attachment }}</span>
+                </label>
+                {% for e in form.attachment.errors %}<p class="mt-1.5 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-cotton-line/60">
+                <p class="text-[11px] text-slate-400"><i class="bi bi-info-circle"></i> {{ investor.user.first_name|default:"El inversor" }} lo verá en sus comunicaciones y podrá responder.</p>
+                <div class="flex gap-2">
+                    <a href="{% url 'investors:investor_detail' investor.pk %}" class="btn-soft">Cancelar</a>
+                    <button class="btn-primary" id="sendBtn"><i class="bi bi-send"></i> Enviar comunicación</button>
+                </div>
+            </div>
+        </section>
+    </form>
+
+    <!-- ============ LATERAL ============ -->
+    <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+        <!-- Carta de bienvenida -->
+        <section class="rounded-2xl overflow-hidden shadow-sm bg-cotton-ink text-white relative">
+            <div class="absolute -right-10 -top-12 w-44 h-44 rounded-full bg-[radial-gradient(circle,rgba(197,160,89,.3),transparent_70%)]"></div>
+            <div class="relative p-5 flex gap-4 items-center">
+                <span class="shrink-0 w-[70px] h-[86px] rounded-xl p-[3px] bg-gradient-to-br from-[#E5C992] to-[#A68646] shadow-lg">
+                    <img src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="" class="w-full h-full object-cover rounded-[9px]">
+                </span>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-[.2em] text-cotton-gold">Carta de bienvenida</p>
+                    <p class="mt-1 font-display text-lg leading-tight">Bienvenido/a a FondoCapital, <span class="text-[#E5C992]">{{ investor.user.first_name|default:investor.user.username }}</span></p>
+                    <p class="mt-1 text-[11px] text-white/55">2 páginas · tu foto y firma · su primera aportación · guía del inversor</p>
+                </div>
+            </div>
+            <div class="relative px-5 pb-5 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] {% if last_welcome %}text-emerald-300{% else %}text-white/45{% endif %}">{% if last_welcome %}<i class="bi bi-check2-circle"></i> {% if last_welcome.status == 'SENT' %}Enviada{% else %}Guardada{% endif %} el {{ last_welcome.created_at|date:"d/m/Y" }}{% else %}Aún no se la has enviado{% endif %}</span>
+                <a href="{% url 'investors:notification_create_info' %}?investor={{ investor.pk }}&next={{ request.path|urlencode }}" class="h-9 px-4 rounded-xl bg-cotton-gold text-cotton-ink text-sm font-semibold inline-flex items-center gap-2 hover:brightness-105"><i class="bi bi-envelope-heart"></i> {% if last_welcome %}Ver carta{% else %}Preparar carta{% endif %}</a>
+            </div>
+        </section>
+
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Así lo verá</h2><span id="pvCategory" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-100 text-slate-500"></span></div>
+            <div class="px-5 pb-5">
+                <div class="rounded-2xl border border-cotton-line/70 bg-cotton-cream/50 p-4">
+                    <p class="text-[11px] text-slate-400">De: {{ request.user.get_full_name|default:request.user.username }} · Gestor</p>
+                    <p class="mt-1 font-semibold break-words" id="pvSubject">—</p>
+                    <p class="mt-3 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words max-h-[340px] overflow-y-auto" id="pvBody">El mensaje aparecerá aquí.</p>
+                    <p class="mt-3 hidden items-center gap-1.5 text-xs font-semibold text-cotton-gold-dark" id="pvFile"><i class="bi bi-download"></i> <span></span></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card overflow-hidden">
+            <div class="card-head"><h2 class="card-title">Historial</h2><a href="{% url 'investors:investor_detail' investor.pk %}" class="text-xs font-semibold text-cotton-gold-dark hover:underline">Ficha</a></div>
+            <ul class="divide-y divide-cotton-line/60">
+                {% for t in file.threads|slice:":6" %}
+                <li>
+                    <a href="{% url 'investors:communication_list' %}?c={{ t.root.pk }}" class="px-5 py-3 flex gap-3 hover:bg-cotton-cream/60">
+                        <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full {% if t.status == 'pending' %}bg-red-500{% elif t.status == 'answered' %}bg-emerald-500{% else %}bg-slate-300{% endif %}"></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-medium truncate">{{ t.root.subject }}</span>
+                            <span class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">{% include "investors/_comm_category.html" with c=t.root %}<span>{{ t.last.created_at|date:"d/m/Y" }}</span>{% if t.reply_count %}<span><i class="bi bi-chat"></i> {{ t.reply_count }}</span>{% endif %}</span>
+                        </span>
+                    </a>
+                </li>
+                {% empty %}
+                <li class="px-5 pb-5 text-sm text-slate-400">Es la primera comunicación con {{ investor.user.first_name|default:"este inversor" }}.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </aside>
+</div>
+{% endblock %}
+
+{% block head %}
+<style type="text/tailwindcss">
+    .tpl { @apply inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border border-cotton-line/80 bg-white text-xs font-semibold text-slate-600 hover:border-cotton-gold hover:text-cotton-dark transition-colors; }
+    .tpl.is-active { @apply border-cotton-gold bg-cotton-gold/10 text-cotton-dark; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const form = $('commForm');
+    const subject = form.elements.subject, body = form.elements.message, category = form.elements.category, file = form.elements.attachment;
+    const templates = JSON.parse($('tpl-data').textContent);
+    const MAX_MB = 10, EXT = ['pdf', 'jpg', 'jpeg', 'png', 'docx', 'xlsx'];
+    const CAT_CLASS = { URGENT: 'bg-red-50 text-red-600', ACTION: 'bg-amber-50 text-amber-700', OPPORTUNITY: 'bg-emerald-50 text-emerald-700', REPORT: 'bg-blue-50 text-blue-700', TAX: 'bg-violet-50 text-violet-700' };
+    let dirty = false, sending = false;
+
+    function preview() {
+        $('pvSubject').textContent = subject.value.trim() || '—';
+        $('pvBody').textContent = body.value.trim() || 'El mensaje aparecerá aquí.';
+        const pv = $('pvCategory');
+        pv.textContent = category.options[category.selectedIndex]?.text || '';
+        pv.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ' + (CAT_CLASS[category.value] || 'bg-slate-100 text-slate-500');
+        $('subjectCount').textContent = `${subject.value.length}/255`;
+        $('msgCount').textContent = body.value.trim() ? `${body.value.trim().split(/\s+/).length} palabras` : '';
+    }
+
+    document.querySelectorAll('#tplBtns .tpl').forEach((btn) => btn.addEventListener('click', () => {
+        if (dirty && !confirm('Se reemplazará el asunto y el mensaje que has escrito. ¿Continuar?')) return;
+        const t = btn.dataset.tpl === 'clear' ? { subject: '', body: '', category: 'INFO' } : templates[+btn.dataset.tpl];
+        subject.value = t.subject; body.value = t.body; category.value = t.category;
+        document.querySelectorAll('#tplBtns .tpl').forEach((b) => b.classList.toggle('is-active', b === btn && btn.dataset.tpl !== 'clear'));
+        dirty = false; preview(); body.focus();
+    }));
+
+    // Adjunto: validacion inmediata (el servidor vuelve a validar)
+    function showFile() {
+        const f = file.files[0];
+        const ext = f ? f.name.split('.').pop().toLowerCase() : '';
+        const bad = f && (!EXT.includes(ext) ? 'Formato no permitido' : f.size > MAX_MB * 1048576 ? `Supera ${MAX_MB} MB` : '');
+        if (bad) { alert(`${f.name}: ${bad}.`); file.value = ''; return showFile(); }
+        $('fileName').textContent = f ? f.name : 'Arrastra un archivo o pulsa para elegir';
+        $('fileInfo').textContent = f ? `${(f.size / 1048576).toFixed(2)} MB` : '{{ attachment_hint|escapejs }} · opcional';
+        $('fileClear').classList.toggle('hidden', !f);
+        $('pvFile').classList.toggle('hidden', !f); $('pvFile').classList.toggle('flex', !!f);
+        $('pvFile').querySelector('span').textContent = f ? f.name : '';
+    }
+    file.addEventListener('change', showFile);
+    $('fileClear').addEventListener('click', (e) => { e.preventDefault(); file.value = ''; showFile(); });
+    const zone = $('dropZone');
+    ['dragover', 'dragenter'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('border-cotton-gold', 'bg-cotton-gold/5'); }));
+    ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove('border-cotton-gold', 'bg-cotton-gold/5')));
+    zone.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) { file.files = e.dataTransfer.files; showFile(); } });
+
+    [subject, body, category].forEach((el) => el.addEventListener('input', () => { dirty = true; preview(); }));
+    form.addEventListener('submit', (e) => {
+        if (!subject.value.trim() || !body.value.trim()) {
+            e.preventDefault(); (subject.value.trim() ? body : subject).focus();
+            (subject.value.trim() ? body : subject).classList.add('is-invalid');
+            return;
+        }
+        if (sending) { e.preventDefault(); return; }
+        sending = true;
+        document.querySelectorAll('#sendBtn, [form=commForm]').forEach((b) => { b.disabled = true; b.classList.add('opacity-60'); });
+        $('sendBtn').innerHTML = '<i class="bi bi-hourglass-split"></i> Enviando…';
+    });
+    window.addEventListener('beforeunload', (e) => { if (dirty && !sending) { e.preventDefault(); e.returnValue = ''; } });
+    preview();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,2 @@
+{# Estado de un aviso (Notification). Espera: n #}
+{% if n.status == "SENT" %}<span class="pill bg-emerald-50 text-emerald-700"><i class="bi bi-check-all"></i> Enviado</span>{% elif n.status == "PUBLISHED" %}<span class="pill bg-blue-50 text-blue-700"><i class="bi bi-bell"></i> Publicado</span>{% elif n.status == "ERROR" %}<span class="pill bg-red-50 text-red-600"><i class="bi bi-exclamation-circle"></i> Error</span>{% else %}<span class="pill bg-slate-100 text-slate-500"><i class="bi bi-pencil"></i> Borrador</span>{% endif %}

@@ -1,0 +1,27 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}{% if process == "connect" %}Vincular cuenta{% else %}Continuar con {{ provider.name }}{% endif %}{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Acceso privado</p>
+    {% if process == "connect" %}
+    <h1 id="access-title">Vincula tu cuenta de {{ provider.name }}</h1>
+    <p class="fc-intro">Irás a {{ provider.name }} para confirmar qué cuenta quieres vincular a FondoCapital.</p>
+    {% else %}
+    <h1 id="access-title">Continúa con {{ provider.name }}</h1>
+    <p class="fc-intro">Irás a {{ provider.name }} para elegir tu cuenta. Después volverás a FondoCapital.</p>
+    {% endif %}
+{% endblock %}
+
+{% block access_content %}
+    <form method="post" class="fc-form">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <button type="submit" class="fc-submit">Continuar con {{ provider.name }} <span aria-hidden="true">→</span></button>
+    </form>
+    {% if process == "connect" %}
+    <p class="fc-access-link"><a href="{% url 'socialaccount_connections' %}">Cancelar y volver a mis conexiones</a></p>
+    {% else %}
+    <p class="fc-access-link"><a href="{% url 'account_login' %}">Volver a iniciar sesión con correo</a></p>
+    {% endif %}
+{% endblock %}

@@ -91,3 +91,11 @@ backup_fondo.sql
 seed_products.py
 media/
 staticfiles/
+
+# Datos locales (copias de BD, snapshots con datos personales). Nunca al repositorio.
+.local/
+
+# Copias y volcados de base de datos (datos personales): nunca al repositorio.
+*.sql
+*.dump
+backup_fondo_*
