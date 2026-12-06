@@ -96,6 +96,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "hijack.middleware.HijackUserMiddleware",
+    "core.account_mail_middleware.AccountMailUnavailableMiddleware",
 ]
 
 # --------------------------------------------------
@@ -200,18 +201,18 @@ ACCOUNT_SIGNUP_REDIRECT_URL = "accounts:signup_complete"
 ACCOUNT_LOGIN_METHODS = ["email", "username"]
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = os.getenv("ACCOUNT_DEFAULT_HTTP_PROTOCOL")
+BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 
 # En desarrollo, allauth guarda los correos en un buzón local en vez de
-# intentar conectarse a un SMTP inexistente. Esto no afecta a Brevo.
+# intentar conectarse a un SMTP inexistente. Producción reutiliza Brevo.
 EMAIL_BACKEND = os.getenv("DJANGO_EMAIL_BACKEND") or (
     "django.core.mail.backends.filebased.EmailBackend"
-    if DEBUG else "django.core.mail.backends.smtp.EmailBackend"
+    if DEBUG else "core.services.brevo_mail.BrevoEmailBackend"
 )
 if DEBUG and EMAIL_BACKEND == "django.core.mail.backends.filebased.EmailBackend":
     EMAIL_FILE_PATH = BASE_DIR / ".local" / "account-mail"
     EMAIL_FILE_PATH.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     "Fondo Capital <info@fondocapital.olvinduarte.com>",

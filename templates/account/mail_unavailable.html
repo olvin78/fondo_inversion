@@ -1,0 +1,13 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Correo no disponible{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Acceso privado</p>
+    <h1 id="access-title">No pudimos enviar el correo</h1>
+    <p class="fc-intro">El servicio de correo no está disponible ahora mismo. No se ha enviado ningún enlace. Inténtalo más tarde.</p>
+{% endblock %}
+
+{% block access_content %}
+    <p class="fc-access-link"><a href="{% url 'account_login' %}">Volver al inicio de sesión</a></p>
+{% endblock %}
