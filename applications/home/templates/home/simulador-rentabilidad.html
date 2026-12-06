@@ -64,10 +64,29 @@
     /* ---------- CONTROLES ---------- */
     .fcs-controls { position: sticky; top: 92px; }
     .fcs-step + .fcs-step { margin-top: 1.6rem; padding-top: 1.6rem; border-top: 1px dashed var(--line); }
-    .fcs-step-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .fcs-step-num { display: inline-flex; width: 22px; height: 22px; border-radius: 999px; background: var(--ink); color: var(--gold); font-size: 11px; font-weight: 700; align-items: center; justify-content: center; margin-right: .55rem; }
+    .fcs-step-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .fcs-step-num { display: inline-flex; flex: none; width: 22px; height: 22px; border-radius: 999px; background: var(--ink); color: var(--gold); font-size: 11px; font-weight: 700; align-items: center; justify-content: center; margin-right: .55rem; }
     .fcs-step-name { display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; }
     .fcs-step-value { font-size: 13px; font-weight: 700; color: var(--gold-d); }
+    .fcs-help-heading { display: flex; align-items: center; gap: .4rem; }
+    .fcs-info-head { position: relative; }
+    .fcs-help { flex: none; }
+    .fcs-help summary {
+        display: grid; place-items: center; width: 26px; height: 26px;
+        border: 1px solid #d5bd8a; border-radius: 50%; background: var(--cream); color: #74551d;
+        font-size: 13px; font-weight: 700; list-style: none; cursor: pointer;
+    }
+    .fcs-help summary::-webkit-details-marker { display: none; }
+    .fcs-help summary:hover, .fcs-help[open] summary { background: #f0e2c7; }
+    .fcs-help summary:focus-visible { outline: 2px solid #74551d; outline-offset: 2px; }
+    .fcs-help-note {
+        position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + .35rem);
+        padding: .7rem .8rem; border: 1px solid #e0cca2; border-radius: 12px;
+        color: var(--navy); background: #fffaf0; box-shadow: 0 8px 20px rgba(11,31,58,.12);
+        font-size: 12px; line-height: 1.5;
+    }
+    .fcs-live .fcs-help-note { top: auto; bottom: calc(100% + .35rem); }
+    .fcs-kpi .fcs-help-note { top: 3.2rem; left: .65rem; right: .65rem; }
     .fcs-money { margin-top: .9rem; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 0 1rem; height: 60px; background: var(--cream); transition: border-color .2s, box-shadow .2s; }
     .fcs-money:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(197,160,89,.15); background: #fff; }
     .fcs-money span { color: var(--soft); font-weight: 600; font-size: 1.1rem; }
@@ -101,7 +120,7 @@
     /* ---------- RESULTADOS ---------- */
     .fcs-results { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
     .fcs-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-    .fcs-kpi { padding: 1.3rem 1.4rem; }
+    .fcs-kpi { position: relative; padding: 1.3rem 1.4rem; }
     .fcs-kpi-value { margin-top: .55rem !important; font-size: 1.55rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
     .fcs-kpi-value small { font-size: .6em; color: var(--soft); font-weight: 500; }
     .fcs-kpi-foot { margin-top: .45rem !important; font-size: 12px; color: var(--soft); }
@@ -191,7 +210,7 @@
         <div>
             <span class="fcs-kicker">Simulador de rentabilidad</span>
             <h1 class="fcs-title fcs-serif">Visualice el futuro<br>de su <em>capital</em>.</h1>
-            <p class="fcs-lead">Elija cuánto aportar cada mes, durante cuánto tiempo y con qué perfil. La proyección se actualiza al instante.</p>
+            <p class="fcs-lead">Elige cuánto aportar cada mes, durante cuántos años y qué rentabilidad quieres simular. Pulsa «?» para entender cada paso.</p>
         </div>
         <div class="fcs-live" aria-live="polite">
             <p class="fcs-label">Capital estimado</p>
@@ -199,7 +218,9 @@
             <p class="fcs-live-sub" id="heroSub">—</p>
             <div class="fcs-live-row">
                 <div><span class="fcs-label">Beneficio neto</span><strong class="tab" id="heroProfit">0 €</strong></div>
-                <div><span class="fcs-label">Multiplicador</span><strong><span class="fcs-pill tab" id="heroMultiple">×1,00</span></strong></div>
+                <div class="fcs-info-head"><div class="fcs-help-heading"><span class="fcs-label">Multiplicador</span>
+                    {% include "home/_simulator_help.html" with label="Multiplicador" text="Compara el capital final con todo lo que aportaste. Por ejemplo, ×1,50 significa que el capital final equivale a 1,50 € por cada euro aportado." only %}
+                </div><strong><span class="fcs-pill tab" id="heroMultiple">×1,00</span></strong></div>
             </div>
         </div>
     </section>
@@ -209,7 +230,9 @@
         <aside class="fcs-card fcs-card-pad fcs-controls">
             <div class="fcs-step">
                 <div class="fcs-step-head">
-                    <span class="fcs-step-name"><span class="fcs-step-num">1</span>Aportación mensual</span>
+                    <div class="fcs-help-heading"><span class="fcs-step-name"><span class="fcs-step-num">1</span>Aportación mensual</span>
+                        {% include "home/_simulator_help.html" with label="Aportación mensual" text="Es el dinero que pondrías cada mes. Si eliges 250 €, habrás aportado 3.000 € en un año, antes de restar las comisiones de la simulación." only %}
+                    </div>
                 </div>
                 <label class="fcs-money">
                     <span>€</span>
@@ -228,7 +251,9 @@
 
             <div class="fcs-step">
                 <div class="fcs-step-head">
-                    <span class="fcs-step-name"><span class="fcs-step-num">2</span>Horizonte</span>
+                    <div class="fcs-help-heading"><span class="fcs-step-name"><span class="fcs-step-num">2</span>Plazo de inversión</span>
+                        {% include "home/_simulator_help.html" with label="Plazo de inversión" text="Son los años durante los que harías la misma aportación mensual. Si eliges 10 años, el simulador cuenta 120 aportaciones." only %}
+                    </div>
                     <span class="fcs-step-value" id="añosLabel">10 años</span>
                 </div>
                 <input id="años" class="fcs-range" type="range" min="1" max="30" step="1" value="10" aria-label="Horizonte en años">
@@ -244,7 +269,9 @@
 
             <div class="fcs-step">
                 <div class="fcs-step-head">
-                    <span class="fcs-step-name"><span class="fcs-step-num">3</span>Rentabilidad objetivo</span>
+                    <div class="fcs-help-heading"><span class="fcs-step-name"><span class="fcs-step-num">3</span>Rentabilidad anual supuesta</span>
+                        {% include "home/_simulator_help.html" with label="Rentabilidad anual supuesta" text="Es el porcentaje anual que usa el simulador para hacer los cálculos. Sirve para comparar escenarios: no es una previsión ni una rentabilidad garantizada." only %}
+                    </div>
                     <span class="fcs-step-value" id="rentLabel">8% anual</span>
                 </div>
                 <input type="hidden" id="rentabilidad" value="8">
@@ -267,17 +294,23 @@
         <section class="fcs-results">
             <div class="fcs-kpis">
                 <div class="fcs-card fcs-kpi">
-                    <p class="fcs-label">Capital aportado</p>
+                    <div class="fcs-help-heading"><p class="fcs-label">Capital aportado</p>
+                        {% include "home/_simulator_help.html" with label="Capital aportado" text="La suma de todo el dinero que pondrías durante el plazo elegido, antes de restar comisiones." only %}
+                    </div>
                     <p class="fcs-kpi-value tab" id="kpiAportado">0 <small>€</small></p>
                     <p class="fcs-kpi-foot" id="kpiAportadoFoot">—</p>
                 </div>
                 <div class="fcs-card fcs-kpi">
-                    <p class="fcs-label">Beneficio neto</p>
+                    <div class="fcs-help-heading"><p class="fcs-label">Beneficio neto</p>
+                        {% include "home/_simulator_help.html" with label="Beneficio neto" text="La diferencia entre el capital final estimado y el dinero que aportaste. Tiene en cuenta las comisiones del simulador, pero no los impuestos personales." only %}
+                    </div>
                     <p class="fcs-kpi-value tab" id="kpiBeneficio">0 <small>€</small></p>
                     <p class="fcs-kpi-foot"><span class="fcs-up" id="kpiBeneficioPct">+0%</span> sobre lo aportado</p>
                 </div>
                 <div class="fcs-card fcs-kpi fcs-kpi--gold">
-                    <p class="fcs-label">Capital final</p>
+                    <div class="fcs-help-heading"><p class="fcs-label">Capital final</p>
+                        {% include "home/_simulator_help.html" with label="Capital final" text="Cuánto tendrías al final del plazo según este escenario y después de las comisiones que aplica el simulador. No es un valor garantizado." only %}
+                    </div>
                     <p class="fcs-kpi-value tab" id="kpiCapital">0 <small>€</small></p>
                     <p class="fcs-kpi-foot" id="kpiCapitalFoot">—</p>
                 </div>
@@ -285,8 +318,10 @@
 
             <div class="fcs-card">
                 <div class="fcs-chart-head">
-                    <div>
-                        <h2 class="fcs-card-title">Evolución estimada</h2>
+                    <div class="fcs-info-head">
+                        <div class="fcs-help-heading"><h2 class="fcs-card-title">Evolución estimada</h2>
+                            {% include "home/_simulator_help.html" with label="Evolución estimada" text="La línea oscura suma tus aportaciones. La dorada muestra cuánto valdría la inversión en el escenario elegido, teniendo en cuenta las comisiones del simulador." only %}
+                        </div>
                         <p class="fcs-card-sub">Valor de su inversión frente al dinero aportado</p>
                     </div>
                     <div class="fcs-legend">
@@ -298,7 +333,9 @@
             </div>
 
             <div class="fcs-card fcs-split">
-                <h2 class="fcs-card-title">¿De dónde sale su capital final?</h2>
+                <div class="fcs-help-heading fcs-info-head"><h2 class="fcs-card-title">¿De dónde sale su capital final?</h2>
+                    {% include "home/_simulator_help.html" with label="Desglose del capital final" text="La barra separa el dinero que pondrías de lo que generaría la inversión en este escenario." only %}
+                </div>
                 <div class="fcs-bar" aria-hidden="true">
                     <div id="barAport" style="background:#06142A"></div>
                     <div id="barProfit" style="background:#C5A059"></div>
@@ -335,8 +372,10 @@
     <!-- ============ TABLA ANUAL ============ -->
     <section class="fcs-card fcs-table-wrap">
         <div class="fcs-chart-head" style="padding-bottom:1rem">
-            <div>
-                <h2 class="fcs-card-title">Evolución año a año</h2>
+            <div class="fcs-info-head">
+                <div class="fcs-help-heading"><h2 class="fcs-card-title">Evolución año a año</h2>
+                    {% include "home/_simulator_help.html" with label="Evolución año a año" text="Cada fila resume un año: cuánto habrías aportado hasta entonces, qué rendimiento generaría ese año y con qué capital estimado cerrarías." only %}
+                </div>
                 <p class="fcs-card-sub">Cierre de cada ejercicio, con la rentabilidad ya aplicada</p>
             </div>
         </div>
@@ -385,6 +424,20 @@
     const $ = (id) => document.getElementById(id);
     const eur = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
     const pct = (v, d = 1) => `${eur(v, d)}%`;
+
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('.fcs-help[open]').forEach((help) => {
+            if (!help.contains(event.target)) help.open = false;
+        });
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const help = event.target.closest('.fcs-help[open]');
+        if (help) {
+            help.open = false;
+            help.querySelector('summary').focus();
+        }
+    });
 
     const netOf = (capital, aportado) => capital - Math.max(0, capital - aportado) * SUCCESS_FEE;
 
