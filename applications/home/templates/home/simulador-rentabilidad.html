@@ -7,11 +7,49 @@
 {% block page_title %}Simulador de rentabilidad{% endblock %}
 {% block container_class %}p-0{% endblock %}
 
+{% block public_navbar %}
+<header class="fcs-nav">
+    <nav class="fcs-nav-inner" aria-label="Navegación principal">
+        <a class="fcs-nav-brand" href="{% url 'home:index' %}" aria-label="FondoCapital, inicio">
+            <span class="fcs-nav-mark" aria-hidden="true">F</span>
+            <span>Fondo<b>Capital</b></span>
+        </a>
+        <div class="fcs-nav-links">
+            <a href="{% url 'home:index' %}">Inicio</a>
+            <a href="{% url 'home:simulador_rentabilidad' %}" aria-current="page">Simulador</a>
+        </div>
+        <a class="fcs-nav-access" href="{% url 'account_login' %}"><i class="bi bi-lock-fill" aria-hidden="true"></i> Acceso privado</a>
+    </nav>
+</header>
+{% endblock %}
+
 {% block head %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
+    .fcs-nav { background: #06142a; border-bottom: 1px solid rgba(197,160,89,.35); }
+    .fcs-nav-inner {
+        max-width: 1540px; margin: auto; min-height: 72px; padding: .8rem clamp(1rem, 3vw, 3rem);
+        display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+    .fcs-nav a { text-decoration: none; }
+    .fcs-nav-brand { display: inline-flex; gap: .65rem; align-items: center; color: #fff; font: 500 1.45rem 'Playfair Display', Georgia, serif; }
+    .fcs-nav-brand b { color: #e5c992; font-weight: inherit; }
+    .fcs-nav-mark { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid #c5a059; border-radius: 50%; color: #e5c992; font-size: 1.05rem; }
+    .fcs-nav-links { display: flex; gap: 1.5rem; align-items: center; font-size: .87rem; }
+    .fcs-nav-links a { color: #d3dae4; padding: .35rem 0; border-bottom: 2px solid transparent; }
+    .fcs-nav-links a[aria-current="page"] { color: #e5c992; border-color: #c5a059; }
+    .fcs-nav-brand:hover, .fcs-nav-links a:hover { color: #fff; }
+    .fcs-nav-access { display: inline-flex; align-items: center; gap: .45rem; padding: .6rem .9rem; border-radius: .6rem; color: #0b1f3a; background: #e5c992; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+    .fcs-nav-access:hover { background: #f1dfb8; color: #0b1f3a; }
+    .fcs-nav a:focus-visible { outline: 2px solid #e5c992; outline-offset: 3px; }
+    @media (max-width: 540px) {
+        .fcs-nav-inner { flex-wrap: wrap; gap: .5rem; }
+        .fcs-nav-brand { font-size: 1.25rem; }
+        .fcs-nav-links { order: 1; width: 100%; }
+    }
     .fcs {
         --ink: #06142A; --navy: #0B1F3A; --navy-2: #12305A; --gold: #C5A059; --gold-d: #A68646; --gold-l: #E5C992;
         --cream: #FAF8F3; --line: #E8E4DA; --muted: #64748B; --soft: #94A3B8; --green: #047857; --red: #DC2626;

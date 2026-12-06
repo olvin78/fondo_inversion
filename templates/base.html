@@ -593,6 +593,7 @@
     {% url 'investors:dashboard' as client_home %}
     {% include "gestor/_sidebar_plain.html" with links="cliente/_sidebar_links.html" role="Inversor" home=client_home %}
     {% else %}
+    {% block public_navbar %}
     <!-- PROFESSIONAL SaaS NAVBAR -->
     <nav class="navbar navbar-expand-lg navbar-dark navbar-private sticky-top">
         <div class="container">
@@ -773,6 +774,7 @@
         </div>
         </div>
     </nav>
+    {% endblock %}
     {% endif %}
 
 
