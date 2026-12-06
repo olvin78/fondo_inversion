@@ -1,18 +1,25 @@
+from urllib.parse import urlencode
+
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import SetPasswordForm
+from django.contrib.auth import get_user_model
 from django.contrib import messages
-from django.core.exceptions import MultipleObjectsReturned
+from django.core.exceptions import MultipleObjectsReturned, ValidationError
+from django.db import IntegrityError
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
 from allauth.account.models import EmailAddress
+from allauth.decorators import rate_limit
 from allauth.socialaccount.adapter import get_adapter as get_social_adapter
 from allauth.socialaccount.models import SocialApp
 from allauth.socialaccount.providers.google.views import oauth2_login as allauth_google_login
 
-from .forms import UserProfileForm, InvestorProfileForm
+from .forms import UserProfileForm, InvestorProfileForm, SignupRequestForm
+from .signup_requests import activate, get_activation, submit_request
 
 
 def _google_oauth_app(request):
@@ -32,16 +39,54 @@ def google_login(request):
     return allauth_google_login(request)
 
 
-# Registro manual SI QUIERES uno adicional aparte de allauth
 def register(request):
-    if request.method == "POST":
-        form = UserCreationForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect("account_login")  # login de allauth
-    else:
-        form = UserCreationForm()
-    return render(request, "accounts/register.html", {"form": form})
+    return redirect("account_signup")
+
+
+@require_http_methods(["GET", "POST"])
+@rate_limit(action="signup")
+def request_signup(request):
+    if request.user.is_authenticated:
+        return redirect("investors:dashboard")
+    form = SignupRequestForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        submit_request(form.cleaned_data["email"])
+        return redirect("accounts:signup_requested")
+    return render(request, "account/signup.html", {"form": form})
+
+
+def signup_requested(request):
+    return render(request, "account/signup_requested.html")
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def signup_activate(request, token):
+    signup = get_activation(token)
+    form = None
+    status = 200
+    if not signup:
+        status = 400
+    elif not request.user.is_authenticated:
+        candidate = get_user_model()(email=signup.email, username=signup.email)
+        form = SetPasswordForm(candidate, request.POST if request.method == "POST" else None)
+        if request.method == "POST" and form.is_valid():
+            try:
+                activate(signup.pk, form.cleaned_data["new_password1"])
+            except (ValidationError, IntegrityError):
+                signup = None
+                status = 400
+            else:
+                messages.success(request, "Tu cuenta está activa. Entra con tu correo y la contraseña que acabas de crear.")
+                query = urlencode({"next": reverse("accounts:signup_complete")})
+                response = redirect(f"{reverse('account_login')}?{query}")
+                response["Referrer-Policy"] = "no-referrer"
+                return response
+    response = render(request, "account/signup_activate.html", {
+        "form": form, "invalid_link": signup is None,
+    }, status=status)
+    response["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 # Dashboard personalizado

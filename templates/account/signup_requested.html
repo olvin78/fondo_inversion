@@ -1,0 +1,13 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Solicitud recibida{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Solicitud de acceso</p>
+    <h1 id="access-title">Solicitud recibida</h1>
+    <p class="fc-intro">Si el correo no corresponde a una cuenta existente, el gestor revisará tu solicitud. Si la aprueba, recibirás un enlace para activar tu cuenta.</p>
+{% endblock %}
+
+{% block access_content %}
+    <p class="fc-access-link"><a href="{% url 'account_login' %}">Volver a iniciar sesión</a></p>
+{% endblock %}

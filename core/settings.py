@@ -196,6 +196,9 @@ LOGIN_REDIRECT_URL = "/investors/dashboard/"
 LOGOUT_REDIRECT_URL = "/"
 
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_ADAPTER = "applications.accounts.adapters.ApprovalAccountAdapter"
+SOCIALACCOUNT_ADAPTER = "applications.accounts.adapters.ApprovalSocialAccountAdapter"
+ACCOUNT_SIGNUP_APPROVER = os.getenv("ACCOUNT_SIGNUP_APPROVER", "olvin")
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_SIGNUP_REDIRECT_URL = "accounts:signup_complete"
 ACCOUNT_LOGIN_METHODS = ["email", "username"]

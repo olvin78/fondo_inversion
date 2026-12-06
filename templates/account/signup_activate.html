@@ -1,0 +1,28 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Activar cuenta{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Solicitud aprobada</p>
+    {% if invalid_link %}
+    <h1 id="access-title">El enlace no está disponible</h1>
+    <p class="fc-intro">Puede que haya caducado o ya se haya usado. Si aún no tienes cuenta, pide al gestor un enlace nuevo.</p>
+    {% elif not form %}
+    <h1 id="access-title">Ya tienes una sesión abierta</h1>
+    <p class="fc-intro">Cierra sesión o abre el enlace en una ventana privada para activar otra cuenta.</p>
+    {% else %}
+    <h1 id="access-title">Activa tu cuenta</h1>
+    <p class="fc-intro">Elige tu contraseña. Después podrás entrar con tu correo y ver tu número de inversor.</p>
+    {% endif %}
+{% endblock %}
+
+{% block access_content %}
+    {% if form %}
+    <form method="post" class="fc-form">
+        {% csrf_token %}
+        {% include "account/_fund_form_fields.html" %}
+        <button class="fc-submit" type="submit">Activar mi cuenta <span aria-hidden="true">→</span></button>
+    </form>
+    {% endif %}
+    <p class="fc-access-link"><a href="{% url 'account_login' %}">Ir al inicio de sesión</a></p>
+{% endblock %}

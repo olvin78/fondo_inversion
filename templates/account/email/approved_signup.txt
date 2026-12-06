@@ -1,0 +1,10 @@
+{% autoescape off %}Hola:
+
+El gestor ha aprobado tu solicitud de acceso a FondoCapital.
+
+Abre este enlace para activar tu cuenta y elegir tu contraseña. El enlace caduca en 48 horas:
+{{ activation_url }}
+
+Si no solicitaste una cuenta, puedes ignorar este mensaje.
+
+FondoCapital · Acceso privado{% endautoescape %}

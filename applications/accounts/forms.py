@@ -9,6 +9,14 @@ User = get_user_model()
 INPUT = {"class": "fcp-input"}
 
 
+class SignupRequestForm(forms.Form):
+    email = forms.EmailField(
+        label="Correo electrónico",
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+
+
+
 class UserProfileForm(forms.ModelForm):
     """
     Nombre y apellidos. El email NO se edita aqui: lo gestiona allauth

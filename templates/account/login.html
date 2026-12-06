@@ -47,7 +47,5 @@
                 <p class="fc-access-link"><a href="{{ request_login_code_url }}">Recibir un código de acceso por correo</a></p>
                 {% endif %}
                 {% include "account/_fund_social.html" %}
-                {% if signup_url and not SOCIALACCOUNT_ONLY %}
-                <p class="fc-access-link">¿Aún no tienes cuenta? <a href="{{ signup_url }}">Crear cuenta</a></p>
-                {% endif %}
+                 <p class="fc-access-link">¿Aún no tienes cuenta? <a href="{% url 'account_signup' %}">Solicitar acceso</a></p>
 {% endblock %}
