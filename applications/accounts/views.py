@@ -122,4 +122,4 @@ def _profile_completeness(user, investor) -> dict:
 def _primary_email(user):
     """Email principal y si esta verificado (allauth)."""
     address = EmailAddress.objects.filter(user=user, primary=True).first()
-    return {"email": user.email, "verified": bool(address and address.verified)}
+    return {"email": address.email if address else user.email, "verified": bool(address and address.verified)}
