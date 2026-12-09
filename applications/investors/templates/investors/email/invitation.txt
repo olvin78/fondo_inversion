@@ -2,10 +2,11 @@ Hola, {{ invitation.first_name }}:
 
 Te adjunto en PDF la invitación personal de FondoCapital.
 
-Puedes leerlo con calma y, si te surge cualquier duda, escribirme directamente.
+Puedes leerlo con calma y, si te surge cualquier duda, respóndeme a este correo y hablamos.
 
 Un saludo,
 Olvin Duarte Bermúdez
 Gestor de FondoCapital
+duarteolvin30@gmail.com · fondocapital.olvinduarte.com
 
 Documento confidencial dirigido exclusivamente a su destinatario. Esta invitación no acredita una inversión ni garantiza resultados.
