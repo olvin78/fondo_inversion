@@ -1415,8 +1415,10 @@ def invitation_send(request, pk):
             logger.exception("No se pudo generar el PDF de la invitación %s", pk)
             messages.error(request, "No se pudo preparar el PDF de la invitación. No se ha enviado ningún correo.")
             return redirect("investors:invitation_preview", pk=pk)
-        html = render_to_string("investors/email/invitation.html", letter_context, request=request)
-        text = render_to_string("investors/email/invitation.txt", letter_context, request=request)
+        site_url = settings.SITE_URL or request.build_absolute_uri("/").rstrip("/")
+        email_context = {**letter_context, "site_url": site_url}
+        html = render_to_string("investors/email/invitation.html", email_context, request=request)
+        text = render_to_string("investors/email/invitation.txt", email_context, request=request)
         try:
             send_email_brevo(
                 to=[recipient],
