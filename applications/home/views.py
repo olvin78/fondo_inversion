@@ -8,6 +8,7 @@ from django.template.defaultfilters import linebreaksbr
 from django.utils.html import escape
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from urllib import request as urlrequest
 from urllib.parse import urlencode
 import json
@@ -154,7 +155,7 @@ class SimuladorRentabilidadView(TemplateView):
         return context
 
 
-@method_decorator(login_required, name="dispatch")
+@method_decorator([login_required, never_cache], name="dispatch")
 class FundMapView(TemplateView):
     """Mapa de exposicion geografica. Gestores y clientes (solo sus fondos)."""
 
@@ -174,19 +175,25 @@ class FundMapView(TemplateView):
         else:
             investor = getattr(self.request.user, "investor_profile", None)
             funds = list(
-                Fund.objects.filter(investors__investor=investor).distinct().order_by("id")
+                Fund.objects.filter(investors__investor=investor, investors__participations__gt=0)
+                .distinct().order_by("id")
             )
         fund_id = self.request.GET.get("fund", "")
-        fund = next((f for f in funds if fund_id.isdigit() and f.id == int(fund_id)), None)
+        if fund_id:
+            fund = next((f for f in funds if str(f.pk) == fund_id), None)
+            if fund is None:
+                raise Http404
+        else:
+            fund = funds[0] if funds else None
         context["funds"] = funds
         context["fund"] = fund
         context["in_panel"] = in_panel
         context["base_template"] = "gestor/layout.html" if in_panel else "cliente/layout.html"
-        map_data = build_map_data(fund)
+        map_data = build_map_data(fund, include_elements=in_panel)
         if not in_panel:
             # El cliente solo ve porcentajes: se quitan importes y cantidades.
             for position in map_data["positions"]:
-                for key in ("cost", "currency", "quantity"):
+                for key in ("amount", "currency", "quantity"):
                     position.pop(key, None)
         context["map_data"] = map_data
         return context

@@ -37,7 +37,6 @@
     {% if funds|length > 1 %}
     <form method="get">
         <select name="fund" class="field !h-10 !w-auto pr-8" onchange="this.form.submit()" aria-label="Fondo">
-            <option value="">Todos los fondos</option>
             {% for f in funds %}<option value="{{ f.id }}" {% if fund and f.id == fund.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
         </select>
     </form>
@@ -49,6 +48,15 @@
 
 {% block content %}
 {% with s=map_data.stats %}
+
+{% if map_data.ibkr_snapshot %}
+<section class="card px-5 py-4 mb-4" aria-label="Fuente de las posiciones">
+    <p class="font-semibold"><i class="bi bi-database text-cotton-gold-dark"></i> Interactive Brokers · Extracto del {{ map_data.ibkr_snapshot.date|date:"d/m/Y" }}</p>
+    <p class="mt-1 text-xs text-slate-500">Pesos por valor de mercado en {{ map_data.ibkr_snapshot.currency }} de las posiciones abiertas en largo. No incluye efectivo, Binance ni otras cuentas. El mapa muestra el país del emisor o domicilio del activo, no la exposición subyacente de los ETF.</p>
+</section>
+{% elif fund %}
+<p class="mb-4 text-xs text-slate-500">Cartera registrada en FondoCapital. Los pesos se basan en el coste registrado.</p>
+{% endif %}
 
 <!-- ============ KPIs ============ -->
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
@@ -77,10 +85,10 @@
     </div>
     {% endif %}
     <div class="card p-4 md:p-5">
-        <p class="label">Mayor país</p>
+        <p class="label">País con más peso</p>
         {% with top=map_data.top_country %}
         <p class="mt-2 text-lg md:text-xl font-semibold truncate">{{ top.name|default:"—" }}</p>
-        <p class="mt-2 text-xs text-slate-400">{% if top %}{{ top.weight|floatformat:1 }}% de la cartera{% else %}Sin posiciones{% endif %}</p>
+        <p class="mt-2 text-xs text-slate-400">{% if top %}{{ top.weight|floatformat:1 }}% de las posiciones mostradas{% else %}Sin posiciones{% endif %}</p>
         {% endwith %}
     </div>
 </div>
@@ -198,7 +206,7 @@
         m.bindTooltip(
             `<div style="font-weight:600">${esc(p.name)}${p.ticker ? ` <span style="opacity:.55;font-weight:500">${esc(p.ticker)}</span>` : ''}</div>
              <div style="font-size:11px;opacity:.65;margin-top:2px">${esc(p.country || 'Sin país')} · ${esc(p.asset_class)}</div>
-             <div style="margin-top:6px;font-size:12px"><b style="color:#E5C992">${fmt(p.weight)}%</b>${p.cost != null ? ` · ${fmt(p.cost)} ${esc(p.currency)}` : ''}</div>`,
+              <div style="margin-top:6px;font-size:12px"><b style="color:#E5C992">${fmt(p.weight)}%</b>${p.amount != null ? ` · ${fmt(p.amount)} ${esc(p.currency)}` : ''}</div>`,
             { direction: 'top', offset: [0, -size / 2], className: 'map-tip' },
         );
         markers[p.id] = m;
@@ -272,7 +280,7 @@
         li.innerHTML = `<button type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${clickable ? 'hover:bg-cotton-cream' : 'opacity-60 cursor-default'}">
                 <span class="w-9 h-9 shrink-0 rounded-lg bg-cotton-cream border border-cotton-line/70 flex items-center justify-center text-[10px] font-bold">${esc((p.ticker || p.name).slice(0, 4).toUpperCase())}</span>
                 <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${esc(p.name)}</span><span class="block text-[11px] text-slate-400 truncate">${esc(where)}</span></span>
-                <span class="text-sm font-semibold tabular">${fmt(p.weight, 1)}%</span>
+                 <span class="text-right text-sm font-semibold tabular">${fmt(p.weight, 1)}%${p.amount != null ? `<span class="block text-[11px] font-normal text-slate-500">${fmt(p.amount, 2)} ${esc(p.currency)}</span>` : ''}</span>
             </button>`;
         if (located) {
             li.firstElementChild.addEventListener('click', () => focus(p.id));

@@ -20,49 +20,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from applications.products.models import Country, Product, Region
-
-# ADRs cuyo ISIN es de EE. UU. pero la empresa cotiza en otro pais.
-ADR_COUNTRY = {
-    "SAP": "DE",     # SAP SE (Alemania)
-    "GMAB": "DK",    # Genmab A/S (Dinamarca)
-    "EVVTY": "SE",   # Evolution AB (Suecia)
-}
-
-# Datos minimos para crear los paises que falten.
-COUNTRY_INFO = {
-    "ES": ("España", "EUR", "Europe"),
-    "US": ("Estados Unidos", "USD", "North America"),
-    "DE": ("Alemania", "EUR", "Europe"),
-    "FR": ("Francia", "EUR", "Europe"),
-    "IE": ("Irlanda", "EUR", "Europe"),
-    "GB": ("Reino Unido", "GBP", "Europe"),
-    "NL": ("Países Bajos", "EUR", "Europe"),
-    "CH": ("Suiza", "CHF", "Europe"),
-    "DK": ("Dinamarca", "DKK", "Europe"),
-    "SE": ("Suecia", "SEK", "Europe"),
-    "NO": ("Noruega", "NOK", "Europe"),
-    "IT": ("Italia", "EUR", "Europe"),
-    "PT": ("Portugal", "EUR", "Europe"),
-    "BE": ("Bélgica", "EUR", "Europe"),
-    "FI": ("Finlandia", "EUR", "Europe"),
-    "JP": ("Japón", "JPY", "Asia Pacific"),
-    "CN": ("China", "CNY", "Asia Pacific"),
-    "HK": ("Hong Kong", "HKD", "Asia Pacific"),
-    "IN": ("India", "INR", "Asia Pacific"),
-    "AU": ("Australia", "AUD", "Asia Pacific"),
-    "CA": ("Canadá", "CAD", "North America"),
-    "BR": ("Brasil", "BRL", "Latin America"),
-    "MX": ("México", "MXN", "Latin America"),
-}
-
-
-def _country_iso(symbol, isin):
-    symbol = (symbol or "").upper()
-    if symbol in ADR_COUNTRY:
-        return ADR_COUNTRY[symbol]
-    if isin and len(isin) >= 2 and isin[:2].isalpha():
-        return isin[:2].upper()
-    return None
+from applications.investors.services.ibkr_geography import COUNTRY_INFO, country_iso
 
 
 def _read_positions(path):
@@ -116,7 +74,7 @@ class Command(BaseCommand):
             if product is None:
                 missing.append(row["symbol"])
                 continue
-            iso = _country_iso(row["symbol"], row["isin"])
+            iso = country_iso(row["symbol"], row["isin"])
             if not iso:
                 missing.append(row["symbol"])
                 continue

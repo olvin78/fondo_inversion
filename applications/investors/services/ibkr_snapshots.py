@@ -10,14 +10,18 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 
-def parse_snapshot(content):
+def parse_flex_statement(content):
     root = ET.fromstring(content)
     if root.tag != "FlexQueryResponse":
         raise ValueError("Informe IBKR inválido")
     statements = root.findall("./FlexStatements/FlexStatement")
     if len(statements) != 1:
         raise ValueError("Se esperaba una sola cuenta")
-    statement = statements[0]
+    return statements[0]
+
+
+def parse_snapshot(content):
+    statement = parse_flex_statement(content)
     date = datetime.strptime(statement.attrib["toDate"], "%Y%m%d").date()
     summaries = statement.findall("./EquitySummaryInBase/EquitySummaryByReportDateInBase")
     if not summaries:

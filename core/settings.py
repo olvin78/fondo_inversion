@@ -158,6 +158,7 @@ TIME_ZONE = "Europe/Madrid"
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/0")
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_IGNORE_RESULT = True
+IBKR_MAP_FUND_SLUG = os.getenv("IBKR_MAP_FUND_SLUG", "fondo-capital")
 from celery.schedules import crontab
 
 CELERY_BEAT_SCHEDULE = {
