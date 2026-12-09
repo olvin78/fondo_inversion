@@ -59,6 +59,7 @@ from applications.investors.services import monthly_statement
 from applications.investors.services import period_report
 from applications.investors.services import trade_confirmation
 from applications.investors.services import welcome_letter
+from applications.investors.services.invitation_pdf import build_invitation_pdf, pdf_filename
 from applications.investors.services import inbox as inbox_service
 from applications.investors.services import orders as orders_service
 from applications.investors.services import reports as reports_service
@@ -1335,6 +1336,28 @@ def invitation_regulation_page(request, pk, page):
 
 
 @staff_member_required
+@require_GET
+@never_cache
+def invitation_pdf(request, pk):
+    """Descarga el mismo PDF que se adjunta al enviar la invitación."""
+    invitation = get_object_or_404(Invitation.objects.select_related("fund"), pk=pk)
+    try:
+        pdf = build_invitation_pdf(
+            invitation,
+            context=_invitation_letter_context(invitation),
+            regulation_pages=_invitation_regulation_pages(invitation),
+        )
+    except Exception:
+        logger.exception("No se pudo generar el PDF de la invitación %s", pk)
+        messages.error(request, "No se pudo generar el PDF de la invitación.")
+        return redirect("investors:invitation_preview", pk=pk)
+
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{pdf_filename(invitation)}"'
+    return response
+
+
+@staff_member_required
 @require_POST
 def invitation_save(request, pk):
     with db_transaction.atomic():
@@ -1381,18 +1404,27 @@ def invitation_send(request, pk):
         except ValidationError:
             messages.error(request, "La invitación necesita un correo válido antes de enviarla.")
             return redirect("investors:invitation_preview", pk=pk)
-        html = render_to_string(
-            "investors/report_welcome_doc.html",
-            {**_invitation_letter_context(invitation), "invitation_mode": True},
-            request=request,
-        )
+        letter_context = _invitation_letter_context(invitation)
+        try:
+            pdf = build_invitation_pdf(
+                invitation,
+                context=letter_context,
+                regulation_pages=_invitation_regulation_pages(invitation),
+            )
+        except Exception:
+            logger.exception("No se pudo generar el PDF de la invitación %s", pk)
+            messages.error(request, "No se pudo preparar el PDF de la invitación. No se ha enviado ningún correo.")
+            return redirect("investors:invitation_preview", pk=pk)
+        html = render_to_string("investors/email/invitation.html", letter_context, request=request)
+        text = render_to_string("investors/email/invitation.txt", letter_context, request=request)
         try:
             send_email_brevo(
                 to=[recipient],
                 subject=f"Una invitación personal · {invitation.fund.name if invitation.fund else 'FondoCapital'}",
-                html_content=_absolutize_static_urls(request, html),
-                text_content=f"Hola, {invitation.first_name}. Te invitamos a conocer nuestro proyecto. Contacto: duarteolvin30@gmail.com.",
+                html_content=html,
+                text_content=text,
                 reply_to=request.user.email or None,
+                attachments=[(pdf_filename(invitation), pdf)],
             )
         except Exception:
             logger.error("No se pudo confirmar el envío de la invitación %s", pk)

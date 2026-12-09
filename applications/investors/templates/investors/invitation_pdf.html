@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Invitación · {{ invitation.first_name }}</title>
+<style>
+    @page { size: A4; margin: 0; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+</style>
+</head>
+<body>
+{% include "investors/report_welcome_doc.html" with invitation_mode=True %}
+{% for page in regulation_pages %}
+<div class="pl-page pl-regulation-page" style="background-image: url('{{ page.url }}')"></div>
+{% endfor %}
+<style>
+    /* Ajustes solo para el PDF: mismas páginas A4 que la vista previa. */
+    .pl-page { break-after: page; border-top: none; }
+    .pl-page:last-child { break-after: auto; }
+    .pl-regulation-page {
+        width: 210mm; height: 297mm; padding: 0 !important;
+        background-size: 100% 100%; background-repeat: no-repeat; background-position: center;
+    }
+    .pl-invite-detail .pl-invite-section { margin-top: 3.2mm; }
+    .pl-invite-detail .pl-invite-section h2 { margin-bottom: 1.5mm; }
+    .pl-invite-detail .pl-invite-allocation { margin-top: 3.5mm; padding: 2.5mm 4mm; }
+    .pl-invite-detail .pl-invite-example { padding: 2.5mm 3.5mm; }
+    .pl-invite-detail .pl-invite-calendar { padding: 1.5mm 0; }
+    .pl-invite-detail .pl-legal { margin-top: 3mm; }
+    .pl-invite-detail { padding-bottom: 7mm !important; }
+</style>
+</body>
+</html>

@@ -293,3 +293,26 @@ class InvitationResendTests(TestCase):
         self.assertRedirects(response, reverse("investors:invitation_preview", args=[self.invitation.pk]))
         send_email.assert_not_called()
         self.assertFalse(InvitationSend.objects.filter(invitation=self.invitation).exists())
+
+    def test_pdf_download_returns_the_letter(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("investors:invitation_pdf", args=[self.invitation.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn("attachment;", response["Content-Disposition"])
+        self.assertTrue(response.content.startswith(b"%PDF"))
+
+    @patch("applications.investors.views.send_email_brevo")
+    def test_send_attaches_the_same_pdf_as_the_download(self, send_email):
+        self.client.force_login(self.manager)
+        self.client.post(
+            reverse("investors:invitation_send", args=[self.invitation.pk]),
+            {"email": "adjunto@example.test"},
+        )
+        attachments = send_email.call_args.kwargs["attachments"]
+        self.assertEqual(len(attachments), 1)
+        name, content = attachments[0]
+        self.assertTrue(name.startswith("Invitacion-FondoCapital-"))
+        self.assertTrue(name.endswith(".pdf"))
+        self.assertTrue(content.startswith(b"%PDF"))
+        self.assertGreater(len(content), 100_000)

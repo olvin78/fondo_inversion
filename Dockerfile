@@ -8,6 +8,10 @@ RUN apt-get update && apt-get install -y \
     libgdal-dev \
     libproj-dev \
     libgeos-dev \
+    libpango-1.0-0 \
+    libpangoft2-1.0-0 \
+    libharfbuzz-subset0 \
+    fonts-dejavu-core \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 

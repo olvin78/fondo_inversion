@@ -4,7 +4,7 @@
 {% block page_title %}Carta de invitación{% endblock %}
 {% block topbar_actions %}
 <a href="{% url 'investors:invitations' %}" class="btn-icon" title="Volver" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
-<button type="button" class="btn-soft" onclick="window.print()"><i class="bi bi-printer"></i><span class="hidden md:inline">Imprimir / PDF</span></button>
+<a href="{% url 'investors:invitation_pdf' invitation.pk %}" class="btn-soft"><i class="bi bi-file-earmark-pdf"></i><span class="hidden md:inline">Descargar PDF</span></a>
 {% if invitation.is_draft %}
 <form method="post" action="{% url 'investors:invitation_save' invitation.pk %}">
     {% csrf_token %}
@@ -68,7 +68,7 @@
         {% if regulation_pages %}
         <section class="card p-5 text-xs text-amber-900 leading-relaxed">
             <p><strong>Anexo pendiente de revisión.</strong> El reglamento es una propuesta: indica cobro el 31 de enero y gestión proporcional al tiempo. Revísalo antes de compartirlo.</p>
-            <p class="mt-2">El anexo se incluye al imprimir o guardar como PDF, no al enviar por correo desde este panel.</p>
+            <p class="mt-2">El anexo se incluye en el PDF descargable y en el que se adjunta al enviar por correo.</p>
         </section>
         {% endif %}
     </aside>

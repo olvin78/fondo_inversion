@@ -1,0 +1,11 @@
+Hola, {{ invitation.first_name }}:
+
+Te adjunto en PDF la invitación personal de FondoCapital. Es el mismo documento que ves en la vista previa, con la carta y, si corresponde, el reglamento interno.
+
+Puedes leerlo con calma y, si te surge cualquier duda, escribirme directamente.
+
+Un saludo,
+Olvin Duarte Bermúdez
+Gestor de FondoCapital
+
+Documento confidencial dirigido exclusivamente a su destinatario. Esta invitación no acredita una inversión ni garantiza resultados.

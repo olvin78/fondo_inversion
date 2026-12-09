@@ -70,6 +70,7 @@ urlpatterns = [
     path("invitaciones/", views.invitations, name="invitations"),
     path("invitaciones/<int:pk>/", views.invitation_preview, name="invitation_preview"),
     path("invitaciones/<int:pk>/reglamento/<int:page>/", views.invitation_regulation_page, name="invitation_regulation_page"),
+    path("invitaciones/<int:pk>/pdf/", views.invitation_pdf, name="invitation_pdf"),
     path("invitaciones/<int:pk>/guardar/", views.invitation_save, name="invitation_save"),
     path("invitaciones/<int:pk>/enviar/", views.invitation_send, name="invitation_send"),
     path("invitaciones/<int:pk>/eliminar/", views.invitation_delete, name="invitation_delete"),
