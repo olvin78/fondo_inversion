@@ -3,6 +3,7 @@
 <p class="side-group">Mi cuenta</p>
 {% if inv %}
 <a href="{% url 'investors:investor_detail' inv.pk %}" class="side-link {% if request.resolver_match.url_name == 'investor_detail' or '/investors/dashboard' in p %}active{% endif %}"><i class="bi bi-grid-1x2"></i> Mi inversión</a>
+<a href="{% url 'investors:client_requests' %}" class="side-link {% if '/investors/solicitudes' in p %}active{% endif %}"><i class="bi bi-arrow-left-right"></i> Solicitudes{% if my_pending_requests_count %}<span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-cotton-gold text-cotton-ink text-[11px] font-bold flex items-center justify-center">{{ my_pending_requests_count }}</span>{% endif %}</a>
 <a href="{% url 'investors:notification_list' %}?investor={{ inv.pk }}" class="side-link {% if '/investors/notifications' in p %}active{% endif %}"><i class="bi bi-file-earmark-text"></i> Informes</a>
 {% endif %}
 <a href="{% url 'investors:communication_list' %}" class="side-link {% if 'communications' in p %}active{% endif %}"><i class="bi bi-chat-square-text"></i> Comunicaciones{% if unread_communications_count %}<span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-cotton-gold text-cotton-ink text-[11px] font-bold flex items-center justify-center">{{ unread_communications_count }}</span>{% endif %}</a>

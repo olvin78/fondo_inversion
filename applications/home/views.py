@@ -15,7 +15,8 @@ from core.services.email_service import send_email_brevo
 from applications.funds.models import Fund, FundDiversification
 from django.views.generic import TemplateView
 from applications.home.services.map_data import build_map_data
-from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.utils.decorators import method_decorator
 from .models import MapElement, MapElementType
 
@@ -153,18 +154,41 @@ class SimuladorRentabilidadView(TemplateView):
         return context
 
 
-@method_decorator(staff_member_required, name="dispatch")
+@method_decorator(login_required, name="dispatch")
 class FundMapView(TemplateView):
+    """Mapa de exposicion geografica. Gestores y clientes (solo sus fondos)."""
+
     template_name = "home/map.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        # Ademas de estar autenticado, hay que ser gestor o tener ficha de cliente.
+        if not request.user.is_staff and not getattr(request.user, "investor_profile", None):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        funds = list(Fund.objects.order_by("id"))
+        in_panel = self.request.user.is_staff
+        if in_panel:
+            funds = list(Fund.objects.order_by("id"))
+        else:
+            investor = getattr(self.request.user, "investor_profile", None)
+            funds = list(
+                Fund.objects.filter(investors__investor=investor).distinct().order_by("id")
+            )
         fund_id = self.request.GET.get("fund", "")
         fund = next((f for f in funds if fund_id.isdigit() and f.id == int(fund_id)), None)
         context["funds"] = funds
         context["fund"] = fund
-        context["map_data"] = build_map_data(fund)
+        context["in_panel"] = in_panel
+        context["base_template"] = "gestor/layout.html" if in_panel else "cliente/layout.html"
+        map_data = build_map_data(fund)
+        if not in_panel:
+            # El cliente solo ve porcentajes: se quitan importes y cantidades.
+            for position in map_data["positions"]:
+                for key in ("cost", "currency", "quantity"):
+                    position.pop(key, None)
+        context["map_data"] = map_data
         return context
 
 

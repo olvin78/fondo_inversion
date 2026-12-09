@@ -1,5 +1,7 @@
 import re
 
+from decimal import Decimal
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -7,7 +9,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Communication, Investor, Invitation
+from applications.funds.models import Fund
+from .models import ClientRequest, Communication, Investor, Invitation, InvestorFund
 
 User = get_user_model()
 
@@ -80,6 +83,95 @@ class CommunicationForm(forms.ModelForm):
         if f.size > ATTACHMENT_MAX_MB * 1024 * 1024:
             raise forms.ValidationError(f"El archivo supera {ATTACHMENT_MAX_MB} MB.")
         return f
+
+
+class ClientRequestForm(forms.Form):
+    """
+    Solicitud de aportacion o reembolso del inversor.
+
+    El formulario se renderiza por tipo: en aportaciones solo aparecen los
+    fondos abiertos; en reembolsos, los fondos en los que el inversor tiene
+    participaciones. El importe se valida contra la posicion real.
+    """
+
+    kind = forms.ChoiceField(
+        choices=ClientRequest.Kind.choices, required=False, widget=forms.HiddenInput,
+    )
+    fund = forms.ModelChoiceField(
+        queryset=Fund.objects.none(),
+        widget=forms.Select(attrs={"class": "field"}),
+        empty_label="Elige un fondo",
+    )
+    amount = forms.DecimalField(
+        required=False, max_digits=18, decimal_places=4, min_value=Decimal("0.01"),
+        widget=forms.NumberInput(attrs={"class": "field tabular pr-9", "inputmode": "decimal", "step": "any", "min": "0", "placeholder": "0,00"}),
+    )
+    participations = forms.DecimalField(
+        required=False, max_digits=18, decimal_places=6, min_value=Decimal("0.000001"),
+        widget=forms.NumberInput(attrs={"class": "field tabular", "inputmode": "decimal", "step": "any", "min": "0", "placeholder": "0,0000"}),
+    )
+    note = forms.CharField(
+        required=False, max_length=1000,
+        widget=forms.Textarea(attrs={
+            "class": "field !h-auto py-3 resize-y", "rows": 3,
+            "placeholder": "Puedes contarnos el motivo o cualquier detalle (opcional)",
+        }),
+    )
+
+    def __init__(self, *args, investor, kind=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.investor = investor
+        self.kind = kind or self.data.get("kind") or ClientRequest.Kind.CONTRIBUTION
+        if self.kind not in ClientRequest.Kind.values:
+            self.kind = ClientRequest.Kind.CONTRIBUTION
+
+        if self.kind == ClientRequest.Kind.WITHDRAWAL:
+            fund_ids = InvestorFund.objects.filter(
+                investor=investor, participations__gt=0,
+            ).values_list("fund_id", flat=True)
+            funds = Fund.objects.filter(id__in=fund_ids).order_by("name")
+        else:
+            funds = Fund.objects.filter(is_open=True).order_by("name")
+
+        self.fields["fund"].queryset = funds
+        self.fields["kind"].initial = self.kind
+        if funds.count() == 1:
+            self.fields["fund"].initial = funds.first().pk
+
+    def clean(self):
+        data = super().clean()
+        kind = data.get("kind") or self.kind
+        if kind not in ClientRequest.Kind.values:
+            kind = ClientRequest.Kind.CONTRIBUTION
+        data["kind"] = kind
+
+        fund = data.get("fund")
+        amount = data.get("amount")
+        participations = data.get("participations")
+
+        if not fund:
+            return data
+
+        if kind == ClientRequest.Kind.CONTRIBUTION:
+            if not fund.is_open:
+                self.add_error("fund", "Este fondo no acepta nuevas aportaciones.")
+            if not amount or amount <= 0:
+                self.add_error("amount", "Indica un importe mayor que cero.")
+            data["participations"] = None
+        else:
+            position = InvestorFund.objects.filter(investor=self.investor, fund=fund).first()
+            if position is None or position.participations <= 0:
+                self.add_error("fund", "No tienes participaciones en este fondo.")
+            elif not participations or participations <= 0:
+                self.add_error("participations", "Indica cuántas participaciones quieres reembolsar.")
+            elif participations > position.participations:
+                self.add_error(
+                    "participations",
+                    f"No puedes solicitar más de {position.participations:.4f} participaciones.",
+                )
+            data["amount"] = None
+
+        return data
 
 
 DNI_LETTERS = "TRWAGMYFPDXBNJZSQVHLCKE"

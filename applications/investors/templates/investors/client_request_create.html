@@ -1,0 +1,151 @@
+{% extends "cliente/layout.html" %}
+{% load fc_format %}
+{# Nueva solicitud de aportacion o reembolso. Formulario: forms.ClientRequestForm #}
+
+{% block title %}Nueva solicitud{% endblock %}
+{% block breadcrumb %}Mi cuenta · {{ investor.client_code }} · Solicitudes{% endblock %}
+{% block page_title %}Nueva solicitud{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:client_requests' %}" class="btn-soft"><i class="bi bi-arrow-left"></i><span class="hidden md:inline">Mis solicitudes</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+    <section class="card overflow-hidden min-w-0">
+        <div class="card-head">
+            <div><h2 class="card-title">¿Qué quieres hacer?</h2><p class="text-xs text-slate-400 mt-0.5">Elige aportar dinero o reembolsar participaciones</p></div>
+        </div>
+
+        <div class="px-5 md:px-6 pb-6">
+            <div class="mt-4 grid grid-cols-2 gap-1 p-1 rounded-xl bg-cotton-cream border border-cotton-line/70">
+                <a href="?kind=CONTRIBUTION" class="h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold transition-colors {% if kind == 'CONTRIBUTION' %}bg-cotton-ink text-cotton-gold{% else %}text-slate-500 hover:text-cotton-dark{% endif %}"><i class="bi bi-arrow-down-left"></i> Aportar</a>
+                <a href="?kind=WITHDRAWAL" class="h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold transition-colors {% if kind == 'WITHDRAWAL' %}bg-cotton-ink text-cotton-gold{% else %}text-slate-500 hover:text-cotton-dark{% endif %}"><i class="bi bi-arrow-up-right"></i> Reembolsar</a>
+            </div>
+
+            {% if not has_funds %}
+            <div class="mt-6 py-10 text-center">
+                <span class="mx-auto w-14 h-14 rounded-2xl bg-cotton-cream border border-cotton-line text-cotton-gold-dark flex items-center justify-center text-2xl"><i class="bi bi-inbox"></i></span>
+                {% if kind == 'WITHDRAWAL' %}
+                <p class="mt-4 font-semibold">No tienes participaciones para reembolsar</p>
+                <p class="mt-1 text-sm text-slate-400">Cuando tengas una aportación ejecutada podrás pedir un reembolso desde aquí.</p>
+                {% else %}
+                <p class="mt-4 font-semibold">No hay fondos abiertos a nuevas aportaciones</p>
+                <p class="mt-1 text-sm text-slate-400">Escríbenos desde Comunicaciones y te contamos las alternativas disponibles.</p>
+                {% endif %}
+                <a href="{% url 'investors:client_requests' %}" class="btn-soft mt-5 inline-flex"><i class="bi bi-arrow-left"></i> Volver</a>
+            </div>
+            {% else %}
+            <form method="post" class="mt-6 space-y-5" id="requestForm">
+                {% csrf_token %}
+                {{ form.kind }}
+
+                <div>
+                    <label class="label" for="{{ form.fund.id_for_label }}">Fondo</label>
+                    <div class="mt-1.5">{{ form.fund }}</div>
+                    {% for e in form.fund.errors %}<p class="mt-1 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+                </div>
+
+                {% if kind == 'CONTRIBUTION' %}
+                <div>
+                    <label class="label" for="{{ form.amount.id_for_label }}">Importe a aportar</label>
+                    <div class="relative mt-1.5">
+                        {{ form.amount }}
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">€</span>
+                    </div>
+                    {% for e in form.amount.errors %}<p class="mt-1 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+                    <p class="mt-1.5 text-[11px] text-slate-400">La comisión de entrada del fondo se descuenta al ejecutar la aportación.</p>
+                </div>
+                {% else %}
+                <div>
+                    <label class="label" for="{{ form.participations.id_for_label }}">Participaciones a reembolsar</label>
+                    <div class="mt-1.5">{{ form.participations }}</div>
+                    {% for e in form.participations.errors %}<p class="mt-1 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+                    <p class="mt-1.5 text-[11px] text-slate-400" id="fundHint">Elige un fondo para ver el máximo disponible.</p>
+                </div>
+                {% endif %}
+
+                <div>
+                    <label class="label" for="{{ form.note.id_for_label }}">Mensaje (opcional)</label>
+                    <div class="mt-1.5">{{ form.note }}</div>
+                    {% for e in form.note.errors %}<p class="mt-1 text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+                </div>
+
+                {% for e in form.non_field_errors %}<p class="text-xs font-semibold text-red-600">{{ e }}</p>{% endfor %}
+
+                <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Al enviarla, el gestor la revisará. No se mueve dinero hasta que se ejecute.</p>
+                    <button class="btn-gold sm:w-auto w-full" id="submitRequest"><i class="bi bi-send"></i> Enviar solicitud</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- ============ LATERAL ============ -->
+    <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+        <section class="card p-5 md:p-6">
+            <h2 class="card-title">{% if kind == 'WITHDRAWAL' %}Tus posiciones{% else %}Fondos disponibles{% endif %}</h2>
+            <ul class="mt-4 space-y-3">
+                {% for o in fund_options %}
+                <li class="p-3 rounded-xl border border-cotton-line/70 bg-cotton-cream/50">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold truncate">{{ o.fund.name }}</p>
+                            <p class="text-[11px] text-slate-400">{% if o.nav %}Valor {{ o.nav|eur:4 }} · {{ o.nav_date|date:"d/m/Y" }}{% else %}Sin valor publicado{% endif %}</p>
+                        </div>
+                        {% if kind == 'WITHDRAWAL' %}
+                        <span class="text-right shrink-0"><span class="block text-sm font-semibold tabular">{{ o.participations|num:4 }}</span><span class="block text-[10px] text-slate-400">part.</span></span>
+                        {% endif %}
+                    </div>
+                    {% if kind == 'WITHDRAWAL' and o.value %}<p class="mt-1.5 text-[11px] text-slate-500">Valor aproximado: <b class="text-cotton-dark">{{ o.value|eur }}</b></p>{% endif %}
+                </li>
+                {% empty %}
+                <li class="text-sm text-slate-400">No hay fondos disponibles.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="card p-5 text-xs text-slate-500 leading-relaxed space-y-2">
+            <p class="flex gap-2"><i class="bi bi-info-circle text-cotton-gold-dark"></i><span>El importe o las participaciones son una petición. La operación se liquida al valor de participación que esté publicado cuando el gestor la ejecute.</span></p>
+            <p class="flex gap-2"><i class="bi bi-bell text-cotton-gold-dark"></i><span>Te avisaremos en Comunicaciones cuando se apruebe o se ejecute.</span></p>
+        </section>
+    </aside>
+</div>
+
+{{ fund_options_json|json_script:"fund-options" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const form = document.getElementById('requestForm');
+    if (!form) return;
+
+    const kind = '{{ kind|escapejs }}';
+    const options = JSON.parse(document.getElementById('fund-options').textContent);
+    const fundSelect = document.getElementById('{{ form.fund.id_for_label }}');
+    const partsInput = document.getElementById('{{ form.participations.id_for_label }}');
+    const hint = document.getElementById('fundHint');
+    const fmt = (v, d = 4) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+
+    const syncHint = () => {
+        if (kind !== 'WITHDRAWAL' || !fundSelect || !partsInput) return;
+        const opt = options.find((o) => String(o.id) === fundSelect.value);
+        if (!opt) { hint.textContent = 'Elige un fondo para ver el máximo disponible.'; return; }
+        partsInput.max = opt.participations;
+        hint.innerHTML = `Disponible: <b class="text-cotton-dark">${fmt(opt.participations)} participaciones</b>` +
+            (opt.value ? ` · valor aproximado <b class="text-cotton-dark">${fmt(opt.value, 2)} €</b>` : '');
+    };
+    fundSelect?.addEventListener('change', syncHint);
+    syncHint();
+
+    // Acepta coma decimal y evita el doble envio.
+    form.addEventListener('submit', (e) => {
+        form.querySelectorAll('input[type=number]').forEach((i) => { i.value = i.value.replace(',', '.'); });
+        const btn = document.getElementById('submitRequest');
+        setTimeout(() => { if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Enviando…'; } }, 0);
+    });
+})();
+</script>
+{% endblock %}

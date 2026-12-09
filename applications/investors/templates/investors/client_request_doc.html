@@ -1,0 +1,141 @@
+{% load static fc_format %}
+{# Justificante A4 de una solicitud de aportacion o reembolso. Datos: services/requests.py #}
+{% include "investors/_doc_styles.html" %}
+<style>
+    .em-flow-request { background: #eff6ff; border-color: #bfdbfe; }
+    .em-flow-request .em-flow-icon { background: #2563eb; }
+    .em-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; margin-top: 4mm; }
+    .em-step { border: .25mm solid #e8e4da; border-radius: 2.5mm; padding: 2.4mm 3mm; background: #faf8f3; }
+    .em-step b { display: block; font-size: 7.2pt; color: #0b1f3a; }
+    .em-step span { display: block; margin-top: .8mm; font-size: 7.4pt; color: #64748b; }
+    .em-step.is-done { background: #ecfdf5; border-color: #a7f3d0; }
+    .em-step.is-current { background: #eff6ff; border-color: #bfdbfe; }
+    .em-step.is-off { opacity: .55; }
+    .em-note { margin-top: 2.5mm; padding: 2.4mm 3.2mm; border-radius: 2.5mm; background: #f8fafc; border: .25mm solid #e2e8f0; font-size: 7.8pt; color: #334155; line-height: 1.5; }
+</style>
+
+<div class="em-page">
+    <div class="em-top">
+        <div class="em-brand"><span class="em-mark">F</span><span class="em-name">Fondo<b>Capital</b></span></div>
+        <div class="em-doc">
+            Documento <b>{{ r.reference }}</b><br>
+            Emitido el <b>{% now "d/m/Y" %}</b><br>
+            Estado <b>{{ r.get_status_display }}</b>
+        </div>
+        <div class="em-title">
+            <div>
+                <div class="em-kicker">Solicitud del inversor</div>
+                <div class="em-h1">{{ r.get_kind_display }} del {{ r.created_at|date:"j \d\e F \d\e Y" }}</div>
+                <div class="em-who">Preparado para <b>{{ investor.user.get_full_name|default:investor.user.username }}</b>{% if investor.document_id %} · {{ investor.document_id }}{% endif %}</div>
+            </div>
+            <div class="em-value">
+                <small>{% if r.is_contribution %}Importe solicitado{% else %}Participaciones{% endif %}</small>
+                <strong>{% if r.is_contribution %}{{ r.amount|eur }}{% else %}{{ r.participations|num:4 }}{% endif %}</strong>
+                <em>{% if r.is_contribution %}{% if estimate_parts %}{{ estimate_parts|num:4 }} participaciones estimadas{% endif %}{% else %}{% if estimate_amount %}{{ estimate_amount|eur }} estimados{% endif %}{% endif %}</em>
+            </div>
+        </div>
+    </div>
+
+    <div class="em-body">
+        <div class="em-kpis">
+            <div class="em-kpi"><b>Estado</b><span>{{ r.get_status_display }}</span><i>{% if r.executed_at %}{{ r.executed_at|date:"d/m/Y" }}{% elif r.reviewed_at %}{{ r.reviewed_at|date:"d/m/Y" }}{% else %}En revisión{% endif %}</i></div>
+            <div class="em-kpi"><b>Fondo</b><span>{{ r.fund.name }}</span><i>{{ r.fund.currency|default:"EUR" }}</i></div>
+            <div class="em-kpi"><b>Valor de la participación</b><span>{% if latest %}{{ latest.nav|eur:4 }}{% else %}—{% endif %}</span><i>{% if latest %}A {{ latest.fecha|date:"d/m/Y" }}{% else %}Sin publicar{% endif %}</i></div>
+            <div class="em-kpi"><b>{% if r.is_contribution %}Participaciones estimadas{% else %}Importe estimado{% endif %}</b><span>{% if r.is_contribution %}{{ estimate_parts|num:4 }}{% else %}{{ estimate_amount|eur }}{% endif %}</span><i>Al valor actual</i></div>
+        </div>
+
+        {% if r.is_executed %}
+        <div class="em-flow em-flow-{% if r.is_contribution %}in{% else %}out{% endif %}">
+            <span class="em-flow-icon">{% if r.is_contribution %}+{% else %}−{% endif %}</span>
+            <div><b>Solicitud ejecutada el {{ r.executed_at|date:"d/m/Y" }}.</b> La operación se ha registrado al valor de participación vigente en ese momento.</div>
+        </div>
+        {% elif r.is_rejected %}
+        <div class="em-flow em-flow-out">
+            <span class="em-flow-icon">×</span>
+            <div><b>Solicitud rechazada{% if r.reviewed_at %} el {{ r.reviewed_at|date:"d/m/Y" }}{% endif %}.</b>{% if r.staff_note %} {{ r.staff_note }}{% endif %}</div>
+        </div>
+        {% elif r.is_cancelled %}
+        <div class="em-flow em-flow-none">
+            <span class="em-flow-icon">−</span>
+            <div><b>Solicitud cancelada por el inversor.</b> No se ha ejecutado ninguna operación.</div>
+        </div>
+        {% else %}
+        <div class="em-flow em-flow-request">
+            <span class="em-flow-icon">i</span>
+            <div><b>Solicitud {% if r.is_approved %}aprobada{% else %}recibida{% endif %}.</b> Pendiente de ejecución por el gestor. El valor de la participación se aplicará en el momento de ejecutarla.</div>
+        </div>
+        {% endif %}
+
+        <div class="em-steps">
+            <div class="em-step is-done"><b>1 · Solicitada</b><span>{{ r.created_at|date:"d/m/Y · H:i" }}</span></div>
+            <div class="em-step {% if r.is_approved or r.is_executed %}is-done{% elif r.is_pending %}is-current{% else %}is-off{% endif %}"><b>2 · Revisión</b><span>{% if r.reviewed_at %}{{ r.reviewed_at|date:"d/m/Y · H:i" }}{% elif r.is_pending %}Pendiente{% else %}—{% endif %}</span></div>
+            <div class="em-step {% if r.is_executed %}is-done{% elif r.is_rejected or r.is_cancelled %}is-off{% else %}is-current{% endif %}"><b>3 · Ejecución</b><span>{% if r.executed_at %}{{ r.executed_at|date:"d/m/Y · H:i" }}{% elif r.is_rejected %}Rechazada{% elif r.is_cancelled %}Cancelada{% else %}Pendiente{% endif %}</span></div>
+        </div>
+
+        <div class="em-grid">
+            <div>
+                <div class="em-h2">Detalle de la solicitud</div>
+                <table class="em-rows">
+                    <tr><td class="em-muted">Referencia</td><td>{{ r.reference }}</td></tr>
+                    <tr><td class="em-muted">Fecha de solicitud</td><td>{{ r.created_at|date:"d/m/Y · H:i" }}</td></tr>
+                    <tr><td class="em-muted">Tipo</td><td>{{ r.get_kind_display }}</td></tr>
+                    <tr><td class="em-muted">Fondo</td><td>{{ r.fund.name }}</td></tr>
+                    {% if r.is_contribution %}
+                    <tr><td class="em-muted">Importe solicitado</td><td>{{ r.amount|eur }}</td></tr>
+                    {% else %}
+                    <tr><td class="em-muted">Participaciones solicitadas</td><td>{{ r.participations|num:4 }}</td></tr>
+                    {% endif %}
+                    {% if latest %}
+                    <tr><td class="em-muted">Valor actual</td><td>{{ latest.nav|eur:4 }}</td></tr>
+                    {% endif %}
+                    <tr class="em-total"><td>{% if r.is_contribution %}Participaciones estimadas{% else %}Importe estimado{% endif %}</td><td>{% if r.is_contribution %}{{ estimate_parts|num:4 }}{% else %}{{ estimate_amount|eur }}{% endif %}</td></tr>
+                </table>
+                <p class="em-muted" style="margin:1.5mm 0 0;font-size:6.8pt;">Estimación con el último valor publicado; la operación se liquida al valor vigente al ejecutarse.</p>
+            </div>
+
+            <div>
+                <div class="em-h2">{% if r.is_executed %}Operación registrada{% else %}Resolución{% endif %}</div>
+                {% if r.is_executed and r.transaction %}
+                <table class="em-rows">
+                    <tr><td class="em-muted">Fecha de ejecución</td><td>{{ r.executed_at|date:"d/m/Y · H:i" }}</td></tr>
+                    <tr><td class="em-muted">Valor aplicado</td><td>{{ r.transaction.nav_price|eur:4 }}</td></tr>
+                    {% if r.is_contribution %}
+                    <tr><td class="em-muted">Importe bruto</td><td>{{ r.amount|eur }}</td></tr>
+                    {% if entry_fee %}<tr><td class="em-muted">Comisión de entrada</td><td class="em-neg">-{{ entry_fee|eur }}</td></tr>{% endif %}
+                    <tr><td class="em-muted">Importe invertido</td><td>{{ r.transaction.amount|eur }}</td></tr>
+                    <tr class="em-total"><td>Participaciones asignadas</td><td>{{ r.transaction.participations|num:4 }}</td></tr>
+                    {% else %}
+                    <tr><td class="em-muted">Participaciones reembolsadas</td><td>{{ r.transaction.participations|num:4 }}</td></tr>
+                    <tr class="em-total"><td>Importe reembolsado</td><td>{{ r.transaction.amount|eur }}</td></tr>
+                    {% endif %}
+                </table>
+                {% elif r.is_rejected or r.is_cancelled %}
+                <div class="em-note"><b>{{ r.get_status_display }}</b>{% if r.reviewed_at %} el {{ r.reviewed_at|date:"d/m/Y · H:i" }}{% endif %}.{% if r.staff_note %}<br>{{ r.staff_note }}{% endif %}</div>
+                {% else %}
+                <div class="em-note">Solicitud recibida{% if r.is_approved %} y aprobada{% endif %}. El gestor la ejecutará al valor de participación vigente y recibirás el aviso.</div>
+                {% endif %}
+                {% if r.note %}<div class="em-note"><b>Mensaje del inversor</b><br>{{ r.note }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="em-holder">
+            <div><b>Titular</b><span>{{ investor.user.get_full_name|default:investor.user.username }}</span></div>
+            <div><b>Documento</b><span>{{ investor.document_id|default:"—" }}</span></div>
+            <div><b>Email</b><span>{{ investor.user.email|default:"—" }}</span></div>
+            <div><b>Fondo</b><span>{{ r.fund.name }}</span></div>
+            <div><b>Divisa</b><span>{{ r.fund.currency|default:"EUR" }}</span></div>
+        </div>
+
+        <div class="em-letter">
+            <div class="em-photo"><img src="{% static 'img/imagen_para_gestor_index.jpg' %}" alt="Gestor del fondo"></div>
+            <div>
+                <p>{% if r.is_executed %}Le confirmamos que su solicitud de {{ r.get_kind_display|lower }} del <b>{{ r.created_at|date:"d/m/Y" }}</b> ha quedado registrada en el fondo.{% elif r.is_rejected %}Le informamos de que su solicitud de {{ r.get_kind_display|lower }} no se ha podido tramitar.{% elif r.is_cancelled %}Su solicitud ha quedado cancelada y no se ha ejecutado ninguna operación.{% else %}Hemos recibido su solicitud de {{ r.get_kind_display|lower }}. La revisaremos y se la ejecutaremos al valor de participación vigente.{% endif %} Puede consultar el estado en todo momento desde su panel y escribirnos para cualquier duda.</p>
+                <p class="em-sign">Olvin Daniel · Gestor de FondoCapital</p>
+            </div>
+        </div>
+
+        <p class="em-legal">Documento informativo de la solicitud. La operación se liquida al valor de participación publicado por el fondo en el momento de su ejecución, neto de gastos. Las estimaciones usan el último valor publicado y no constituyen una garantía de rentabilidad. El valor de la participación puede subir o bajar; las rentabilidades pasadas no garantizan resultados futuros. FondoCapital es un proyecto de inversión privada entre particulares.</p>
+    </div>
+
+    <div class="em-foot"><span><b>FondoCapital</b> · Solicitud {{ r.reference }}</span><span>{{ r.reference }} · Página 1 de 1</span></div>
+</div>

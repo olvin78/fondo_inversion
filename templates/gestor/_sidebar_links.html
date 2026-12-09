@@ -6,6 +6,7 @@
 
 <p class="side-group">Gestión</p>
 <a href="{% url 'investors:investor_list' %}" class="side-link {% if p == '/investors/' or '/investors/create' in p or '/investors/notifications' in p %}active{% endif %}"><i class="bi bi-people"></i> Inversores</a>
+<a href="{% url 'investors:client_requests' %}" class="side-link {% if '/investors/solicitudes' in p %}active{% endif %}"><i class="bi bi-inbox"></i> Solicitudes{% if pending_requests_count %}<span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-cotton-gold text-cotton-ink text-[11px] font-bold flex items-center justify-center">{{ pending_requests_count }}</span>{% endif %}</a>
 <a href="{% url 'investors:transaction_list_full' %}" class="side-link {% if '/investors/transactions' in p %}active{% endif %}"><i class="bi bi-arrow-left-right"></i> Movimientos</a>
 <a href="{% url 'investors:communication_list' %}" class="side-link {% if 'communications' in p %}active{% endif %}"><i class="bi bi-chat-square-text"></i> Comunicaciones</a>
 <a href="{% url 'investors:invitations' %}" class="side-link {% if '/investors/invitaciones/' in p %}active{% endif %}"><i class="bi bi-envelope-heart"></i> Invitaciones</a>

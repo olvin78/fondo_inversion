@@ -65,6 +65,17 @@
 </div>
 {% endif %}
 
+{% if pending_requests_count %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-5 py-4 rounded-2xl bg-white border border-cotton-line/70">
+    <span class="w-10 h-10 shrink-0 rounded-full bg-cotton-gold/15 text-cotton-gold-dark flex items-center justify-center"><i class="bi bi-inbox"></i></span>
+    <div class="flex-1 text-sm">
+        <p class="font-semibold text-cotton-dark">Tienes {{ pending_requests_count }} solicitud{{ pending_requests_count|pluralize:"es" }} pendiente{{ pending_requests_count|pluralize }} de revisar</p>
+        <p class="text-slate-500">Algún inversor ha pedido una aportación o un reembolso.</p>
+    </div>
+    <a href="{% url 'investors:client_requests' %}?status=PENDING" class="btn-gold"><i class="bi bi-arrow-right"></i> Revisar</a>
+</div>
+{% endif %}
+
 <!-- ============ KPIs ============ -->
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
     <div class="card p-4 md:p-6 col-span-2 xl:col-span-1 bg-cotton-ink border-cotton-ink text-white relative overflow-hidden">

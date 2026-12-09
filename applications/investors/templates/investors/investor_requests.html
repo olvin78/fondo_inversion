@@ -1,0 +1,196 @@
+{% extends "gestor/layout.html" %}
+{% load fc_format %}
+{# Solicitudes de aportacion/reembolso de todos los inversores (gestor). Datos: services/requests.py #}
+
+{% block title %}Solicitudes{% endblock %}
+{% block breadcrumb %}Gestión · Solicitudes{% endblock %}
+{% block page_title %}Solicitudes de inversores{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:investor_list' %}" class="btn-soft"><i class="bi bi-people"></i><span class="hidden md:inline">Inversores</span></a>
+<a href="{% url 'investors:buy_participations' %}" class="btn-gold"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">Nueva orden</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto w-full max-w-[1360px] space-y-5">
+
+    <!-- ============ RESUMEN ============ -->
+    <section class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        <a href="?status=PENDING" class="card group px-4 py-3.5 flex items-center gap-3.5 transition-colors hover:border-cotton-gold/50 {% if status == 'PENDING' %}ring-1 ring-cotton-gold/40{% endif %}">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="bi bi-hourglass-split"></i></span>
+            <span class="min-w-0">
+                <span class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Pendientes</span>
+                <span class="mt-0.5 block text-[19px] leading-none font-semibold tabular {% if summary.pending %}text-amber-700{% else %}text-slate-300{% endif %}">{{ summary.pending }}</span>
+            </span>
+            <i class="bi bi-arrow-right ml-auto text-slate-200 group-hover:text-cotton-gold transition-colors"></i>
+        </a>
+        <a href="?status=APPROVED" class="card group px-4 py-3.5 flex items-center gap-3.5 transition-colors hover:border-cotton-gold/50 {% if status == 'APPROVED' %}ring-1 ring-cotton-gold/40{% endif %}">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="bi bi-patch-check"></i></span>
+            <span class="min-w-0">
+                <span class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Aprobadas</span>
+                <span class="mt-0.5 block text-[19px] leading-none font-semibold tabular {% if summary.approved %}text-blue-700{% else %}text-slate-300{% endif %}">{{ summary.approved }}</span>
+            </span>
+            <i class="bi bi-arrow-right ml-auto text-slate-200 group-hover:text-cotton-gold transition-colors"></i>
+        </a>
+        <a href="?status=EXECUTED" class="card group px-4 py-3.5 flex items-center gap-3.5 transition-colors hover:border-cotton-gold/50 {% if status == 'EXECUTED' %}ring-1 ring-cotton-gold/40{% endif %}">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="bi bi-check2-all"></i></span>
+            <span class="min-w-0">
+                <span class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Ejecutadas</span>
+                <span class="mt-0.5 block text-[19px] leading-none font-semibold tabular {% if summary.executed %}text-emerald-700{% else %}text-slate-300{% endif %}">{{ summary.executed }}</span>
+            </span>
+            <i class="bi bi-arrow-right ml-auto text-slate-200 group-hover:text-cotton-gold transition-colors"></i>
+        </a>
+        <a href="?status=REJECTED" class="card group px-4 py-3.5 flex items-center gap-3.5 transition-colors hover:border-cotton-gold/50 {% if status == 'REJECTED' %}ring-1 ring-cotton-gold/40{% endif %}">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="bi bi-x-circle"></i></span>
+            <span class="min-w-0">
+                <span class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Rechazadas</span>
+                <span class="mt-0.5 block text-[19px] leading-none font-semibold tabular {% if summary.rejected %}text-rose-600{% else %}text-slate-300{% endif %}">{{ summary.rejected }}</span>
+            </span>
+            <i class="bi bi-arrow-right ml-auto text-slate-200 group-hover:text-cotton-gold transition-colors"></i>
+        </a>
+    </section>
+
+    <!-- ============ LISTA ============ -->
+    <section class="card overflow-hidden">
+        <div class="px-4 md:px-5 py-3.5 border-b border-cotton-line/60 flex flex-col lg:flex-row lg:items-center gap-3">
+            <div class="flex items-center gap-2 shrink-0">
+                <h2 class="card-title">Historial</h2>
+                {% if not summary.pending %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold"><i class="bi bi-check2-circle"></i> Todo al día</span>
+                {% endif %}
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto lg:ml-auto">
+                <form method="get" class="relative w-full sm:w-60">
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[13px]"></i>
+                    <input type="search" name="q" value="{{ q }}" class="field !h-9 !text-[13px] pl-9" placeholder="Buscar inversor, código o fondo…" aria-label="Buscar solicitudes">
+                    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+                </form>
+                <div class="flex items-center gap-0.5 p-0.5 rounded-xl bg-cotton-cream border border-cotton-line/70 overflow-x-auto whitespace-nowrap">
+                    {% for tab in status_tabs %}
+                    <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if tab.value %}status={{ tab.value }}{% endif %}"
+                       class="flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-semibold transition-colors {% if status == tab.value %}bg-white text-cotton-dark shadow-sm{% else %}text-slate-500 hover:text-cotton-dark{% endif %}">
+                        {{ tab.label }}
+                        {% if tab.count %}<span class="tabular {% if status == tab.value %}text-cotton-gold-dark{% else %}text-slate-400{% endif %}">{{ tab.count }}</span>{% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <ul class="divide-y divide-cotton-line/60">
+            {% for r in requests %}
+            <li class="px-4 md:px-5 py-4 transition-colors {% if r.is_pending %}bg-amber-50/25 hover:bg-amber-50/50{% else %}hover:bg-cotton-cream/50{% endif %}">
+                <div class="flex flex-col gap-3 xl:flex-row xl:items-center">
+                    <!-- Inversor -->
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <span class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-[#E5C992] to-[#A68646] text-cotton-ink text-[11px] font-bold flex items-center justify-center">{% if r.investor.user.first_name %}{{ r.investor.user.first_name|slice:":1"|upper }}{{ r.investor.user.last_name|slice:":1"|upper }}{% else %}{{ r.investor.user.username|slice:":2"|upper }}{% endif %}</span>
+                        <div class="min-w-0">
+                            <div class="flex items-baseline gap-2 min-w-0">
+                                <a href="{% url 'investors:client_request_detail' r.pk %}" class="truncate font-semibold text-cotton-dark hover:text-cotton-gold-dark transition-colors">{{ r.investor.user.get_full_name|default:r.investor.user.username }}</a>
+                                <span class="hidden sm:inline text-[10px] font-semibold text-slate-400 tabular">{{ r.investor.client_code }}</span>
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-slate-500">
+                                <span class="inline-flex items-center gap-1 font-medium {% if r.is_contribution %}text-emerald-700{% else %}text-red-600{% endif %}">
+                                    <i class="bi {% if r.is_contribution %}bi-arrow-down-left-circle{% else %}bi-arrow-up-right-circle{% endif %}"></i>{{ r.get_kind_display }}
+                                </span>
+                                <span class="text-cotton-line">·</span>
+                                <span class="truncate max-w-[200px]">{{ r.fund.name }}</span>
+                                <span class="text-cotton-line">·</span>
+                                <span class="tabular">{{ r.created_at|date:"d/m/Y · H:i" }}</span>
+                                <span class="hidden sm:inline text-cotton-line">·</span>
+                                <span class="hidden sm:inline text-slate-400 tabular">{{ r.reference }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Importe y estado -->
+                    <div class="flex items-center justify-between gap-4 shrink-0 pl-[54px] xl:pl-0 xl:w-[260px] xl:justify-end">
+                        <div class="xl:text-right">
+                            <p class="text-[15px] font-semibold tabular text-cotton-dark">
+                                {% if r.is_contribution %}{{ r.amount|eur }}{% else %}{{ r.participations|num:4 }} <span class="text-[11px] font-medium text-slate-400">part.</span>{% endif %}
+                            </p>
+                            <p class="mt-0.5 text-[11px] text-slate-400 tabular">
+                                {% if r.nav_value %}Valor {{ r.nav_value|eur:4 }}{% else %}Sin valor publicado{% endif %}
+                            </p>
+                        </div>
+                        {% include "investors/_request_status.html" with r=r %}
+                    </div>
+
+                    <!-- Acciones -->
+                    <div class="flex items-center gap-1.5 shrink-0 pl-[54px] xl:pl-3 xl:ml-1 xl:border-l xl:border-cotton-line/60">
+                        <a href="{% url 'investors:client_request_detail' r.pk %}" class="btn-soft !h-9 !w-9 !px-0" title="Ver justificante" aria-label="Ver justificante"><i class="bi bi-file-earmark-text text-[15px]"></i></a>
+                        {% if r.is_pending %}
+                        <form method="post" action="{% url 'investors:client_request_approve' r.pk %}" onsubmit="return confirm('¿Aprobar la solicitud {{ r.reference }}?');">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn-primary !h-9 !w-9 !px-0" title="Aprobar" aria-label="Aprobar"><i class="bi bi-check2 text-[15px]"></i></button>
+                        </form>
+                        {% endif %}
+                        {% if r.is_open %}
+                        <form method="post" action="{% url 'investors:client_request_execute' r.pk %}" onsubmit="return confirm('Se registrará la operación al valor de participación vigente. ¿Continuar?');">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn-gold !h-9 !w-9 !px-0" title="{% if r.nav_value %}Ejecutar{% else %}Falta un valor de participación publicado{% endif %}" aria-label="Ejecutar" {% if not r.nav_value %}disabled{% endif %}><i class="bi bi-lightning-charge text-[15px]"></i></button>
+                        </form>
+                        <button type="button" class="btn-soft !h-9 !w-9 !px-0 text-red-600 reject-btn" title="Rechazar" aria-label="Rechazar" data-url="{% url 'investors:client_request_reject' r.pk %}" data-label="{{ r.investor.user.get_full_name|default:r.investor.user.username }} · {{ r.reference }}"><i class="bi bi-x-lg text-[13px]"></i></button>
+                        {% endif %}
+                    </div>
+                </div>
+            </li>
+            {% empty %}
+            <li class="px-6 py-16 text-center">
+                <span class="mx-auto w-12 h-12 rounded-2xl bg-cotton-cream border border-cotton-line text-cotton-gold-dark flex items-center justify-center text-xl"><i class="bi bi-inbox"></i></span>
+                <p class="mt-3 text-sm font-semibold">{% if q or status %}Ninguna solicitud coincide con los filtros{% else %}No hay solicitudes todavía{% endif %}</p>
+                <p class="mt-1 text-xs text-slate-400">{% if q or status %}Prueba con otro estado o cambia la búsqueda.{% else %}Cuando un inversor pida una aportación o un reembolso, aparecerá aquí.{% endif %}</p>
+                {% if q or status %}<a href="{% url 'investors:client_requests' %}" class="btn-soft mt-4 inline-flex !h-9 !text-xs"><i class="bi bi-x-circle"></i> Quitar filtros</a>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+
+        {% if requests %}
+        <div class="px-5 py-3 border-t border-cotton-line/60 flex items-center justify-between text-[11px] text-slate-400">
+            <span>{{ requests|length }} solicitud{{ requests|length|pluralize:"es" }} mostrada{{ requests|length|pluralize }}</span>
+            <span class="hidden sm:block">Aprueba, ejecuta o rechaza cada petición</span>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<!-- ============ RECHAZO ============ -->
+<dialog id="rejectDialog" class="rounded-2xl p-0 w-[min(480px,92vw)] shadow-2xl">
+    <form method="post" id="rejectForm" class="p-6">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <span class="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-lg"><i class="bi bi-x-octagon"></i></span>
+        <h3 class="mt-4 text-lg font-semibold">Rechazar solicitud</h3>
+        <p class="mt-1 text-sm text-slate-500" id="rejectLabel"></p>
+        <label class="label block mt-5 mb-2" for="staff_note">Motivo</label>
+        <textarea id="staff_note" name="staff_note" rows="4" required class="field !h-auto py-3 resize-y" placeholder="Explica brevemente por qué no se puede tramitar"></textarea>
+        <p class="mt-2 text-xs text-slate-400">El inversor recibirá este motivo en su bandeja de comunicaciones.</p>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="btn-soft" onclick="document.getElementById('rejectDialog').close()">Cancelar</button>
+            <button class="btn bg-red-600 text-white hover:bg-red-700"><i class="bi bi-x-circle"></i> Rechazar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const dialog = document.getElementById('rejectDialog');
+    const form = document.getElementById('rejectForm');
+    const label = document.getElementById('rejectLabel');
+    document.querySelectorAll('.reject-btn').forEach((btn) => btn.addEventListener('click', () => {
+        form.action = btn.dataset.url;
+        label.textContent = btn.dataset.label;
+        dialog.showModal();
+        document.getElementById('staff_note').focus();
+    }));
+
+    // Evita el doble envio de las acciones del gestor.
+    document.querySelectorAll('form[action*="/solicitudes/"]').forEach((f) => f.addEventListener('submit', () => {
+        setTimeout(() => f.querySelectorAll('button').forEach((b) => { b.disabled = true; }), 0);
+    }));
+})();
+</script>
+{% endblock %}

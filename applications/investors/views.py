@@ -24,8 +24,16 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from core.utils.decimal import round4
 from core.services.email_service import send_email_brevo
 
-from .models import Investor, InvestorFund, Notification, InvestorFundTransaction, Communication, Invitation
-from .forms import InvitationForm
+from .models import (
+    ClientRequest,
+    Communication,
+    Invitation,
+    Investor,
+    InvestorFund,
+    InvestorFundTransaction,
+    Notification,
+)
+from .forms import ClientRequestForm, InvitationForm
 from applications.funds.models import Fund, FundTrade, ValorDiarioFondo, FundPosition
 from applications.investors.services.participations import buy_participations, sell_participations
 from applications.investors.services.manager_dashboard import (
@@ -53,6 +61,7 @@ from applications.investors.services import welcome_letter
 from applications.investors.services import inbox as inbox_service
 from applications.investors.services import orders as orders_service
 from applications.investors.services import reports as reports_service
+from applications.investors.services import requests as requests_service
 from applications.investors.services.orders import order_context
 from applications.investors.services.client_file import build_client_file
 from applications.investors.services.investor_file import build_investor_file
@@ -133,6 +142,245 @@ def investor_detail(request, pk):
         "investor": investor,
         "cf": build_client_file(investor),
     })
+
+
+# ---------------------------------------------------------------------------
+# Solicitudes de aportacion / reembolso
+# ---------------------------------------------------------------------------
+
+def _attach_nav(rows):
+    """Adjunta el ultimo valor publicado de cada fondo a las solicitudes."""
+    latest = {}
+    for fund_id in {row.fund_id for row in rows}:
+        latest[fund_id] = ValorDiarioFondo.objects.filter(fund_id=fund_id).order_by("-fecha", "-id").first()
+    for row in rows:
+        valuation = latest.get(row.fund_id)
+        row.nav_value = valuation.nav if valuation else None
+        row.nav_date = valuation.fecha if valuation else None
+    return rows
+
+
+def _error_text(exc):
+    if isinstance(exc, ValidationError):
+        return exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+    return str(exc)
+
+
+def _redirect_after_action(request, fallback, pk):
+    nxt = (request.POST.get("next") or "").strip()
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return redirect(nxt)
+    return redirect(fallback, pk=pk)
+
+
+@login_required
+def client_requests(request):
+    """Lista de solicitudes: el gestor ve las de todos; el inversor, las suyas."""
+    status = request.GET.get("status", "").strip()
+    if status not in ClientRequest.Status.values:
+        status = ""
+
+    if request.user.is_staff:
+        base = ClientRequest.objects.select_related("investor__user", "fund", "transaction")
+        investor_id = request.GET.get("investor", "").strip()
+        if investor_id.isdigit():
+            base = base.filter(investor_id=int(investor_id))
+        q = request.GET.get("q", "").strip()[:100]
+        if q:
+            base = base.filter(
+                Q(investor__user__first_name__icontains=q)
+                | Q(investor__user__last_name__icontains=q)
+                | Q(investor__user__username__icontains=q)
+                | Q(investor__client_code__icontains=q)
+                | Q(fund__name__icontains=q)
+            )
+        summary = requests_service.summary(base)
+        rows = list((base.filter(status=status) if status else base)[:400])
+        _attach_nav(rows)
+        status_tabs = [{"value": "", "label": "Todas", "count": summary["total"]}]
+        status_tabs += [
+            {"value": value, "label": label, "count": summary[value.lower()]}
+            for value, label in ClientRequest.Status.choices
+        ]
+        return render(request, "investors/investor_requests.html", {
+            "requests": rows,
+            "summary": summary,
+            "status": status,
+            "q": q,
+            "status_tabs": status_tabs,
+        })
+
+    investor = getattr(request.user, "investor_profile", None)
+    if investor is None:
+        raise PermissionDenied
+
+    base = ClientRequest.objects.filter(investor=investor).select_related("fund", "transaction")
+    summary = requests_service.summary(base)
+    rows = list((base.filter(status=status) if status else base)[:200])
+    _attach_nav(rows)
+    return render(request, "investors/client_requests.html", {
+        "investor": investor,
+        "requests": rows,
+        "summary": summary,
+        "status": status,
+        "status_choices": ClientRequest.Status.choices,
+    })
+
+
+@login_required
+def client_request_create(request):
+    """Formulario del inversor para pedir una aportacion o un reembolso."""
+    investor = getattr(request.user, "investor_profile", None)
+    if investor is None:
+        raise PermissionDenied
+
+    kind = request.POST.get("kind") or request.GET.get("kind") or ClientRequest.Kind.CONTRIBUTION
+    if kind not in ClientRequest.Kind.values:
+        kind = ClientRequest.Kind.CONTRIBUTION
+    form = ClientRequestForm(request.POST or None, investor=investor, kind=kind)
+
+    if request.method == "POST" and form.is_valid():
+        fund = form.cleaned_data["fund"]
+        kind = form.cleaned_data["kind"]
+        existing = ClientRequest.objects.filter(
+            investor=investor, fund=fund, kind=kind, status=ClientRequest.Status.PENDING,
+        ).first()
+        if existing:
+            messages.info(request, f"Ya tienes una solicitud pendiente ({existing.reference}) para este fondo.")
+            return redirect("investors:client_request_detail", pk=existing.pk)
+
+        req = ClientRequest.objects.create(
+            investor=investor,
+            fund=fund,
+            kind=kind,
+            amount=form.cleaned_data.get("amount"),
+            participations=form.cleaned_data.get("participations"),
+            note=(form.cleaned_data.get("note") or "").strip(),
+        )
+        messages.success(request, f"Solicitud {req.reference} enviada. El gestor la revisará y te avisaremos.")
+        return redirect("investors:client_request_detail", pk=req.pk)
+
+    positions = {p.fund_id: p for p in InvestorFund.objects.filter(investor=investor)}
+    fund_options = []
+    for fund in form.fields["fund"].queryset:
+        valuation = requests_service.current_nav(fund)
+        position = positions.get(fund.pk)
+        fund_options.append({
+            "fund": fund,
+            "nav": valuation.nav if valuation else None,
+            "nav_date": valuation.fecha if valuation else None,
+            "participations": position.participations if position else None,
+            "value": round4(position.participations * valuation.nav) if position and valuation else None,
+        })
+
+    return render(request, "investors/client_request_create.html", {
+        "investor": investor,
+        "form": form,
+        "kind": kind,
+        "fund_options": fund_options,
+        "fund_options_json": [
+            {
+                "id": option["fund"].pk,
+                "participations": float(option["participations"] or 0),
+                "value": float(option["value"] or 0),
+                "nav": float(option["nav"] or 0),
+            }
+            for option in fund_options
+        ],
+        "has_funds": bool(fund_options),
+    })
+
+
+@login_required
+def client_request_detail(request, pk):
+    """Detalle y justificante de una solicitud (inversor o gestor)."""
+    req = get_object_or_404(
+        ClientRequest.objects.select_related("investor__user", "fund", "transaction", "reviewed_by"),
+        pk=pk,
+    )
+    if not can_access_investor(request.user, req.investor):
+        raise PermissionDenied
+
+    latest = requests_service.current_nav(req.fund)
+    estimate_parts = estimate_amount = entry_fee = None
+    if latest and latest.nav:
+        if req.is_contribution and req.amount:
+            estimate_parts = round4(req.amount / latest.nav)
+        elif not req.is_contribution and req.participations:
+            estimate_amount = round4(req.participations * latest.nav)
+    if req.is_executed and req.is_contribution and req.transaction and req.amount is not None:
+        entry_fee = round4(req.amount - req.transaction.amount)
+
+    return render(request, "investors/client_request_detail.html", {
+        "r": req,
+        "latest": latest,
+        "estimate_parts": estimate_parts,
+        "estimate_amount": estimate_amount,
+        "entry_fee": entry_fee,
+        "investor": req.investor,
+        "layout": "gestor/layout.html" if request.user.is_staff else "cliente/layout.html",
+    })
+
+
+@login_required
+@require_POST
+def client_request_cancel(request, pk):
+    investor = getattr(request.user, "investor_profile", None)
+    if investor is None:
+        raise PermissionDenied
+    req = get_object_or_404(ClientRequest, pk=pk, investor=investor)
+    try:
+        requests_service.cancel_request(req, investor)
+        messages.success(request, f"Solicitud {req.reference} cancelada.")
+    except ValidationError as exc:
+        messages.error(request, _error_text(exc))
+    return redirect("investors:client_request_detail", pk=req.pk)
+
+
+@staff_member_required
+@require_POST
+def client_request_approve(request, pk):
+    req = get_object_or_404(ClientRequest.objects.select_related("investor__user", "fund"), pk=pk)
+    try:
+        approved = requests_service.approve_request(
+            req, request.user, staff_note=(request.POST.get("staff_note") or "").strip(),
+        )
+        messages.success(request, f"Solicitud {approved.reference} aprobada.")
+    except ValidationError as exc:
+        messages.error(request, _error_text(exc))
+    return _redirect_after_action(request, "investors:client_request_detail", pk)
+
+
+@staff_member_required
+@require_POST
+def client_request_reject(request, pk):
+    req = get_object_or_404(ClientRequest.objects.select_related("investor__user", "fund"), pk=pk)
+    note = (request.POST.get("staff_note") or "").strip()
+    if not note:
+        messages.error(request, "Indica el motivo del rechazo para que el inversor lo sepa.")
+        return _redirect_after_action(request, "investors:client_request_detail", pk)
+    try:
+        rejected = requests_service.reject_request(req, request.user, staff_note=note)
+        messages.success(request, f"Solicitud {rejected.reference} rechazada.")
+    except ValidationError as exc:
+        messages.error(request, _error_text(exc))
+    return _redirect_after_action(request, "investors:client_request_detail", pk)
+
+
+@staff_member_required
+@require_POST
+def client_request_execute(request, pk):
+    req = get_object_or_404(ClientRequest.objects.select_related("investor__user", "fund"), pk=pk)
+    try:
+        executed, tx = requests_service.execute_request(req, request.user)
+        if executed.is_contribution:
+            detail = f"{executed.amount:.2f} € · {tx.participations:.4f} participaciones a {tx.nav_price:.4f} €"
+        else:
+            detail = f"{tx.participations:.4f} participaciones · {tx.amount:.2f} € a {tx.nav_price:.4f} €"
+        messages.success(request, f"Solicitud {executed.reference} ejecutada: {detail}.")
+    except (ValidationError, ValueError) as exc:
+        messages.error(request, f"No se pudo ejecutar: {_error_text(exc)}")
+    return _redirect_after_action(request, "investors:client_request_detail", pk)
 
 
 @login_required

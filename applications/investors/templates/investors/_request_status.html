@@ -1,0 +1,6 @@
+{# Estado de una solicitud de inversor. Espera: r #}
+{% if r.status == "PENDING" %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11px] font-bold uppercase tracking-wide"><i class="bi bi-clock"></i> Pendiente</span>
+{% elif r.status == "APPROVED" %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wide"><i class="bi bi-check2"></i> Aprobada</span>
+{% elif r.status == "EXECUTED" %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wide"><i class="bi bi-check2-all"></i> Ejecutada</span>
+{% elif r.status == "REJECTED" %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-red-600 text-[11px] font-bold uppercase tracking-wide"><i class="bi bi-x-circle"></i> Rechazada</span>
+{% else %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[11px] font-bold uppercase tracking-wide"><i class="bi bi-slash-circle"></i> Cancelada</span>{% endif %}

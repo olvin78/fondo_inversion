@@ -1,4 +1,4 @@
-{% extends "gestor/layout.html" %}
+{% extends base_template %}
 
 {% block title %}Mapa de activos{% endblock %}
 {% block breadcrumb %}Herramientas · Exposición geográfica{% endblock %}
@@ -42,7 +42,9 @@
         </select>
     </form>
     {% endif %}
+    {% if in_panel %}
     <a href="{% url 'products:list' %}" class="btn-soft"><i class="bi bi-box-seam"></i><span class="hidden sm:inline">Activos</span></a>
+    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -58,14 +60,22 @@
     </div>
     <div class="card p-4 md:p-5">
         <p class="label">Posiciones</p>
-        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.located }}<span class="text-base text-slate-400 font-medium"> / {{ s.positions }}</span></p>
-        <p class="mt-2 text-xs text-slate-400">Ubicadas en el mapa</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.positions }}</p>
+        <p class="mt-2 text-xs text-slate-400">{% if s.countries %}En {{ s.countries }} país{{ s.countries|pluralize:"es" }}{% else %}Sin país asignado{% endif %}</p>
     </div>
+    {% if s.elements %}
     <div class="card p-4 md:p-5">
         <p class="label">Nodos estratégicos</p>
         <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.elements }}</p>
         <p class="mt-2 text-xs text-slate-400">Elementos de referencia</p>
     </div>
+    {% else %}
+    <div class="card p-4 md:p-5">
+        <p class="label">Cobertura por país</p>
+        <p class="mt-2 text-2xl md:text-3xl font-semibold tabular">{{ s.coverage }}%</p>
+        <p class="mt-2 text-xs text-slate-400">{{ s.with_country }} de {{ s.positions }} activos</p>
+    </div>
+    {% endif %}
     <div class="card p-4 md:p-5">
         <p class="label">Mayor país</p>
         {% with top=map_data.top_country %}
@@ -88,12 +98,13 @@
             </div>
             <div class="flex flex-col gap-1 p-2 rounded-xl bg-white/95 backdrop-blur border border-cotton-line shadow-sm text-xs font-medium">
                 <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="togglePositions" checked class="accent-cotton-gold"> <span class="w-2.5 h-2.5 rounded-full bg-cotton-gold"></span> Inversiones</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="toggleCountries" checked class="accent-cotton-gold"> <span class="w-2.5 h-2.5 rounded-full bg-cotton-gold/40 ring-2 ring-cotton-gold"></span> Países</label>
                 <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="toggleNodes" checked class="accent-cotton-gold"> <span class="w-2.5 h-2.5 rounded-sm bg-cotton-ink"></span> Nodos</label>
             </div>
         </div>
         <button type="button" id="fitAll" class="absolute bottom-4 right-4 z-[500] btn-soft !h-9 shadow-sm"><i class="bi bi-arrows-fullscreen"></i> Ver todo</button>
 
-        {% if not s.located and not s.elements %}
+        {% if not s.located and not s.elements and not map_data.countries %}
         <div class="absolute inset-0 z-[400] flex items-center justify-center pointer-events-none">
             <div class="bg-white/95 backdrop-blur rounded-2xl border border-cotton-line px-6 py-5 text-center shadow-sm max-w-sm">
                 <i class="bi bi-geo-alt text-3xl text-cotton-gold"></i>
@@ -128,7 +139,7 @@
                 <span class="text-xs text-slate-400">Pulsa para localizar</span>
             </div>
             <ul id="positionList" class="p-2 mt-2 overflow-y-auto max-h-[300px] xl:max-h-[340px]"></ul>
-            {% if s.unlocated %}
+            {% if s.unlocated and in_panel %}
             <p class="mx-5 mb-4 mt-auto pt-3 border-t border-cotton-line/60 text-xs text-amber-700"><i class="bi bi-exclamation-circle"></i> {{ s.unlocated }} posici{{ s.unlocated|pluralize:"ón,ones" }} sin ubicación: complétala en la ficha del activo.</p>
             {% endif %}
         </div>
@@ -137,6 +148,7 @@
 {% endwith %}
 
 {{ map_data.positions|json_script:"map-positions" }}
+{{ map_data.countries|json_script:"map-countries" }}
 {{ map_data.elements|json_script:"map-elements" }}
 {% endblock %}
 
@@ -150,16 +162,18 @@
 (() => {
     if (!window.L) return;
     const positions = JSON.parse(document.getElementById('map-positions').textContent);
+    const countries = JSON.parse(document.getElementById('map-countries').textContent);
     const elements = JSON.parse(document.getElementById('map-elements').textContent);
     const fmt = (v, d = 2) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
     // Todo texto del usuario pasa por aquí antes de entrar en HTML.
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    const map = L.map('map', { zoomControl: false, scrollWheelZoom: true, attributionControl: true, worldCopyJump: true, minZoom: 2 }).setView([30, 10], 2);
+    const map = L.map('map', { zoomControl: false, scrollWheelZoom: true, attributionControl: false, worldCopyJump: true, minZoom: 2, zoomSnap: 0.5 }).setView([33, -32], 2.5);
     L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
     const bases = {
-        // Esri: sin clave de API (CARTO ya la exige). Atribución obligatoria.
+        // Esri: sin clave de API. La atribucion queda en la configuracion de la
+        // capa por si se vuelve a mostrar el control; ahora esta oculto.
         light: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }),
         sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri' }),
     };
@@ -171,6 +185,7 @@
     }));
 
     const positionsLayer = L.layerGroup().addTo(map);
+    const countriesLayer = L.layerGroup().addTo(map);
     const nodesLayer = L.layerGroup().addTo(map);
     const markers = {};
     const maxWeight = Math.max(...positions.map((p) => p.weight), 1);
@@ -183,7 +198,7 @@
         m.bindTooltip(
             `<div style="font-weight:600">${esc(p.name)}${p.ticker ? ` <span style="opacity:.55;font-weight:500">${esc(p.ticker)}</span>` : ''}</div>
              <div style="font-size:11px;opacity:.65;margin-top:2px">${esc(p.country || 'Sin país')} · ${esc(p.asset_class)}</div>
-             <div style="margin-top:6px;font-size:12px"><b style="color:#E5C992">${fmt(p.weight)}%</b> · ${fmt(p.cost)} ${esc(p.currency)}</div>`,
+             <div style="margin-top:6px;font-size:12px"><b style="color:#E5C992">${fmt(p.weight)}%</b>${p.cost != null ? ` · ${fmt(p.cost)} ${esc(p.currency)}` : ''}</div>`,
             { direction: 'top', offset: [0, -size / 2], className: 'map-tip' },
         );
         markers[p.id] = m;
@@ -197,11 +212,42 @@
         );
     });
 
+    const maxCountryWeight = Math.max(...countries.map((c) => c.weight), 1);
+    const countryMarkers = {};
+    countries.forEach((c) => {
+        const radius = 8 + (c.weight / maxCountryWeight) * 18;
+        const marker = L.circleMarker([c.lat, c.lng], {
+            radius, color: '#8A6D2F', weight: 1.5, fillColor: '#C5A059', fillOpacity: 0.45,
+        }).addTo(countriesLayer);
+        countryMarkers[c.iso] = marker;
+        marker.bindTooltip(
+            `<div style="font-weight:600">${esc(c.name)}</div>
+             <div style="font-size:11px;opacity:.65;margin-top:2px">${fmt(c.weight, 1)}% · ${c.count} activo${c.count === 1 ? '' : 's'}</div>`,
+            { direction: 'top', className: 'map-tip' },
+        );
+        // Al pulsar el pais se listan los activos (posiciones) que lo componen.
+        const rows = (c.assets || []).map((a) => `<li style="display:flex;justify-content:space-between;gap:12px">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}${a.ticker ? ` <span style="opacity:.5">${esc(a.ticker)}</span>` : ''}</span>
+                <b style="color:#E5C992;white-space:nowrap">${fmt(a.weight, 1)}%</b>
+            </li>`).join('');
+        marker.bindPopup(
+            `<div style="font-weight:600;font-size:13px">${esc(c.name)}</div>
+             <div style="font-size:11px;opacity:.6;margin-top:1px">${fmt(c.weight, 1)}% · ${c.count} activo${c.count === 1 ? '' : 's'}</div>
+             <ul style="margin:8px 0 0;padding:0;list-style:none;font-size:11px;line-height:1.6;max-height:190px;overflow-y:auto">${rows}</ul>`,
+            { maxWidth: 300 },
+        );
+    });
+
     document.getElementById('togglePositions').addEventListener('change', (e) => (e.target.checked ? positionsLayer.addTo(map) : map.removeLayer(positionsLayer)));
+    document.getElementById('toggleCountries').addEventListener('change', (e) => (e.target.checked ? countriesLayer.addTo(map) : map.removeLayer(countriesLayer)));
     document.getElementById('toggleNodes').addEventListener('change', (e) => (e.target.checked ? nodesLayer.addTo(map) : map.removeLayer(nodesLayer)));
 
     const fitAll = () => {
-        const pts = [...positions.filter((p) => p.lat !== null).map((p) => [p.lat, p.lng]), ...elements.map((e) => [e.lat, e.lng])];
+        const pts = [
+            ...positions.filter((p) => p.lat !== null).map((p) => [p.lat, p.lng]),
+            ...countries.map((c) => [c.lat, c.lng]),
+            ...elements.map((e) => [e.lat, e.lng]),
+        ];
         if (pts.length > 1) map.fitBounds(pts, { padding: [60, 60], maxZoom: 5 });
         else if (pts.length === 1) map.setView(pts[0], 4);
     };
@@ -219,18 +265,29 @@
     };
     positions.forEach((p) => {
         const located = p.lat !== null;
+        const countryMarker = !located && p.country_iso ? countryMarkers[p.country_iso] : null;
+        const clickable = located || Boolean(countryMarker);
+        const where = p.country ? p.country : (located ? 'Ubicado' : 'Sin ubicación');
         const li = document.createElement('li');
-        li.innerHTML = `<button type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${located ? 'hover:bg-cotton-cream' : 'opacity-60 cursor-default'}">
+        li.innerHTML = `<button type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${clickable ? 'hover:bg-cotton-cream' : 'opacity-60 cursor-default'}">
                 <span class="w-9 h-9 shrink-0 rounded-lg bg-cotton-cream border border-cotton-line/70 flex items-center justify-center text-[10px] font-bold">${esc((p.ticker || p.name).slice(0, 4).toUpperCase())}</span>
-                <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${esc(p.name)}</span><span class="block text-[11px] text-slate-400 truncate">${located ? esc(p.country || 'Ubicado') : 'Sin ubicación'}</span></span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${esc(p.name)}</span><span class="block text-[11px] text-slate-400 truncate">${esc(where)}</span></span>
                 <span class="text-sm font-semibold tabular">${fmt(p.weight, 1)}%</span>
             </button>`;
-        if (located) li.firstElementChild.addEventListener('click', () => focus(p.id));
+        if (located) {
+            li.firstElementChild.addEventListener('click', () => focus(p.id));
+        } else if (countryMarker) {
+            li.firstElementChild.addEventListener('click', () => {
+                map.flyTo(countryMarker.getLatLng(), Math.max(map.getZoom(), 4), { duration: 0.8 });
+                countryMarker.openPopup();
+            });
+        }
         list.appendChild(li);
     });
     if (!positions.length) list.innerHTML = '<li class="py-8 text-center text-sm text-slate-400">Sin posiciones en cartera.</li>';
 
-    fitAll();
+    // Vista previa panoramica: Atlantico central (America y Europa a la vista).
+    // El boton "Ver todo" ajusta el encuadre a los datos reales.
     setTimeout(() => map.invalidateSize(), 250);
     window.addEventListener('resize', () => map.invalidateSize());
 })();

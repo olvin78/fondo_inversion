@@ -3,7 +3,7 @@ from django.db import transaction
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 
-from .models import Investor, InvestorFund, InvestorFundTransaction
+from .models import ClientRequest, Investor, InvestorFund, InvestorFundTransaction
 
 
 # =========================
@@ -128,3 +128,17 @@ class InvestorFundTransactionAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+# =========================
+# SOLICITUDES DEL INVERSOR
+# =========================
+
+@admin.register(ClientRequest)
+class ClientRequestAdmin(admin.ModelAdmin):
+    list_display = ("reference", "investor", "fund", "kind", "status", "target_display", "created_at")
+    list_filter = ("status", "kind", "fund")
+    search_fields = ("investor__user__username", "investor__client_code", "fund__name")
+    date_hierarchy = "created_at"
+    readonly_fields = ("created_at", "updated_at", "reviewed_at", "executed_at", "transaction")
+    autocomplete_fields = ("investor", "fund")

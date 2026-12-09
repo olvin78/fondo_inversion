@@ -1,0 +1,82 @@
+{% extends "cliente/layout.html" %}
+{% load fc_format %}
+{# Solicitudes del inversor (aportaciones y reembolsos). Datos: services/requests.py #}
+
+{% block title %}Mis solicitudes{% endblock %}
+{% block breadcrumb %}Mi cuenta · {{ investor.client_code }}{% endblock %}
+{% block page_title %}Mis solicitudes{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'investors:client_request_create' %}" class="btn-gold"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">Nueva solicitud</span></a>
+{% endblock %}
+
+{% block content %}
+<!-- ============ RESUMEN ============ -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-5"><p class="label">Pendientes</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular {% if summary.pending %}text-amber-700{% else %}text-slate-300{% endif %}">{{ summary.pending }}</p><p class="mt-1 text-xs text-slate-400">En revisión</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Aprobadas</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular {% if summary.approved %}text-blue-700{% else %}text-slate-300{% endif %}">{{ summary.approved }}</p><p class="mt-1 text-xs text-slate-400">Listas para ejecutar</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Ejecutadas</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular {% if summary.executed %}text-emerald-700{% else %}text-slate-300{% endif %}">{{ summary.executed }}</p><p class="mt-1 text-xs text-slate-400">Operaciones registradas</p></div>
+    <div class="card p-4 md:p-5"><p class="label">Total</p><p class="mt-2 text-xl md:text-2xl font-semibold tabular">{{ summary.total }}</p><p class="mt-1 text-xs text-slate-400">Solicitudes enviadas</p></div>
+</div>
+
+<div class="mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+    <!-- ============ LISTA ============ -->
+    <section class="card overflow-hidden min-w-0">
+        <div class="card-head flex-wrap gap-3">
+            <div><h2 class="card-title">Historial</h2><p class="text-xs text-slate-400 mt-0.5">Sigue el estado de cada solicitud</p></div>
+            <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
+                <a href="{% url 'investors:client_requests' %}" class="px-2.5 h-7 rounded-lg flex items-center {% if not status %}bg-white text-cotton-dark shadow-sm{% else %}text-slate-500{% endif %}">Todas</a>
+                {% for value, label in status_choices %}
+                <a href="?status={{ value }}" class="px-2.5 h-7 rounded-lg flex items-center {% if status == value %}bg-white text-cotton-dark shadow-sm{% else %}text-slate-500{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <ul class="mt-3 divide-y divide-cotton-line/60">
+            {% for r in requests %}
+            <li>
+                <a href="{% url 'investors:client_request_detail' r.pk %}" class="flex items-center gap-3.5 px-5 py-4 hover:bg-cotton-cream/60 transition-colors group">
+                    <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center {% if r.is_contribution %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-600{% endif %}"><i class="bi {% if r.is_contribution %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold group-hover:text-cotton-gold-dark">{{ r.get_kind_display }}</span>
+                            {% include "investors/_request_status.html" with r=r %}
+                        </span>
+                        <span class="mt-0.5 block text-xs text-slate-400 truncate">{{ r.fund.name }} · {{ r.created_at|date:"d/m/Y" }} · {{ r.reference }}</span>
+                    </span>
+                    <span class="hidden sm:block text-right shrink-0">
+                        <span class="block text-sm font-semibold tabular">{% if r.is_contribution %}{{ r.amount|eur }}{% else %}{{ r.participations|num:4 }} part.{% endif %}</span>
+                        <span class="block text-[11px] text-slate-400">{% if r.is_contribution %}Aportación{% else %}Reembolso{% endif %}</span>
+                    </span>
+                    <i class="bi bi-chevron-right text-slate-300 text-xs shrink-0 group-hover:text-cotton-gold-dark"></i>
+                </a>
+            </li>
+            {% empty %}
+            <li class="px-6 py-14 text-center">
+                <span class="mx-auto w-14 h-14 rounded-2xl bg-cotton-cream border border-cotton-line text-cotton-gold-dark flex items-center justify-center text-2xl"><i class="bi bi-inbox"></i></span>
+                <p class="mt-4 font-semibold">{% if status %}No hay solicitudes en este estado{% else %}Todavía no has enviado solicitudes{% endif %}</p>
+                <p class="mt-1 text-sm text-slate-400">Pide una aportación o un reembolso y aquí podrás seguir su estado y descargar el justificante.</p>
+                <a href="{% url 'investors:client_request_create' %}" class="btn-gold mt-5 inline-flex"><i class="bi bi-plus-lg"></i> Nueva solicitud</a>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <!-- ============ AYUDA ============ -->
+    <aside class="space-y-4 min-w-0 xl:sticky xl:top-[96px]">
+        <section class="card p-5 md:p-6">
+            <h2 class="card-title">Cómo funciona</h2>
+            <ol class="mt-4 space-y-4">
+                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full bg-cotton-cream text-cotton-gold-dark flex items-center justify-center text-xs font-bold">1</span><div><p class="text-sm font-semibold">Envías la solicitud</p><p class="text-xs text-slate-500 leading-relaxed">Eliges fondo e importe (o participaciones) y nos dejas un mensaje si lo necesitas.</p></div></li>
+                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full bg-cotton-cream text-cotton-gold-dark flex items-center justify-center text-xs font-bold">2</span><div><p class="text-sm font-semibold">La revisamos</p><p class="text-xs text-slate-500 leading-relaxed">El gestor la aprueba o te explica por qué no se puede tramitar.</p></div></li>
+                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full bg-cotton-cream text-cotton-gold-dark flex items-center justify-center text-xs font-bold">3</span><div><p class="text-sm font-semibold">Se ejecuta</p><p class="text-xs text-slate-500 leading-relaxed">La operación se registra al valor de participación vigente y recibes el aviso.</p></div></li>
+            </ol>
+            <a href="{% url 'investors:client_request_create' %}" class="btn-gold mt-5 w-full"><i class="bi bi-plus-lg"></i> Nueva solicitud</a>
+        </section>
+
+        <section class="card p-5 text-xs text-slate-500 leading-relaxed">
+            <p class="flex gap-2"><i class="bi bi-info-circle text-cotton-gold-dark"></i><span>Enviar la solicitud no mueve dinero. La operación real se registra cuando el gestor la ejecuta, al valor de participación publicado en ese momento.</span></p>
+        </section>
+    </aside>
+</div>
+{% endblock %}

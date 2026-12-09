@@ -361,6 +361,130 @@ class InvestorFundTransaction(models.Model):
                 position.apply_transaction(self)
 
 
+class ClientRequest(models.Model):
+    """
+    Solicitud de aportacion o reembolso que el inversor envia desde su area.
+
+    Flujo: PENDING -> APPROVED -> EXECUTED. Tambien puede terminar en REJECTED
+    (la rechaza el gestor) o CANCELLED (la retira el propio inversor antes de
+    ejecutarse). Al ejecutarse se enlaza la transaccion real que genera.
+    """
+
+    class Kind(models.TextChoices):
+        CONTRIBUTION = "CONTRIBUTION", "Aportación"
+        WITHDRAWAL = "WITHDRAWAL", "Reembolso"
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pendiente"
+        APPROVED = "APPROVED", "Aprobada"
+        EXECUTED = "EXECUTED", "Ejecutada"
+        REJECTED = "REJECTED", "Rechazada"
+        CANCELLED = "CANCELLED", "Cancelada"
+
+    investor = models.ForeignKey(
+        "investors.Investor",
+        on_delete=models.CASCADE,
+        related_name="client_requests",
+    )
+    fund = models.ForeignKey(
+        "funds.Fund",
+        on_delete=models.CASCADE,
+        related_name="client_requests",
+    )
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    amount = models.DecimalField(
+        max_digits=18, decimal_places=4, null=True, blank=True,
+        help_text="Importe bruto solicitado (aportaciones)",
+    )
+    participations = models.DecimalField(
+        max_digits=18, decimal_places=6, null=True, blank=True,
+        help_text="Participaciones solicitadas (reembolsos)",
+    )
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING,
+    )
+    note = models.TextField("Mensaje del inversor", blank=True, max_length=1000)
+    staff_note = models.TextField("Nota del gestor", blank=True, max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="reviewed_client_requests",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    executed_at = models.DateTimeField(null=True, blank=True)
+    transaction = models.OneToOneField(
+        "investors.InvestorFundTransaction",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="client_request",
+    )
+
+    class Meta:
+        verbose_name = "Solicitud de inversor"
+        verbose_name_plural = "Solicitudes de inversores"
+        ordering = ("-created_at", "-id")
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["investor", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.reference} · {self.investor.user.username} · {self.get_kind_display()}"
+
+    @property
+    def reference(self):
+        return f"SOL-{self.pk:05d}" if self.pk else ""
+
+    # --- Estados ---
+    @property
+    def is_pending(self):
+        return self.status == self.Status.PENDING
+
+    @property
+    def is_approved(self):
+        return self.status == self.Status.APPROVED
+
+    @property
+    def is_executed(self):
+        return self.status == self.Status.EXECUTED
+
+    @property
+    def is_rejected(self):
+        return self.status == self.Status.REJECTED
+
+    @property
+    def is_cancelled(self):
+        return self.status == self.Status.CANCELLED
+
+    @property
+    def is_open(self):
+        return self.status in {self.Status.PENDING, self.Status.APPROVED}
+
+    @property
+    def step(self):
+        """Paso del proceso (1 solicitud, 2 aprobada, 3 ejecutada)."""
+        return {
+            self.Status.PENDING: 1,
+            self.Status.APPROVED: 2,
+            self.Status.EXECUTED: 3,
+        }.get(self.status, 0)
+
+    # --- Textos ---
+    @property
+    def is_contribution(self):
+        return self.kind == self.Kind.CONTRIBUTION
+
+    @property
+    def target_display(self):
+        if self.is_contribution:
+            return f"{self.amount:.2f} €" if self.amount is not None else "—"
+        return f"{self.participations:.4f} participaciones" if self.participations is not None else "—"
+
+
 class Notification(models.Model):
 
     TEMPLATE_CHOICES = [
