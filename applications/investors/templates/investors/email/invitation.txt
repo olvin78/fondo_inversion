@@ -1,6 +1,6 @@
 Hola, {{ invitation.first_name }}:
 
-Te adjunto en PDF la invitación personal de FondoCapital. Es el mismo documento que ves en la vista previa, con la carta y, si corresponde, el reglamento interno.
+Te adjunto en PDF la invitación personal de FondoCapital. Es el mismo documento que ves en la vista previa.
 
 Puedes leerlo con calma y, si te surge cualquier duda, escribirme directamente.
 
