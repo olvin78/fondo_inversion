@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -10,6 +11,7 @@ from applications.investors.models import (
     ClientRequest,
     Communication,
     Invitation,
+    InvitationSend,
     Investor,
     InvestorFund,
 )
@@ -241,3 +243,53 @@ class InvitationDeleteTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(Invitation.objects.filter(pk=self.invitation.pk).exists())
+
+
+class InvitationResendTests(TestCase):
+    """Una invitación ya enviada se puede volver a enviar a otro correo."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.manager = User.objects.create_user(
+            "gestor-reenvio", "gestor-reenvio@example.test", "clave-segura-123", is_staff=True,
+        )
+        self.invitation = Invitation.objects.create(
+            first_name="Ana", email="primero@example.test", purpose="MEETING",
+            saved_at=timezone.now(), sent_at=timezone.now(), created_by=self.manager,
+        )
+
+    def test_preview_keeps_the_send_form_after_sent(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("investors:invitation_preview", args=[self.invitation.pk]))
+        self.assertContains(response, "Enviar a otro correo")
+        self.assertContains(response, 'value="primero@example.test"')
+
+    @patch("applications.investors.views.send_email_brevo")
+    def test_can_send_again_and_keeps_the_history(self, send_email):
+        self.client.force_login(self.manager)
+        url = reverse("investors:invitation_send", args=[self.invitation.pk])
+
+        response = self.client.post(url, {"email": "segundo@example.test"})
+        self.assertRedirects(response, reverse("investors:invitation_preview", args=[self.invitation.pk]))
+        self.invitation.refresh_from_db()
+        self.assertEqual(self.invitation.email, "segundo@example.test")
+        self.assertEqual(send_email.call_args.kwargs["to"], ["segundo@example.test"])
+
+        response = self.client.post(url, {"email": "tercero@example.test"})
+        self.assertEqual(response.status_code, 302)
+        self.invitation.refresh_from_db()
+        self.assertEqual(self.invitation.email, "tercero@example.test")
+        self.assertEqual(
+            list(self.invitation.sends.order_by("id").values_list("email", flat=True)),
+            ["segundo@example.test", "tercero@example.test"],
+        )
+
+    @patch("applications.investors.views.send_email_brevo")
+    def test_invalid_email_is_rejected_without_sending(self, send_email):
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            reverse("investors:invitation_send", args=[self.invitation.pk]), {"email": "no-es-correo"},
+        )
+        self.assertRedirects(response, reverse("investors:invitation_preview", args=[self.invitation.pk]))
+        send_email.assert_not_called()
+        self.assertFalse(InvitationSend.objects.filter(invitation=self.invitation).exists())

@@ -28,6 +28,7 @@ from .models import (
     ClientRequest,
     Communication,
     Invitation,
+    InvitationSend,
     Investor,
     InvestorFund,
     InvestorFundTransaction,
@@ -1374,14 +1375,11 @@ def invitation_delete(request, pk):
 def invitation_send(request, pk):
     with db_transaction.atomic():
         invitation = get_object_or_404(Invitation.objects.select_for_update(), pk=pk)
-        if invitation.sent_at:
-            messages.info(request, "Esta invitación ya está registrada como enviada.")
-            return redirect("investors:invitation_preview", pk=pk)
         recipient = request.POST.get("email", "").strip()
         try:
             validate_email(recipient)
         except ValidationError:
-            messages.error(request, "El borrador necesita un correo válido antes de enviarlo.")
+            messages.error(request, "La invitación necesita un correo válido antes de enviarla.")
             return redirect("investors:invitation_preview", pk=pk)
         html = render_to_string(
             "investors/report_welcome_doc.html",
@@ -1398,12 +1396,15 @@ def invitation_send(request, pk):
             )
         except Exception:
             logger.error("No se pudo confirmar el envío de la invitación %s", pk)
-            messages.error(request, "No se pudo confirmar el envío. El borrador se conserva; comprueba el proveedor antes de volver a intentarlo.")
+            messages.error(request, "No se pudo confirmar el envío. La invitación se conserva; comprueba el proveedor antes de volver a intentarlo.")
             return redirect("investors:invitation_preview", pk=pk)
         invitation.sent_at = timezone.now()
         invitation.email = recipient
         invitation.save(update_fields=["sent_at", "email"])
-    messages.success(request, "Invitación aceptada para envío por el proveedor de correo.")
+        InvitationSend.objects.create(
+            invitation=invitation, email=recipient, sent_by=request.user,
+        )
+    messages.success(request, f"Invitación aceptada para envío a {recipient}.")
     return redirect("investors:invitation_preview", pk=pk)
 
 

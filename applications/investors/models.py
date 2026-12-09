@@ -45,6 +45,28 @@ class Invitation(models.Model):
         return self.saved_at is None and self.sent_at is None
 
 
+class InvitationSend(models.Model):
+    """Cada envío de una invitación, para conservar a qué correos se envió."""
+
+    invitation = models.ForeignKey(
+        Invitation, on_delete=models.CASCADE, related_name="sends",
+    )
+    email = models.EmailField("Correo destinatario")
+    sent_at = models.DateTimeField(auto_now_add=True)
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="invitation_sends",
+    )
+
+    class Meta:
+        ordering = ["-sent_at", "-id"]
+        verbose_name = "Envío de invitación"
+        verbose_name_plural = "Envíos de invitación"
+
+    def __str__(self):
+        return f"{self.email} · {self.invitation_id}"
+
+
 # =========================
 # PERFIL DEL INVERSOR
 # =========================
