@@ -2,7 +2,7 @@ Hola, {{ invitation.first_name }}:
 
 Te adjunto en PDF la invitación personal de FondoCapital.
 
-Puedes leerlo con calma y, si te surge cualquier duda, respóndeme a este correo y hablamos.
+Puedes leerlo con calma y, cuando quieras, conocer más sobre el proyecto en {{ site_url }}.
 
 Un saludo,
 Olvin Duarte Bermúdez
