@@ -9,6 +9,7 @@ from applications.funds.models import Fund, ValorDiarioFondo
 from applications.investors.models import (
     ClientRequest,
     Communication,
+    Invitation,
     Investor,
     InvestorFund,
 )
@@ -195,3 +196,48 @@ class ClientRequestFlowTests(TestCase):
         req.refresh_from_db()
         self.assertEqual(ClientRequest.objects.filter(pk=req.pk, status="EXECUTED").count(), 1)
         self.assertEqual(InvestorFund.objects.get(investor=self.investor, fund=self.fund).participations, Decimal("2.0000"))
+
+
+class InvitationDeleteTests(TestCase):
+    """Cualquier invitación se puede eliminar, siempre con confirmación."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.manager = User.objects.create_user(
+            "gestor-invitaciones", "gestor-invitaciones@example.test", "clave-segura-123", is_staff=True,
+        )
+        self.investor_user = User.objects.create_user(
+            "inversor-invitaciones", "inversor-invitaciones@example.test", "clave-segura-123",
+        )
+        self.invitation = Invitation.objects.create(
+            first_name="Ana", purpose="MEETING", created_by=self.manager,
+            saved_at=timezone.now(), sent_at=timezone.now(),
+        )
+
+    def test_get_only_shows_confirmation_and_does_not_delete(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("investors:invitation_delete", args=[self.invitation.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Invitation.objects.filter(pk=self.invitation.pk).exists())
+
+    def test_staff_can_delete_an_already_sent_invitation(self):
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            reverse("investors:invitation_delete", args=[self.invitation.pk]), {"confirm": "yes"},
+        )
+        self.assertRedirects(response, reverse("investors:invitations"))
+        self.assertFalse(Invitation.objects.filter(pk=self.invitation.pk).exists())
+
+    def test_delete_without_confirmation_is_rejected(self):
+        self.client.force_login(self.manager)
+        response = self.client.post(reverse("investors:invitation_delete", args=[self.invitation.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Invitation.objects.filter(pk=self.invitation.pk).exists())
+
+    def test_non_staff_cannot_delete(self):
+        self.client.force_login(self.investor_user)
+        response = self.client.post(
+            reverse("investors:invitation_delete", args=[self.invitation.pk]), {"confirm": "yes"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Invitation.objects.filter(pk=self.invitation.pk).exists())

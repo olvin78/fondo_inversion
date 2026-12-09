@@ -1357,20 +1357,15 @@ def invitation_save(request, pk):
 @staff_member_required
 @require_http_methods(["GET", "POST"])
 def invitation_delete(request, pk):
+    invitation = get_object_or_404(Invitation, pk=pk)
     if request.method == "GET" or request.POST.get("confirm") != "yes":
-        invitation = get_object_or_404(Invitation, pk=pk)
-        if invitation.is_draft:
-            return render(request, "investors/invitation_confirm_delete.html", {"invitation": invitation})
-        messages.error(request, "Solo se pueden eliminar borradores.")
-        return redirect("investors:invitation_preview", pk=pk)
+        return render(request, "investors/invitation_confirm_delete.html", {"invitation": invitation})
 
     with db_transaction.atomic():
         invitation = get_object_or_404(Invitation.objects.select_for_update(), pk=pk)
-        if not invitation.is_draft:
-            messages.error(request, "Solo se pueden eliminar borradores.")
-            return redirect("investors:invitation_preview", pk=pk)
+        first_name = invitation.first_name
         invitation.delete()
-    messages.success(request, "Borrador eliminado.")
+    messages.success(request, f"Invitación de {first_name} eliminada.")
     return redirect("investors:invitations")
 
 
