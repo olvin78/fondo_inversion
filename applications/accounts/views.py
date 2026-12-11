@@ -92,7 +92,8 @@ def signup_activate(request, token):
 # Dashboard personalizado
 @login_required
 def dashboard_view(request):
-    return render(request, "accounts/dashboard.html")
+    """Ruta heredada: el panel real vive en investors:dashboard."""
+    return redirect("investors:dashboard")
 
 
 @login_required
