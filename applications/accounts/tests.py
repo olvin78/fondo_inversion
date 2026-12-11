@@ -60,6 +60,7 @@ class SignupRequestTests(TestCase):
         activation = reverse("accounts:signup_activate", args=[token])
         self.assertEqual(self.client.get(activation).status_code, 400)
         self.client.force_login(self.approver)
+        mail.outbox.clear()  # el aviso de login de gestor no forma parte de la prueba
         self.assertEqual(self.review(signup, "approve").status_code, 302)
         signup.refresh_from_db()
         self.assertEqual(signup.status, SignupRequest.Status.APPROVED)
@@ -90,6 +91,7 @@ class SignupRequestTests(TestCase):
     def test_rejected_request_cannot_be_activated(self):
         signup = self.submit()
         self.client.force_login(self.approver)
+        mail.outbox.clear()  # el aviso de login de gestor no forma parte de la prueba
         self.assertEqual(self.review(signup, "reject").status_code, 302)
         self.client.logout()
         token = signing.dumps(signup.pk, salt=TOKEN_SALT)
