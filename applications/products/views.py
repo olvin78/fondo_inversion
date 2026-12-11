@@ -15,9 +15,9 @@ from .forms import ProductForm
 from .services.catalog import build_catalog
 from django.views.generic import TemplateView
 from applications.funds.models import Fund
-from django.contrib.admin.views.decorators import staff_member_required
+from core.decorators import staff_required
 
-@staff_member_required
+@staff_required
 def product_list(request):
     rows, allocation, stats, top = build_catalog()
     return render(request, "products/product_list.html", {
@@ -25,7 +25,7 @@ def product_list(request):
     })
 
 
-@staff_member_required
+@staff_required
 def catalog_pdf(request):
     from .services.catalog_pdf import build_catalog_pdf, catalog_pdf_filename
 
@@ -71,7 +71,7 @@ def _after_save(request, product, next_url, created):
     return redirect("products:detail", pk=product.pk)
 
 
-@staff_member_required
+@staff_required
 def product_create(request):
     next_url = _safe_next(request)
     form = ProductForm(request.POST or None)
@@ -82,12 +82,12 @@ def product_create(request):
     return render(request, "products/product_form.html", _form_context(form, next_url=next_url))
 
 
-@staff_member_required
+@staff_required
 def product_detail(request, pk):
     product = get_object_or_404(Product, pk=pk)
     return render(request, "products/product_detail.html", {"product": product})
 
-@staff_member_required
+@staff_required
 def product_edit(request, pk):
     product = get_object_or_404(Product, pk=pk)
     next_url = _safe_next(request)
@@ -103,7 +103,7 @@ def _clean_code(value, max_len):
     return re.sub(r"\s+", "", value or "").upper()[:max_len]
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def product_quick_add(request):
     """Alta rapida de un elemento de catalogo desde el formulario de activo (JSON)."""
@@ -155,7 +155,7 @@ def product_quick_add(request):
     return JsonResponse(payload)
 
 
-@staff_member_required
+@staff_required
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == "POST":

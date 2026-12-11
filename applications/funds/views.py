@@ -1,7 +1,7 @@
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import TemplateView
-from django.contrib.admin.views.decorators import staff_member_required
+from core.decorators import staff_required
 from django.contrib import messages
 from django.utils import timezone
 from django.core.exceptions import ValidationError
@@ -19,7 +19,7 @@ from applications.funds.services.trading import trade_context
 from applications.products.models import Product
 
 
-@staff_member_required
+@staff_required
 def fund_list(request):
     cards = overview.fund_cards(request.user, timezone.localdate())
     totals = {
@@ -31,7 +31,7 @@ def fund_list(request):
     return render(request, "funds/fund_list.html", {"cards": cards, "totals": totals})
 
 
-@staff_member_required
+@staff_required
 def fund_create(request):
     if request.method == "POST":
         form = FundForm(request.POST)
@@ -47,7 +47,7 @@ def fund_create(request):
     return render(request, "funds/fund_create.html", {"form": form})
 
 
-@staff_member_required
+@staff_required
 def fund_detail(request, pk):
     """Ficha del fondo con metricas reales (funds/services/factsheet.py)."""
     fund = get_object_or_404(Fund, pk=pk)
@@ -62,7 +62,7 @@ def fund_detail(request, pk):
     })
 
 
-@staff_member_required
+@staff_required
 def fund_sheet_pdf(request, pk):
     """Ficha del fondo en PDF, con formato de informe bancario."""
     from applications.funds.services import fund_sheet
@@ -78,7 +78,7 @@ def fund_sheet_pdf(request, pk):
     return response
 
 
-@staff_member_required
+@staff_required
 def fund_evolution_data(request, pk):
     fund = get_object_or_404(Fund, pk=pk)
     range_key = request.GET.get("range", "30d")
@@ -137,7 +137,7 @@ def fund_evolution_data(request, pk):
     })
 
 
-@staff_member_required
+@staff_required
 def transaction_list(request):
     filters = overview.parse_trade_filters(request.GET)
     qs = overview.trades_queryset(filters)
@@ -155,13 +155,13 @@ def transaction_list(request):
     })
 
 
-@staff_member_required
+@staff_required
 def transaction_detail(request, pk):
     transaction = get_object_or_404(FundTrade, pk=pk)
     return render(request, "funds/fundTrade_detail.html", {"transaction": transaction})
 
 
-@staff_member_required
+@staff_required
 def transaction_create(request):
     product = None
     product_id = request.GET.get("product")
@@ -188,7 +188,7 @@ def transaction_create(request):
     return render(request, "funds/fundTrade_form.html", trade_context(form, product))
 
 
-@staff_member_required
+@staff_required
 def crear_valor_diario(request):
     if request.method != "POST":
         return redirect("investors:dashboard-gestor")
@@ -242,7 +242,7 @@ def crear_valor_diario(request):
     return redirect("investors:dashboard-gestor")
 
 
-@staff_member_required
+@staff_required
 def fund_fees(request, pk=None):
     """Comisiones del fondo: configuracion, comision de gestion pendiente, cobros e historial."""
     funds = list(Fund.objects.order_by("id"))

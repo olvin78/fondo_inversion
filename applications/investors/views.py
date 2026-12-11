@@ -6,7 +6,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.template.loader import render_to_string
 from django.http import FileResponse, Http404, HttpResponse
-from django.contrib.admin.views.decorators import staff_member_required
+from core.decorators import staff_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
@@ -83,7 +83,7 @@ def is_staff(user):
 
 logger = logging.getLogger(__name__)
 
-@staff_member_required
+@staff_required
 def investor_list(request):
     """Listado de inversores con su posicion en el fondo seleccionado."""
     funds = list(Fund.objects.order_by("id"))
@@ -339,7 +339,7 @@ def client_request_cancel(request, pk):
     return redirect("investors:client_request_detail", pk=req.pk)
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def client_request_approve(request, pk):
     req = get_object_or_404(ClientRequest.objects.select_related("investor__user", "fund"), pk=pk)
@@ -353,7 +353,7 @@ def client_request_approve(request, pk):
     return _redirect_after_action(request, "investors:client_request_detail", pk)
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def client_request_reject(request, pk):
     req = get_object_or_404(ClientRequest.objects.select_related("investor__user", "fund"), pk=pk)
@@ -369,7 +369,7 @@ def client_request_reject(request, pk):
     return _redirect_after_action(request, "investors:client_request_detail", pk)
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def client_request_execute(request, pk):
     req = get_object_or_404(ClientRequest.objects.select_related("investor__user", "fund"), pk=pk)
@@ -650,12 +650,12 @@ def _order_view(request, mode):
     return redirect("investors:investor_detail", pk=investor.pk)
 
 
-@staff_member_required
+@staff_required
 def buy_participations_view(request):
     return _order_view(request, orders_service.BUY)
 
 
-@staff_member_required
+@staff_required
 def sell_participations_view(request):
     return _order_view(request, orders_service.SELL)
 
@@ -1007,7 +1007,7 @@ def notification_create_custom(request):
     })
 
 
-@staff_member_required
+@staff_required
 def notification_create_informative(request):
     """Carta de bienvenida al inversor (con foto y firma del gestor)."""
     investor = get_object_or_404(
@@ -1188,7 +1188,7 @@ def dashboard(request):
     return redirect("investors:manager_position")
 
 
-@staff_member_required
+@staff_required
 def convert_honorarios_view(request):
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "Método no permitido"}, status=405)
@@ -1236,7 +1236,7 @@ def convert_honorarios_view(request):
 
     return JsonResponse({"success": True})
 
-@staff_member_required
+@staff_required
 def transaction_list_full(request):
     """Libro de movimientos de inversores con filtros, totales y exportacion."""
     today = timezone.localdate()
@@ -1263,7 +1263,7 @@ def transaction_list_full(request):
     })
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def sync_ibkr_now(request):
     """Solicita una descarga de solo lectura sin esperar a IBKR."""
@@ -1306,7 +1306,7 @@ def _invitation_regulation_pages(invitation):
     return pages if all(page.is_file() for page in pages) else []
 
 
-@staff_member_required
+@staff_required
 def invitation_preview(request, pk):
     invitation = get_object_or_404(Invitation.objects.select_related("fund"), pk=pk)
     pages = _invitation_regulation_pages(invitation)
@@ -1320,7 +1320,7 @@ def invitation_preview(request, pk):
     })
 
 
-@staff_member_required
+@staff_required
 @require_GET
 @never_cache
 def invitation_regulation_page(request, pk, page):
@@ -1335,7 +1335,7 @@ def invitation_regulation_page(request, pk, page):
     return FileResponse(image, content_type="image/png")
 
 
-@staff_member_required
+@staff_required
 @require_GET
 @never_cache
 def invitation_pdf(request, pk):
@@ -1357,7 +1357,7 @@ def invitation_pdf(request, pk):
     return response
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def invitation_save(request, pk):
     with db_transaction.atomic():
@@ -1378,7 +1378,7 @@ def invitation_save(request, pk):
     return redirect("investors:invitation_preview", pk=pk)
 
 
-@staff_member_required
+@staff_required
 @require_http_methods(["GET", "POST"])
 def invitation_delete(request, pk):
     invitation = get_object_or_404(Invitation, pk=pk)
@@ -1393,7 +1393,7 @@ def invitation_delete(request, pk):
     return redirect("investors:invitations")
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def invitation_send(request, pk):
     with db_transaction.atomic():
@@ -1442,7 +1442,7 @@ def invitation_send(request, pk):
     return redirect("investors:invitation_preview", pk=pk)
 
 
-@staff_member_required
+@staff_required
 def invitations(request):
     form = InvitationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -1469,7 +1469,7 @@ def invitations(request):
     })
 
 
-@staff_member_required
+@staff_required
 def dashboard_gestor(request):
     funds = list(Fund.objects.order_by("id"))
     fund = None
@@ -1501,7 +1501,7 @@ def dashboard_gestor(request):
     )
 
 
-@staff_member_required
+@staff_required
 def manager_position(request):
     """Posición personal del gestor como inversor."""
     funds = list(Fund.objects.order_by("id"))
@@ -1518,7 +1518,7 @@ def manager_position(request):
     )
 
 
-@staff_member_required
+@staff_required
 def investor_create(request):
     form = InvestorCreateForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -1532,7 +1532,7 @@ def investor_create(request):
     return render(request, "investors/investor_form.html", {"form": form})
 
 
-@staff_member_required
+@staff_required
 @require_GET
 def investor_create_check(request):
     """Comprobacion en vivo del alta: solo responde si email/documento estan libres."""
@@ -1550,7 +1550,7 @@ def investor_create_check(request):
 from .forms import CommunicationForm, InvestorCreateForm, document_id_error, normalize_document_id
 
 
-@staff_member_required
+@staff_required
 def communicate_investor(request, pk):
     """Nueva comunicacion del gestor a un inversor: plantillas, historial y vista previa."""
     investor = get_object_or_404(Investor.objects.select_related("user"), pk=pk)
@@ -1699,7 +1699,7 @@ def communication_reply(request, pk):
     return redirect(inbox_url)
 
 
-@staff_member_required
+@staff_required
 def control_view(request):
     """Comprobaciones automaticas del fondo (solo lectura)."""
     checks = control_service.run_checks()
@@ -1709,7 +1709,7 @@ def control_view(request):
     })
 
 
-@staff_member_required
+@staff_required
 def investor_tax_view(request, pk):
     """Informacion fiscal anual del inversor (orientativa, FIFO). Imprimible / PDF."""
     investor = get_object_or_404(Investor.objects.select_related("user"), pk=pk)
@@ -1724,7 +1724,7 @@ def investor_tax_view(request, pk):
     })
 
 
-@staff_member_required
+@staff_required
 @require_POST
 def transaction_reverse(request, pk):
     """Anula un movimiento registrando el contrario (no se borra nada)."""
