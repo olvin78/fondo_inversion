@@ -1,0 +1,26 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Desactivar autenticador{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Seguridad</p>
+    <h1 id="access-title">Desactivar<br>autenticador</h1>
+    <p class="fc-intro">Tu cuenta dejará de pedir el segundo factor al iniciar sesión.</p>
+{% endblock %}
+
+{% block access_content %}
+    <form method="post" action="{% url 'mfa_deactivate_totp' %}" class="fc-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="fc-errors" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="fc-field">
+            <label for="{{ form.code.id_for_label }}">Confirma con el código actual</label>
+            <input type="text" name="{{ form.code.name }}" id="{{ form.code.id_for_label }}"
+                   inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+            {% if form.code.errors %}<div class="fc-errors">{{ form.code.errors }}</div>{% endif %}
+        </div>
+        <button class="fc-submit" type="submit">Desactivar <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="fc-access-link"><a href="{% url 'mfa_index' %}">Cancelar</a></p>
+{% endblock %}

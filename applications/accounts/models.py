@@ -26,3 +26,30 @@ class SignupRequest(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class AuditEvent(models.Model):
+    """Registro de eventos de seguridad de la cuenta."""
+
+    created_at = models.DateTimeField("Fecha", auto_now_add=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_events",
+        verbose_name="Usuario",
+    )
+    username = models.CharField("Nombre de usuario", max_length=150, blank=True)
+    event = models.CharField("Evento", max_length=40, db_index=True)
+    ip = models.GenericIPAddressField("IP", null=True, blank=True)
+    user_agent = models.CharField("Navegador", max_length=255, blank=True)
+    detail = models.TextField("Detalle", blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Evento de seguridad"
+        verbose_name_plural = "Eventos de seguridad"
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M} · {self.event} · {self.username or self.user}"

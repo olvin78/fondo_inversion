@@ -1,0 +1,114 @@
+{% extends base_template %}
+
+{% block title %}Seguridad{% endblock %}
+{% block breadcrumb %}Cuenta{% endblock %}
+{% block page_title %}Seguridad{% endblock %}
+{% block container_class %}container py-4{% endblock %}
+
+{% block head %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+    .mfa { --ink:#06142A; --navy:#0B1F3A; --gold:#C5A059; --gold-d:#A68646; --gold-l:#E5C992; --cream:#FAF8F3; --line:#E8E4DA; --muted:#64748B; --soft:#94A3B8;
+        font-family:'Inter',system-ui,sans-serif; color:var(--navy); max-width:760px; padding-bottom:3rem; }
+    .mfa * { box-sizing:border-box; }
+    .mfa h1, .mfa h2, .mfa p { margin:0; }
+    .mfa a { text-decoration:none; }
+    .mfa-card { background:#fff; border:1px solid var(--line); border-radius:22px; box-shadow:0 1px 2px rgba(11,31,58,.04); overflow:hidden; }
+    .mfa-card + .mfa-card { margin-top:1.1rem; }
+    .mfa-head { display:flex; align-items:center; gap:.85rem; padding:1.3rem 1.5rem; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#fff, #FCFAF6); }
+    .mfa-icon { width:40px; height:40px; border-radius:12px; background:var(--cream); border:1px solid var(--line); color:var(--gold-d); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    .mfa-title { font-size:15px; font-weight:600; }
+    .mfa-sub { font-size:12px; color:var(--soft); margin-top:.1rem !important; }
+    .mfa-body { padding:1.3rem 1.5rem 1.5rem; }
+    .mfa-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    .mfa-status { display:inline-flex; align-items:center; gap:.4rem; padding:.28rem .65rem; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+    .mfa-status--on { background:#ECFDF5; color:#047857; }
+    .mfa-status--off { background:#FEF2F2; color:#B91C1C; }
+    .mfa-text { font-size:13.5px; color:var(--muted); line-height:1.6; }
+    .mfa-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1.1rem; }
+    .mfa-btn { display:inline-flex; align-items:center; gap:.45rem; min-height:2.6rem; padding:.55rem 1rem; border-radius:12px; font-size:13.5px; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--navy); transition:.15s; cursor:pointer; }
+    .mfa-btn:hover { border-color:var(--gold); color:var(--gold-d); }
+    .mfa-btn--primary { background:var(--navy); border-color:var(--navy); color:#fff; }
+    .mfa-btn--primary:hover { background:#193757; color:#fff; }
+    .mfa-btn--danger { color:#B91C1C; border-color:#FECACA; background:#FFF7F7; }
+    .mfa-btn--danger:hover { border-color:#F87171; color:#991B1B; }
+    .mfa-links { display:flex; flex-wrap:wrap; gap:1rem; margin-top:.9rem; font-size:13px; }
+    .mfa-links a { color:#67501e; text-decoration:underline; text-underline-offset:.18em; }
+    .mfa-note { margin-top:1rem; padding:.8rem 1rem; border-radius:12px; background:var(--cream); border:1px solid var(--line); font-size:12.5px; color:var(--muted); line-height:1.55; }
+    .mfa-back { display:inline-block; margin-top:1.4rem; font-size:13px; color:#67501e; text-decoration:underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mfa">
+    {% if messages %}
+    <div style="margin-bottom:1rem;">
+        {% for message in messages %}
+        <div class="mfa-note" style="margin-top:0;">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mfa-card">
+        <div class="mfa-head">
+            <div class="mfa-icon"><i class="bi bi-shield-lock"></i></div>
+            <div>
+                <h2 class="mfa-title">Verificación en dos pasos</h2>
+                <p class="mfa-sub">Google Authenticator u otra app TOTP</p>
+            </div>
+            <span class="mfa-status {% if authenticators.totp %}mfa-status--on{% else %}mfa-status--off{% endif %}" style="margin-left:auto;">
+                {% if authenticators.totp %}Activo{% else %}Inactivo{% endif %}
+            </span>
+        </div>
+        <div class="mfa-body">
+            <p class="mfa-text">
+                {% if authenticators.totp %}
+                    Tu cuenta pide un código de 6 dígitos además de la contraseña al iniciar sesión.
+                {% else %}
+                    Añade un código temporal de tu móvil como segunda protección al iniciar sesión.
+                {% endif %}
+            </p>
+            <div class="mfa-actions">
+                {% if authenticators.totp %}
+                    <a class="mfa-btn mfa-btn--danger" href="{% url 'mfa_deactivate_totp' %}"><i class="bi bi-shield-slash"></i> Desactivar</a>
+                {% else %}
+                    <a class="mfa-btn mfa-btn--primary" href="{% url 'mfa_activate_totp' %}"><i class="bi bi-qr-code"></i> Activar autenticador</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if authenticators.totp %}
+    <div class="mfa-card">
+        <div class="mfa-head">
+            <div class="mfa-icon"><i class="bi bi-life-preserver"></i></div>
+            <div>
+                <h2 class="mfa-title">Códigos de recuperación</h2>
+                <p class="mfa-sub">Para entrar si pierdes el móvil</p>
+            </div>
+        </div>
+        <div class="mfa-body">
+            {% with total=authenticators.recovery_codes.generate_codes|length unused=authenticators.recovery_codes.get_unused_codes|length %}
+            <p class="mfa-text">
+                {% if authenticators.recovery_codes %}
+                    Tienes <strong>{{ unused }} de {{ total }}</strong> códigos sin usar. Cada uno sirve una sola vez.
+                {% else %}
+                    Aún no has generado códigos de recuperación.
+                {% endif %}
+            </p>
+            {% endwith %}
+            <div class="mfa-links">
+                {% if authenticators.recovery_codes %}
+                    <a href="{% url 'mfa_view_recovery_codes' %}">Ver códigos</a>
+                    <a href="{% url 'mfa_download_recovery_codes' %}">Descargar</a>
+                {% endif %}
+                <a href="{% url 'mfa_generate_recovery_codes' %}">Crear nuevos</a>
+            </div>
+            <p class="mfa-note"><i class="bi bi-info-circle"></i> Guárdalos fuera de la web (gestor de contraseñas o en papel). No se vuelven a mostrar automáticamente.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <a class="mfa-back" href="{% url 'accounts:profile' %}">← Volver a mi perfil</a>
+</div>
+{% endblock %}

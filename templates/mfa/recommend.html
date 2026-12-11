@@ -1,0 +1,31 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Protege tu cuenta{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Recomendación de seguridad</p>
+    <h1 id="access-title">Protege tu<br>cuenta</h1>
+    <p class="fc-intro">Añade Google Authenticator: además de tu contraseña, se pedirá un código de 6 dígitos al entrar.</p>
+{% endblock %}
+
+{% block access_content %}
+    <ul style="margin:1.2rem 0 0;padding:0;list-style:none;display:grid;gap:.7rem;font-size:.88rem;color:#5b5344;line-height:1.5;">
+        <li style="display:flex;gap:.6rem;"><span style="color:#A68646;">✓</span> Si alguien averigua tu contraseña, no podrá entrar sin tu móvil.</li>
+        <li style="display:flex;gap:.6rem;"><span style="color:#A68646;">✓</span> Se tarda menos de un minuto: escaneas un QR y listo.</li>
+        <li style="display:flex;gap:.6rem;"><span style="color:#A68646;">✓</span> Recibirás códigos de recuperación por si pierdes el teléfono.</li>
+    </ul>
+
+    <div style="display:grid;gap:.6rem;margin-top:1.5rem;">
+        <a class="fc-submit" href="{% url 'mfa_activate_totp' %}" style="text-decoration:none;">
+            <span style="color:#fff;">Activar ahora</span> <span aria-hidden="true">→</span>
+        </a>
+        <form method="post" action="{% url 'mfa_recommend' %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            <button type="submit" class="fc-submit" style="width:100%;background:#fff;color:#0B1F3A;border:1px solid #d9d2c3;font-weight:600;">
+                Ahora no, continuar
+            </button>
+        </form>
+    </div>
+    <p class="fc-access-link" style="margin-top:1.2rem;font-size:.78rem;">Podrás activarlo cuando quieras en <strong>Perfil → Seguridad</strong>.</p>
+{% endblock %}

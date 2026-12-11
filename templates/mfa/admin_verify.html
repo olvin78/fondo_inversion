@@ -1,0 +1,30 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}Acceso al panel de administración{% endblock %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Administración</p>
+    <h1 id="access-title">Verificación<br>de administrador</h1>
+    <p class="fc-intro">Introduce el código de 6 dígitos de Google Authenticator para entrar en el panel de administración.</p>
+{% endblock %}
+
+{% block access_content %}
+    {% if not has_totp %}
+        <p class="fc-intro" style="margin-top:1rem;">Tu cuenta no tiene activada la verificación en dos pasos. Actívala antes de usar el panel de administración.</p>
+        <a class="fc-submit" style="margin-top:1.2rem;text-decoration:none;" href="{% url 'mfa_activate_totp' %}"><span style="color:#fff;">Activar ahora</span> <span aria-hidden="true">→</span></a>
+    {% elif locked %}
+        <div class="fc-errors" role="alert" style="margin-top:1.2rem;">Demasiados intentos fallidos. Espera 15 minutos y vuelve a intentarlo.</div>
+    {% else %}
+        <form method="post" class="fc-form">
+            {% csrf_token %}
+            {% if error %}<div class="fc-errors" role="alert">{{ error }}</div>{% endif %}
+            <div class="fc-field">
+                <label for="code">Código de la app</label>
+                <input type="text" name="code" id="code" inputmode="numeric"
+                       autocomplete="one-time-code" autofocus maxlength="6">
+            </div>
+            <button class="fc-submit" type="submit">Entrar al panel <span aria-hidden="true">→</span></button>
+        </form>
+    {% endif %}
+    <p class="fc-access-link"><a href="{% url 'home:index' %}">Volver a la web</a></p>
+{% endblock %}

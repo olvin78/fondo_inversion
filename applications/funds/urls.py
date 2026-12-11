@@ -7,6 +7,7 @@ urlpatterns = [
     path("", views.fund_list, name="list"),
     path("create/", views.fund_create, name="create"),
     path("<int:pk>/", views.fund_detail, name="detail"),
+    path("<int:pk>/ficha/pdf/", views.fund_sheet_pdf, name="sheet_pdf"),
     path("comisiones/", views.fund_fees, name="fees_default"),
     path("<int:pk>/comisiones/", views.fund_fees, name="fees"),
     path("<int:pk>/evolution-data/", views.fund_evolution_data, name="evolution_data"),

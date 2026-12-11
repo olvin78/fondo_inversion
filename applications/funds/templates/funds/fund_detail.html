@@ -13,6 +13,7 @@
 </select>
 {% endif %}
 <a href="{% url 'funds:fees' fund.id %}" class="btn-soft" title="Comisiones"><i class="bi bi-percent"></i><span class="hidden lg:inline">Comisiones</span></a>
+<a href="{% url 'funds:sheet_pdf' fund.id %}" class="btn-gold" title="Descargar ficha del fondo en PDF"><i class="bi bi-file-earmark-arrow-down"></i><span class="hidden sm:inline">Ficha PDF</span></a>
 <a href="{% url 'funds:transaction_create' %}" class="btn-soft" title="Operación de cartera"><i class="bi bi-receipt"></i><span class="hidden lg:inline">Operación</span></a>
 <a href="{% url 'investors:dashboard-gestor' %}?fund={{ fund.id }}" class="btn-gold"><i class="bi bi-arrow-repeat"></i><span class="hidden sm:inline">Actualizar valor</span></a>
 {% endblock %}

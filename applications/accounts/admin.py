@@ -5,8 +5,27 @@ from django.core.exceptions import ValidationError
 
 from core.services.brevo_mail import MailDeliveryUnavailable
 
-from .models import SignupRequest
+from .models import AuditEvent, SignupRequest
 from .signup_requests import review_request, send_activation
+
+
+@admin.register(AuditEvent)
+class AuditEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "event", "username", "ip")
+    list_filter = ("event",)
+    search_fields = ("username", "ip", "detail")
+    readonly_fields = (
+        "created_at", "user", "username", "event", "ip", "user_agent", "detail",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(SignupRequest)

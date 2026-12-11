@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Catálogo de activos · FondoCapital</title>
+<style>
+    @page {
+        size: A4;
+        margin: 16mm 13mm 18mm;
+        @bottom-left {
+            content: "FondoCapital · Universo de inversión";
+            font-family: "DejaVu Sans", Arial, sans-serif;
+            font-size: 7pt;
+            color: #94a3b8;
+        }
+        @bottom-right {
+            content: "Página " counter(page) " de " counter(pages);
+            font-family: "DejaVu Sans", Arial, sans-serif;
+            font-size: 7pt;
+            color: #94a3b8;
+        }
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        font-family: "DejaVu Sans", Arial, Helvetica, sans-serif;
+        color: #0B1F3A;
+        font-size: 8.4pt;
+        line-height: 1.45;
+    }
+    h1, h2, p { margin: 0; }
+
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5pt solid #C5A059; padding-bottom: 5mm; }
+    .brand { display: flex; align-items: center; gap: 3mm; }
+    .mark {
+        width: 11mm; height: 11mm; border-radius: 2.5mm;
+        background: #0B1F3A; color: #E5C992;
+        text-align: center; line-height: 11mm;
+        font-size: 16pt; font-weight: bold;
+    }
+    .brand-name { font-size: 13pt; font-weight: bold; letter-spacing: .2pt; }
+    .brand-name b { color: #A68646; }
+    .brand-sub { font-size: 6.6pt; letter-spacing: 1.4pt; text-transform: uppercase; color: #94a3b8; margin-top: 1mm; }
+    .doc-meta { text-align: right; font-size: 7pt; color: #64748B; }
+    .doc-meta strong { display: block; font-size: 8.4pt; color: #0B1F3A; margin-bottom: .6mm; }
+    .doc-meta .eyebrow { font-size: 6.2pt; letter-spacing: 1.4pt; text-transform: uppercase; color: #A68646; font-weight: bold; margin-bottom: 1.2mm; }
+
+    .title-block { margin: 7mm 0 5mm; }
+    .title-block h1 { font-size: 17pt; font-weight: bold; letter-spacing: -.2pt; }
+    .title-block p { margin-top: 1.4mm; font-size: 8.6pt; color: #64748B; max-width: 140mm; }
+
+    .kpis { display: flex; gap: 3mm; margin-bottom: 6mm; }
+    .kpi { flex: 1; border: .4pt solid #E8E4DA; border-radius: 2.4mm; padding: 3.4mm 4mm; background: #FCFAF6; }
+    .kpi .label { font-size: 6.2pt; letter-spacing: 1.2pt; text-transform: uppercase; color: #94a3b8; font-weight: bold; }
+    .kpi .value { font-size: 14pt; font-weight: bold; margin-top: 1.4mm; color: #0B1F3A; }
+    .kpi .hint { font-size: 6.6pt; color: #94a3b8; margin-top: .8mm; }
+    .kpi--dark { background: #0B1F3A; border-color: #0B1F3A; color: #fff; }
+    .kpi--dark .label { color: rgba(255,255,255,.5); }
+    .kpi--dark .value { color: #fff; }
+    .kpi--dark .hint { color: rgba(255,255,255,.45); }
+
+    .section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 2.5mm; }
+    .section-title h2 { font-size: 10pt; font-weight: bold; }
+    .section-title span { font-size: 6.8pt; color: #94a3b8; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { display: table-header-group; }
+    th {
+        text-align: left; font-size: 6.2pt; letter-spacing: .8pt; text-transform: uppercase;
+        color: #94a3b8; font-weight: bold; padding: 2mm 2mm;
+        border-bottom: .8pt solid #0B1F3A; background: #fff;
+    }
+    td { padding: 1.9mm 2mm; border-bottom: .4pt solid #ECEAE4; vertical-align: top; }
+    tbody tr:nth-child(even) td { background: #FBF9F4; }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    .asset-name { font-weight: bold; font-size: 8.2pt; }
+    .asset-sub { font-size: 6.6pt; color: #94a3b8; margin-top: .3mm; }
+    .tag { display: inline-block; padding: .4mm 1.6mm; border-radius: 1.2mm; background: #F3EFE6; font-size: 6.4pt; color: #7c6a45; }
+    .weight { font-weight: bold; color: #0B1F3A; }
+    .muted { color: #94a3b8; }
+    .nowrap { white-space: nowrap; }
+    .empty td { text-align: center; color: #94a3b8; padding: 8mm; }
+
+    .allocation { margin-bottom: 6mm; }
+    .alloc-bar { width: 100%; border-collapse: collapse; margin-bottom: 2.4mm; table-layout: fixed; }
+    .alloc-bar td { padding: 0; height: 3.2mm; border: 0; }
+    .alloc-legend { font-size: 6.8pt; color: #64748B; }
+    .alloc-legend span { display: inline-block; margin-right: 4.5mm; margin-bottom: 1.4mm; }
+    .alloc-legend i { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: .8mm; margin-right: 1.2mm; vertical-align: -.2mm; }
+
+    .note { margin-top: 6mm; padding: 3mm 4mm; border-left: 2pt solid #C5A059; background: #FCFAF6; font-size: 6.8pt; color: #64748B; }
+</style>
+</head>
+<body>
+    <header class="header">
+        <div class="brand">
+            <div class="mark">F</div>
+            <div>
+                <div class="brand-name">Fondo<b>Capital</b></div>
+                <div class="brand-sub">Fondo familiar privado</div>
+            </div>
+        </div>
+        <div class="doc-meta">
+            <div class="eyebrow">Documento interno</div>
+            <strong>Catálogo de activos</strong>
+            <div>{{ generated_at|date:"d/m/Y" }} · {{ generated_at|time:"H:i" }}</div>
+        </div>
+    </header>
+
+    <section class="title-block">
+        <h1>Universo de inversión</h1>
+        <p>Relación completa de activos registrados, su clasificación y su posición actual en cartera a precio de coste.</p>
+    </section>
+
+    <section class="kpis">
+        <div class="kpi kpi--dark">
+            <div class="label">Cartera a coste</div>
+            <div class="value">{{ stats.portfolio_cost|floatformat:"2g" }}</div>
+            <div class="hint">Cantidad × precio medio</div>
+        </div>
+        <div class="kpi">
+            <div class="label">Activos</div>
+            <div class="value">{{ stats.in_portfolio }} <span class="muted" style="font-size:8pt;">/ {{ stats.total }}</span></div>
+            <div class="hint">En cartera / registrados</div>
+        </div>
+        <div class="kpi">
+            <div class="label">Clases de activo</div>
+            <div class="value">{{ stats.asset_classes }}</div>
+            <div class="hint">Diversificación por tipo</div>
+        </div>
+        <div class="kpi">
+            <div class="label">Países</div>
+            <div class="value">{{ stats.countries }}</div>
+            <div class="hint">Exposición geográfica</div>
+        </div>
+    </section>
+
+    {% if allocation %}
+    <section class="allocation">
+        <div class="section-title">
+            <h2>Distribución por clase de activo</h2>
+            <span>Peso en cartera a precio de coste</span>
+        </div>
+        {% with total=stats.portfolio_cost %}
+        <table class="alloc-bar">
+            <tr>
+            {% for item in allocation %}
+                <td style="width:{{ item.pct }}%;background:{% cycle '#0B1F3A' '#A68646' '#C5A059' '#E5C992' '#64748B' '#94A3B8' '#1E293B' '#7c6a45' %};"></td>
+            {% endfor %}
+            </tr>
+        </table>
+        <div class="alloc-legend">
+            {% for item in allocation %}
+                <span><i style="background:{% cycle '#0B1F3A' '#A68646' '#C5A059' '#E5C992' '#64748B' '#94A3B8' '#1E293B' '#7c6a45' %};"></i>{{ item.label }} · {{ item.count }} activo{{ item.count|pluralize:"s" }}</span>
+            {% endfor %}
+        </div>
+        {% endwith %}
+    </section>
+    {% endif %}
+
+    <section>
+        <div class="section-title">
+            <h2>Activos registrados</h2>
+            <span>{{ stats.total }} activo{{ stats.total|pluralize:"s" }}</span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:{% if has_sector %}27%{% else %}32%{% endif %};">Activo</th>
+                    <th style="width:14%;">Clase</th>
+                    {% if has_sector %}<th style="width:13%;">Sector</th>{% endif %}
+                    <th style="width:13%;">País</th>
+                    <th style="width:6%;">Div.</th>
+                    <th class="num" style="width:9%;">Cantidad</th>
+                    <th class="num" style="width:9%;">Coste</th>
+                    <th class="num" style="width:8%;">Peso</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>
+                        <div class="asset-name">{{ row.product.name }}</div>
+                        <div class="asset-sub">
+                            {% if row.product.ticker %}{{ row.product.ticker }}{% endif %}
+                            {% if row.product.isin %} · {{ row.product.isin }}{% endif %}
+                            {% if not row.product.is_active %} · <span style="color:#B45309;">Inactivo</span>{% endif %}
+                        </div>
+                    </td>
+                    <td>{% if row.product.asset_class %}<span class="tag">{{ row.product.asset_class.name }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                    {% if has_sector %}<td>{{ row.product.sector.name|default:"—" }}</td>{% endif %}
+                    <td class="nowrap">{{ row.product.country.name|default:"—" }}</td>
+                    <td>{{ row.product.currency.code }}</td>
+                    <td class="num">{% if row.quantity %}{{ row.quantity|floatformat:"4g" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="num">{% if row.cost %}{{ row.cost|floatformat:"2g" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="num weight">{% if row.weight %}{{ row.weight|floatformat:"2g" }} %{% else %}<span class="muted">—</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr class="empty"><td colspan="{% if has_sector %}8{% else %}7{% endif %}">Todavía no hay activos registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <p class="note">
+        Documento generado automáticamente desde la plataforma de FondoCapital.
+        Los importes están expresados en la divisa de cada activo y el peso se calcula sobre el coste total de la cartera.
+    </p>
+</body>
+</html>

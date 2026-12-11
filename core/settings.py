@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from datetime import timedelta
 from dotenv import load_dotenv
 from decimal import getcontext
 
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "hijack",
+    "axes",
     "django.contrib.sites",
     "django.contrib.gis",
 
@@ -57,6 +59,7 @@ INSTALLED_APPS = [
     # allauth
     "allauth",
     "allauth.account",
+    "allauth.mfa",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
 
@@ -93,10 +96,13 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "core.mfa_middleware.MFARequiredMiddleware",
+    "core.admin_guard.AdminMFARequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "hijack.middleware.HijackUserMiddleware",
     "core.account_mail_middleware.AccountMailUnavailableMiddleware",
+    "axes.middleware.AxesMiddleware",
 ]
 
 # --------------------------------------------------
@@ -189,6 +195,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 # AUTH / ALLAUTH
 # --------------------------------------------------
 AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
@@ -206,6 +213,67 @@ ACCOUNT_LOGIN_METHODS = ["email", "username"]
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = os.getenv("ACCOUNT_DEFAULT_HTTP_PROTOCOL")
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "FondoCapital · "
+
+# --------------------------------------------------
+# DOBLE FACTOR (TOTP / Google Authenticator)
+# --------------------------------------------------
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_TOTP_ISSUER = "FondoCapital"
+MFA_PASSKEY_LOGIN_ENABLED = False
+# Pedir la contrasena de nuevo para acciones sensibles (cambiar contrasena,
+# email o desactivar el 2FA).
+MFA_REAUTHENTICATION_REQUIRED = True
+ACCOUNT_REAUTHENTICATION_REQUIRED = True
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 300
+# El doble factor es una recomendacion, no un requisito.
+# Pon MFA_REQUIRED=True en el .env si algun dia quieres exigirlo.
+MFA_REQUIRED = os.getenv("MFA_REQUIRED", "False") == "True"
+# Rutas donde el middleware no obliga a tener el 2FA activo.
+MFA_EXEMPT_PREFIXES = [
+    "/accounts/2fa/",
+    "/accounts/logout/",
+    "/accounts/login/",
+    "/accounts/password/",
+    "/accounts/reset/",
+    "/accounts/confirm-email/",
+    "/accounts/verify-email/",
+    "/accounts/email/",
+    "/accounts/reauthenticate/",
+    "/accounts/signup/",
+    "/admin/",
+    "/static/",
+    "/media/",
+    "/hijack/",
+]
+
+# --------------------------------------------------
+# BLOQUEO POR FUERZA BRUTA (django-axes)
+# --------------------------------------------------
+AXES_FAILURE_LIMIT = int(os.getenv("AXES_FAILURE_LIMIT", "5"))
+AXES_COOLOFF_TIME = timedelta(minutes=int(os.getenv("AXES_COOLOFF_MINUTES", "15")))
+# Bloquea la combinacion usuario + IP tras los intentos fallidos.
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_USERNAME_FORM_FIELD = "login"
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_MESSAGE = "Demasiados intentos fallidos. Inténtalo de nuevo más tarde."
+
+# --------------------------------------------------
+# ADMIN DE DJANGO
+# --------------------------------------------------
+# Oculto por defecto en produccion; se puede activar con ADMIN_ENABLED=True.
+ADMIN_ENABLED = os.getenv("ADMIN_ENABLED", "True" if DEBUG else "False") == "True"
+# Solo este usuario (autenticado en la web) puede ver el admin.
+ADMIN_USERNAMES = [
+    name.strip() for name in os.getenv("ADMIN_USERNAMES", "olvin").split(",") if name.strip()
+]
+# Exigir codigo TOTP para entrar en /admin/ y cuanto dura la verificacion.
+ADMIN_MFA_TIMEOUT_SECONDS = int(os.getenv("ADMIN_MFA_TIMEOUT_SECONDS", "1800"))
+# Lista opcional de IPs permitidas para /admin/ (separadas por comas).
+ADMIN_ALLOWED_IPS = [
+    ip.strip() for ip in os.getenv("ADMIN_ALLOWED_IPS", "").split(",") if ip.strip()
+] or None
+# Duracion de la sesion de los gestores (por defecto 8 horas).
+STAFF_SESSION_SECONDS = int(os.getenv("STAFF_SESSION_SECONDS", str(8 * 3600)))
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 
 # En desarrollo, allauth guarda los correos en un buzón local en vez de
@@ -260,6 +328,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Usuario que recibe las comisiones de gestion (en participaciones).
 FUND_FEE_RECIPIENT = os.getenv("FUND_FEE_RECIPIENT", "olvin")
 FUND_ENTRY_FEE_RATE = os.getenv("FUND_ENTRY_FEE_RATE", "0.01")
+
+# --------------------------------------------------
+# TIPOS DE CAMBIO (para la ficha del fondo)
+# --------------------------------------------------
+# Unidades de cada divisa por 1 EUR. Referencia BCE; actualizables por entorno.
+FX_EURUSD = float(os.getenv("FX_EURUSD", "1.0801"))
+FX_EURGBP = float(os.getenv("FX_EURGBP", "0.83413"))
 
 # Hijack Config
 HIJACK_PERMISSION_CHECK = "core.hijack_permissions.can_hijack"

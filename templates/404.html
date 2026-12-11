@@ -1,0 +1,168 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Página no encontrada · FondoCapital</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #06142A;
+            --navy: #0B1F3A;
+            --gold: #C5A059;
+            --gold-d: #A68646;
+            --gold-l: #E5C992;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body, h1, p { margin: 0; }
+        body {
+            min-height: 100%;
+            display: grid;
+            place-items: center;
+            padding: clamp(1.25rem, 4vw, 3rem);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #fff;
+            background:
+                radial-gradient(120% 140% at 85% 0%, #1B3B66 0%, var(--navy) 45%, var(--ink) 100%);
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+        }
+        .page {
+            width: min(100%, 34rem);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: .65rem;
+            margin-bottom: clamp(2rem, 6vw, 3.25rem);
+            color: #fff;
+            text-decoration: none;
+            font-size: .95rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--gold-l), var(--gold-d));
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            font-weight: 500;
+        }
+        .brand-text { display: flex; flex-direction: column; align-items: flex-start; }
+        .brand-name { line-height: 1.1; white-space: nowrap; }
+        .brand-text small {
+            margin-top: .15rem;
+            font-size: .6rem;
+            font-weight: 500;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .42);
+        }
+        .code {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(4.5rem, 17vw, 7.5rem);
+            font-weight: 500;
+            line-height: .85;
+            letter-spacing: -.02em;
+            color: transparent;
+            background: linear-gradient(180deg, var(--gold-l) 0%, var(--gold-d) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            margin-bottom: clamp(1.1rem, 3.5vw, 1.6rem);
+            user-select: none;
+        }
+        .eyebrow {
+            margin-bottom: .7rem;
+            font-size: .7rem;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: var(--gold);
+        }
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 500;
+            font-size: clamp(1.5rem, 4.2vw, 2rem);
+            line-height: 1.15;
+            margin-bottom: .85rem;
+        }
+        .lead {
+            max-width: 36ch;
+            font-size: .94rem;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, .6);
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: .7rem;
+            margin-top: clamp(1.8rem, 5vw, 2.4rem);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .45rem;
+            min-height: 2.9rem;
+            padding: .6rem 1.2rem;
+            border-radius: 12px;
+            font-size: .9rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+        .btn--gold { background: var(--gold); color: var(--ink); }
+        .btn--gold:hover { background: var(--gold-l); }
+        .btn--ghost { border: 1px solid rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .82); }
+        .btn--ghost:hover { border-color: var(--gold); color: var(--gold-l); }
+        .footer {
+            margin-top: clamp(2.2rem, 6vw, 3rem);
+            font-size: .7rem;
+            letter-spacing: .05em;
+            color: rgba(255, 255, 255, .28);
+        }
+        @media (max-width: 420px) {
+            .actions { flex-direction: column; align-self: stretch; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <a class="brand" href="{% url 'home:index' %}" aria-label="FondoCapital, inicio">
+            <span class="brand-mark" aria-hidden="true">F</span>
+            <span class="brand-text"><span class="brand-name">Fondo <b>Capital</b></span><small>Fondo familiar privado</small></span>
+        </a>
+
+        <p class="code" aria-hidden="true">404</p>
+        <p class="eyebrow">Página no encontrada</p>
+        <h1>Esta página no existe</h1>
+        <p class="lead">El enlace puede estar mal escrito, haber cambiado de sitio o ya no estar disponible.</p>
+
+        <div class="actions">
+            <a class="btn btn--gold" href="{% url 'home:index' %}">Volver al inicio</a>
+            <a class="btn btn--ghost" href="{% url 'account_login' %}">Iniciar sesión</a>
+        </div>
+
+        <p class="footer">FondoCapital · Acceso privado</p>
+    </main>
+</body>
+</html>

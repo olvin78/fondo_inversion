@@ -3,9 +3,23 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from applications.accounts.views import google_login, request_signup
+from applications.accounts.mfa_views import (
+    mfa_index, totp_activate, recommend_mfa, admin_mfa_verify,
+)
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+]
+
+if settings.ADMIN_ENABLED:
+    urlpatterns += [path("admin/", admin.site.urls)]
+
+urlpatterns += [
+
+    # Doble factor: versiones propias integradas en la configuracion.
+    path("accounts/2fa/", mfa_index, name="mfa_index"),
+    path("accounts/2fa/recomendar/", recommend_mfa, name="mfa_recommend"),
+    path("accounts/2fa/verificar-admin/", admin_mfa_verify, name="admin_mfa_verify"),
+    path("accounts/2fa/totp/activate/", totp_activate, name="mfa_activate_totp"),
 
     # Home
     path("", include("applications.home.urls")),
@@ -35,3 +49,5 @@ if settings.DEBUG:
         settings.MEDIA_URL,
         document_root=settings.MEDIA_ROOT
     )
+
+handler404 = "core.views.page_not_found"

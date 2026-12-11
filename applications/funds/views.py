@@ -1,4 +1,4 @@
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import TemplateView
 from django.contrib.admin.views.decorators import staff_member_required
@@ -60,6 +60,22 @@ def fund_detail(request, pk):
         "funds": Fund.objects.order_by("id"),
         "month_names": factsheet.MONTHS,
     })
+
+
+@staff_member_required
+def fund_sheet_pdf(request, pk):
+    """Ficha del fondo en PDF, con formato de informe bancario."""
+    from applications.funds.services import fund_sheet
+
+    fund = get_object_or_404(Fund, pk=pk)
+    response = HttpResponse(
+        fund_sheet.build_fund_sheet_pdf(fund),
+        content_type="application/pdf",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="{fund_sheet.sheet_filename(fund)}"'
+    )
+    return response
 
 
 @staff_member_required

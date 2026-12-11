@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
+from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -22,6 +23,17 @@ def product_list(request):
     return render(request, "products/product_list.html", {
         "rows": rows, "allocation": allocation, "stats": stats, "top": top,
     })
+
+
+@staff_member_required
+def catalog_pdf(request):
+    from .services.catalog_pdf import build_catalog_pdf, catalog_pdf_filename
+
+    response = HttpResponse(build_catalog_pdf(), content_type="application/pdf")
+    response["Content-Disposition"] = (
+        f'attachment; filename="{catalog_pdf_filename()}"'
+    )
+    return response
 
 def _safe_next(request):
     """URL interna a la que volver tras guardar (p. ej. la pantalla de operaciones)."""

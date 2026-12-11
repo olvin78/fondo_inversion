@@ -1,0 +1,12 @@
+{% extends "account/_fund_access.html" %}
+
+{% block intro %}
+    <p class="fc-eyebrow">Seguridad</p>
+    <h1 id="access-title">Verificación<br>en dos pasos</h1>
+    <p class="fc-intro">Protege tu cuenta con Google Authenticator u otra app TOTP.</p>
+{% endblock %}
+
+{% block access_content %}
+    {% block content %}{% endblock %}
+    <p class="fc-access-link"><a href="{% url 'accounts:profile' %}">Volver a mi perfil</a></p>
+{% endblock %}
