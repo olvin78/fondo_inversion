@@ -47,6 +47,8 @@
     .pl-legend { display: flex; flex-wrap: wrap; gap: 1mm 3mm; margin-top: 1.2mm; font-size: 6.3pt; color: #64748b; }
     .pl-legend i { display: inline-block; width: 1.8mm; height: 1.8mm; border-radius: 50%; margin-right: 1mm; vertical-align: middle; }
     .pl-side-note { margin: 1.5mm 0 0; font-size: 6.2pt; line-height: 1.4; color: #94a3b8; }
+    .pl-visit { margin-top: 7mm; padding-top: 3mm; border-top: .25mm solid #e8e4da; display: flex; align-items: baseline; justify-content: center; gap: 2.5mm; font-size: 7.6pt; color: #64748b; }
+    .pl-visit b { font: 600 8.4pt 'Inter', sans-serif; color: #a68646; letter-spacing: .04em; }
     .pl-values { position: absolute; left: 20mm; right: 20mm; bottom: 20mm; display: grid; grid-template-columns: repeat(3, 1fr); border-top: .3mm solid #0b1f3a; }
     .pl-values div { padding: 3mm 4mm 0 0; font-size: 7.4pt; line-height: 1.45; color: #64748b; }
     .pl-values div + div { padding-left: 4mm; border-left: .2mm solid #e8e4da; }
@@ -86,7 +88,7 @@
     .pl-foot b { color: #a68646; font-weight: 600; }
 
     /* Pagina 2 */
-    .pl-h2 { font: 700 6.8pt 'Inter', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #a68646; margin: 5.5mm 0 2.5mm; }
+    .pl-h2 { font: 700 6.8pt 'Inter', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #a68646; margin: 4mm 0 2mm; }
     .pl-invite-allocation { margin-top: 5mm; padding: 3mm 5mm; background: #faf8f3; border-top: .3mm solid #c5a059; }
     .pl-invite-allocation .pl-h2 { margin: 0 0 1.5mm; }
     .pl-invite-allocation p { margin: 0; color: #475569; font-size: 8pt; }
@@ -130,12 +132,12 @@
     .pl-invite-calendar div + div { border-left: .2mm solid #64748b; }
     .pl-invite-calendar span { display: block; color: #e5c992; font-size: 7.5pt; }
     .pl-invite-calendar b { font-size: 10pt; font-variant-numeric: tabular-nums; }
-    .pl-invite-detail { display: flex; flex-direction: column; padding-bottom: 9mm; }
+    .pl-invite-detail { display: flex; flex-direction: column; padding-bottom: 4mm; }
     .pl-invite-detail > * { flex-shrink: 0; }
-    .pl-invite-detail .pl-invite-section { margin-top: 4mm; }
-    .pl-invite-bottom { margin-top: auto; padding-top: 3mm; }
-    .pl-invite-bottom .pl-legal { margin: 0 0 3mm; }
-    .pl-invite-bottom .pl-foot { position: static; }
+    .pl-invite-detail .pl-invite-section { margin-top: 2.5mm; }
+    .pl-invite-bottom { padding-top: 4mm; }
+    .pl-invite-bottom .pl-legal { margin: 0; }
+    .pl-foot-static { position: static; margin-top: 3mm; }
     .pl-steps { display: grid; grid-template-columns: 1fr 1fr; column-gap: 9mm; }
     .pl-step { display: grid; grid-template-columns: 9mm 1fr; padding: 3mm 0; border-top: .2mm solid #e8e4da; }
     .pl-step-n { font: 500 15pt/1 'Playfair Display', Georgia, serif; color: #c5a059; }
