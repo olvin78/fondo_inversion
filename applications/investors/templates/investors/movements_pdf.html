@@ -1,0 +1,153 @@
+{% load l10n %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FondoCapital · Informe de movimientos</title>
+<style>
+    @page {
+        size: A4;
+        margin: 18mm 16mm 17mm;
+        @bottom-left { content: "FONDOCAPITAL  ·  INFORMACIÓN CONFIDENCIAL"; color: #8a94a3; font: 7px sans-serif; letter-spacing: .08em; }
+        @bottom-right { content: "Página " counter(page) " / " counter(pages); color: #8a94a3; font: 8px sans-serif; }
+    }
+    * { box-sizing: border-box; }
+    body { font: 9px/1.45 sans-serif; color: #0b1f3a; margin: 0; }
+    .header { border-bottom: 1px solid #e6dfd0; padding-bottom: 14px; margin-bottom: 18px; }
+    .brand { font: 19px Georgia, serif; } .brand span { color: #ad8642; }
+    .eyebrow { color: #9c7b3b; font-size: 8px; font-weight: bold; letter-spacing: .14em; text-transform: uppercase; }
+    .date { float: right; color: #788493; font-size: 8px; text-align: right; }
+    h1 { margin: 9px 0 3px; font: normal 27px Georgia, serif; }
+    h2 { margin: 0 0 4px; font: normal 17px Georgia, serif; }
+    p { margin: 0; } .muted { color: #758192; }
+    .scope { margin: 12px 0 17px; padding: 9px 11px; background: #f8f6f1; border-left: 3px solid #c5a059; color: #536172; overflow-wrap: anywhere; }
+    .cards { width: 100%; border-spacing: 5px 0; margin: 0 0 17px; table-layout: fixed; }
+    .cards td { width: 25%; padding: 11px 10px; border: 1px solid #e9e4da; background: #fcfbf8; vertical-align: top; }
+    .cards .primary { color: white; background: #0b1f3a; border-color: #0b1f3a; }
+    .card-label { font-size: 7px; color: #8a96a5; text-transform: uppercase; letter-spacing: .08em; }
+    .primary .card-label { color: #cbb98e; }
+    .value { display: block; margin-top: 6px; font-size: 14px; font-weight: bold; }
+    .small { font-size: 7px; margin-top: 4px; color: #8994a2; }
+    .primary .small { color: #b6c0cb; }
+    .panel { border: 1px solid #e9e4da; padding: 14px; margin: 0 0 16px; }
+    .panel-sub { font-size: 8px; color: #8a96a5; margin-bottom: 10px; }
+    .distribution { width: 100%; border-collapse: collapse; }
+    .distribution td { vertical-align: middle; }
+    .donut { width: 118px; height: 118px; }
+    .legend { width: 100%; border-collapse: collapse; }
+    .legend td { padding: 5px 0; border-bottom: 1px solid #f1eee8; }
+    .legend .amount { text-align: right; font-weight: bold; white-space: nowrap; }
+    .dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; }
+    .subscriptions { background: #c5a059; } .redemptions { background: #d97775; } .fees { background: #0b1f3a; }
+    .month { width: 100%; border-collapse: collapse; break-inside: avoid; }
+    .month td { padding: 5px 0; border-bottom: 1px solid #f2efe9; vertical-align: middle; }
+    .month-label { width: 60px; color: #68778a; font-size: 8px; }
+    .bar-track { background: #f3f1ec; height: 4px; margin: 2px 0; }
+    .bar { height: 4px; }
+    .month-values { width: 175px; text-align: right; color: #68778a; font-size: 7px; white-space: nowrap; }
+    .detail-title { margin: 8px 0 10px; break-after: avoid; }
+    .ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8px; }
+    .ledger thead { display: table-header-group; }
+    .ledger th { padding: 8px 5px; background: #0b1f3a; color: white; text-align: left; font-size: 7px; text-transform: uppercase; letter-spacing: .04em; }
+    .ledger td { padding: 8px 5px; border-bottom: 1px solid #eeeae2; vertical-align: top; overflow-wrap: anywhere; }
+    .ledger tr { break-inside: avoid; } .ledger .right { text-align: right; }
+    .ledger .sub { display: block; color: #8792a0; font-size: 7px; margin-top: 2px; }
+    .negative { color: #b45151; } .positive { color: #216d5a; }
+    .note { margin-top: 12px; color: #8893a1; font-size: 7px; }
+</style>
+</head>
+<body>
+<header class="header">
+    <div class="date">INFORME PRIVADO<br>Generado el {{ generated_at|date:"d/m/Y H:i" }}</div>
+    <div class="brand">Fondo<span>Capital</span></div>
+    <p class="eyebrow" style="margin-top: 15px;">Gestión · Libro de movimientos</p>
+    <h1>Informe de movimientos</h1>
+    <p class="muted">Resumen y detalle de las operaciones de inversores.</p>
+</header>
+
+<div class="scope">
+    <strong>Alcance:</strong>
+    {% if filters.active %}
+        {% if filters.q %}Búsqueda: «{{ filters.q }}». {% endif %}
+        {% if filters.investor %}Inversor: {% if filter_investor %}{{ filter_investor.user.get_full_name|default:filter_investor.user.username }}{% else %}ID {{ filters.investor }}{% endif %}. {% endif %}
+        {% if filters.fund %}Fondo: {% if filter_fund %}{{ filter_fund.name }}{% else %}ID {{ filters.fund }}{% endif %}. {% endif %}
+        {% if filters.type %}Tipo: {{ type_label }}. {% endif %}
+        {% if filters.period %}Periodo: {{ period_label }}. {% endif %}
+        {% if filters.date_from %}Desde {{ filters.date_from|date:"d/m/Y" }}. {% endif %}
+        {% if filters.date_to %}Hasta {{ filters.date_to|date:"d/m/Y" }}. {% endif %}
+    {% else %}Todo el histórico, sin filtros.{% endif %}
+    {{ summary.count }} movimiento{{ summary.count|pluralize }} · {{ summary.investors }} inversor{{ summary.investors|pluralize:"es" }}.
+</div>
+
+<table class="cards"><tr>
+    <td class="primary"><span class="card-label">Flujo neto</span><span class="value">{{ summary.net_flow|floatformat:"2g" }} €</span><p class="small">Entradas menos reembolsos</p></td>
+    <td><span class="card-label">Suscripciones</span><span class="value">{{ summary.subscriptions|floatformat:"2g" }} €</span><p class="small">{{ summary.subscriptions_count }} operaciones</p></td>
+    <td><span class="card-label">Reembolsos</span><span class="value">{{ summary.redemptions|floatformat:"2g" }} €</span><p class="small">{{ summary.redemptions_count }} operaciones</p></td>
+    <td><span class="card-label">Comisiones</span><span class="value">{{ summary.fees|floatformat:"2g" }} €</span><p class="small">{{ summary.fees_count }} operaciones</p></td>
+</tr></table>
+
+<section class="panel">
+    <h2>Distribución por tipo</h2>
+    <p class="panel-sub">Peso sobre la suma de importes de los movimientos seleccionados.</p>
+    {% if summary.count %}
+    <table class="distribution"><tr>
+        <td style="width: 145px">
+            <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Distribución de movimientos">
+                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f0ede7" stroke-width="6"></circle>
+                {% for item in distribution %}
+                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="{% if item.css == 'subscriptions' %}#c5a059{% elif item.css == 'redemptions' %}#d97775{% else %}#0b1f3a{% endif %}" stroke-width="6" stroke-dasharray="{{ item.width|unlocalize }} {{ 100|unlocalize }}" stroke-dashoffset="{{ item.offset|unlocalize }}" transform="rotate(-90 21 21)"></circle>
+                {% endfor %}
+                <text x="21" y="20" text-anchor="middle" fill="#0b1f3a" font-size="5" font-weight="bold">{{ summary.count }}</text>
+                <text x="21" y="25" text-anchor="middle" fill="#8994a2" font-size="2.5">movimientos</text>
+            </svg>
+        </td>
+        <td><table class="legend">
+            {% for item in distribution %}
+            <tr><td><span class="dot {{ item.css }}"></span>{{ item.label }}</td><td class="amount">{{ item.amount|floatformat:"2g" }} € <span class="muted">· {{ item.width|floatformat:1 }} %</span></td></tr>
+            {% endfor %}
+        </table></td>
+    </tr></table>
+    {% else %}<p class="muted">No hay movimientos que coincidan con los filtros.</p>{% endif %}
+</section>
+
+{% if monthly %}
+<section class="panel">
+    <h2>Flujos mensuales</h2>
+    <p class="panel-sub">Importes por mes · barras comparadas con el mayor importe mensual del informe.</p>
+    <table class="month">
+        {% for month in monthly %}
+        <tr>
+            <td class="month-label">{{ month.m }}</td>
+            <td>
+                <div class="bar-track"><div class="bar subscriptions" style="width:{{ month.subscription_width|unlocalize }}%"></div></div>
+                <div class="bar-track"><div class="bar redemptions" style="width:{{ month.redemption_width|unlocalize }}%"></div></div>
+                <div class="bar-track"><div class="bar fees" style="width:{{ month.fee_width|unlocalize }}%"></div></div>
+            </td>
+            <td class="month-values">{{ month.subscription|floatformat:"2g" }} / {{ month.redemption|floatformat:"2g" }} / {{ month.fee|floatformat:"2g" }} €</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p class="note">Orden: suscripciones / reembolsos / comisiones. Criterio y totales equivalentes al panel de movimientos.</p>
+</section>
+{% endif %}
+
+<div class="detail-title"><p class="eyebrow">Registro completo</p><h2>Detalle de movimientos</h2><p class="muted">Se incluyen todos los resultados del filtro, no solo la página visible.</p></div>
+<table class="ledger">
+    <colgroup><col style="width:12%"><col style="width:21%"><col style="width:20%"><col style="width:16%"><col style="width:15%"><col style="width:16%"></colgroup>
+    <thead><tr><th>Fecha</th><th>Inversor</th><th>Movimiento / fondo</th><th class="right">Particip.</th><th class="right">Valor part.</th><th class="right">Importe</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+        <td>{{ row.tx.created_at|date:"d/m/Y" }}<span class="sub">{{ row.tx.created_at|date:"H:i" }}</span></td>
+        <td>{{ row.tx.investor.user.get_full_name|default:row.tx.investor.user.username }}<span class="sub">{{ row.tx.investor.client_code|default:"—" }}</span></td>
+        <td>{{ row.label }}<span class="sub">{{ row.tx.fund.name }}{% if row.tx.reference %} · {{ row.tx.reference }}{% endif %}</span></td>
+        <td class="right">{% if row.sign < 0 %}−{% else %}+{% endif %}{{ row.tx.participations|floatformat:"4g" }}</td>
+        <td class="right">{{ row.tx.nav_price|floatformat:"4g" }} €</td>
+        <td class="right {% if row.sign < 0 %}negative{% else %}positive{% endif %}">{% if row.sign < 0 %}−{% else %}+{% endif %}{{ row.tx.amount|floatformat:"2g" }} €</td>
+    </tr>
+    {% empty %}<tr><td colspan="6">No hay movimientos para mostrar.</td></tr>{% endfor %}
+    </tbody>
+</table>
+<p class="note">Documento generado por FondoCapital a partir del libro de movimientos. Uso privado y confidencial.</p>
+</body>
+</html>

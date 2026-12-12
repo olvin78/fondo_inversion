@@ -1243,12 +1243,19 @@ def transaction_list_full(request):
     filters = movements_service.parse_filters(request.GET)
     qs = movements_service.filtered_queryset(filters, today)
 
-    if request.GET.get("export") == "csv":
-        return movements_service.export_csv(qs)
+    if request.GET.get("export") == "pdf":
+        from applications.investors.services.movements_pdf import build_movements_pdf
+
+        response = HttpResponse(build_movements_pdf(qs, filters), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="FondoCapital-Movimientos-{today:%Y%m%d}.pdf"'
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
     page = Paginator(qs, 25).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
+    query.pop("export", None)
 
     return render(request, "investors/transaction_list.html", {
         "filters": filters,

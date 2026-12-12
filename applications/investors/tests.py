@@ -14,6 +14,7 @@ from applications.investors.models import (
     InvitationSend,
     Investor,
     InvestorFund,
+    InvestorFundTransaction,
 )
 from applications.investors.services.participations import buy_participations
 
@@ -198,6 +199,51 @@ class ClientRequestFlowTests(TestCase):
         req.refresh_from_db()
         self.assertEqual(ClientRequest.objects.filter(pk=req.pk, status="EXECUTED").count(), 1)
         self.assertEqual(InvestorFund.objects.get(investor=self.investor, fund=self.fund).participations, Decimal("2.0000"))
+
+
+class MovementPDFTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.manager = User.objects.create_user("gestor-pdf", password="clave", is_staff=True)
+        self.client_user = User.objects.create_user("cliente-pdf", password="clave")
+        self.investor = Investor.objects.create(user=self.client_user)
+        self.fund = Fund.objects.create(name="Fondo PDF", currency="EUR", is_open=True)
+        self.url = reverse("investors:transaction_list_full")
+        InvestorFundTransaction.objects.bulk_create([
+            InvestorFundTransaction(
+                investor=self.investor, fund=self.fund, transaction_type="BUY",
+                participations=Decimal("1"), nav_price=Decimal("10"),
+                amount=Decimal("10"), reference="PRUEBA-EXPORTACION",
+            )
+            for _ in range(30)
+        ])
+
+    def test_staff_pdf_contains_all_filtered_rows_not_only_page(self):
+        from django.template.loader import render_to_string
+        self.client.force_login(self.manager)
+        with patch("applications.investors.services.movements_pdf.render_to_string", wraps=render_to_string) as render:
+            response = self.client.get(self.url, {"export": "pdf", "q": "PRUEBA-EXPORTACION", "page": 2})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertTrue(response.content.startswith(b"%PDF-"))
+        self.assertIn("attachment;", response["Content-Disposition"])
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        context = render.call_args.args[1]
+        self.assertEqual(len(context["rows"]), 30)
+        self.assertEqual(context["summary"].count, 30)
+        self.assertEqual(context["filters"].q, "PRUEBA-EXPORTACION")
+
+    def test_empty_filter_still_generates_pdf(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(self.url, {"export": "pdf", "q": "sin-coincidencias"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content.startswith(b"%PDF-"))
+
+    def test_export_is_not_available_to_clients(self):
+        self.client.force_login(self.client_user)
+        response = self.client.get(self.url, {"export": "pdf"})
+        self.assertEqual(response.status_code, 302)
+        self.assertNotEqual(response.get("Content-Type"), "application/pdf")
 
 
 class InvitationDeleteTests(TestCase):
