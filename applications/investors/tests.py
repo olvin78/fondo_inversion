@@ -232,6 +232,10 @@ class MovementPDFTests(TestCase):
         self.assertEqual(len(context["rows"]), 30)
         self.assertEqual(context["summary"].count, 30)
         self.assertEqual(context["filters"].q, "PRUEBA-EXPORTACION")
+        self.assertEqual(context["average_amount"], Decimal("10"))
+        self.assertEqual(context["ranking"][0]["total"], Decimal("300"))
+        self.assertEqual(context["ranking"][0]["count"], 30)
+        self.assertAlmostEqual(context["monthly"][0]["net"], 300)
 
     def test_empty_filter_still_generates_pdf(self):
         self.client.force_login(self.manager)

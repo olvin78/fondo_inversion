@@ -1,4 +1,6 @@
 """Informe PDF del libro de movimientos, usando los mismos filtros que el panel."""
+from decimal import Decimal
+
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -9,6 +11,7 @@ from applications.investors.services import movements
 
 def build_movements_pdf(qs, filters):
     summary = movements.summarize(qs)
+    rows = movements.decorate(qs.iterator())
     maximum = max(
         (max(row["subscription"], row["redemption"], row["fee"]) for row in summary.monthly),
         default=0,
@@ -22,6 +25,29 @@ def build_movements_pdf(qs, filters):
         }
         for row in summary.monthly
     ]
+    for row in monthly:
+        row["net"] = row["subscription"] + row["fee"] - row["redemption"]
+    net_max = max((abs(row["net"]) for row in monthly), default=0)
+    for row in monthly:
+        row["net_width"] = round(abs(row["net"]) / net_max * 100, 2) if net_max else 0
+
+    activity = {}
+    for row in rows:
+        tx = row.tx
+        user = tx.investor.user
+        item = activity.setdefault(tx.investor_id, {
+            "name": user.get_full_name() or user.username,
+            "code": tx.investor.client_code or "",
+            "count": 0,
+            "total": Decimal("0"),
+        })
+        item["count"] += 1
+        item["total"] += abs(tx.amount)
+    ranking = sorted(activity.values(), key=lambda item: (-item["total"], item["name"]))[:5]
+    largest = ranking[0]["total"] if ranking else Decimal("0")
+    for item in ranking:
+        item["width"] = round(item["total"] / largest * 100, 2) if largest else 0
+
     gross = summary.subscriptions + summary.redemptions + summary.fees
     distribution = [
         {"label": label, "amount": amount, "css": css,
@@ -42,7 +68,11 @@ def build_movements_pdf(qs, filters):
         "summary": summary,
         "monthly": monthly,
         "distribution": distribution,
-        "rows": movements.decorate(qs.iterator()),
+        "rows": rows,
+        "ranking": ranking,
+        "average_amount": gross / summary.count if summary.count else Decimal("0"),
+        "first_date": min((row.tx.created_at for row in rows), default=None),
+        "last_date": max((row.tx.created_at for row in rows), default=None),
         "filters": filters,
         "filter_investor": investor,
         "filter_fund": fund,

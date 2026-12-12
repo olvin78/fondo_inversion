@@ -30,6 +30,7 @@
     .small { font-size: 7px; margin-top: 4px; color: #8994a2; }
     .primary .small { color: #b6c0cb; }
     .panel { border: 1px solid #e9e4da; padding: 14px; margin: 0 0 16px; }
+    .panel-keep { break-inside: avoid; }
     .panel-sub { font-size: 8px; color: #8a96a5; margin-bottom: 10px; }
     .distribution { width: 100%; border-collapse: collapse; }
     .distribution td { vertical-align: middle; }
@@ -45,6 +46,19 @@
     .bar-track { background: #f3f1ec; height: 4px; margin: 2px 0; }
     .bar { height: 4px; }
     .month-values { width: 175px; text-align: right; color: #68778a; font-size: 7px; white-space: nowrap; }
+    .metrics { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+    .metrics td { width: 33.33%; padding: 9px 10px; background: #f8f6f1; border-right: 4px solid white; vertical-align: top; }
+    .metrics strong { display: block; margin-top: 3px; font-size: 10px; }
+    .net-chart, .ranking { width: 100%; border-collapse: collapse; }
+    .net-chart td, .ranking td { padding: 6px 0; border-bottom: 1px solid #f2efe9; vertical-align: middle; }
+    .net-half { width: 32%; height: 8px; background: #f3f1ec; }
+    .net-half-left { border-right: 1px solid #98a2ad; text-align: right; }
+    .net-bar { height: 8px; display: inline-block; vertical-align: top; }
+    .net-positive { background: #4a8d75; } .net-negative { background: #d97775; }
+    .ranking-name { width: 36%; padding-right: 8px !important; overflow-wrap: anywhere; }
+    .ranking-value { width: 28%; text-align: right; white-space: nowrap; font-size: 8px; }
+    .rank-track { height: 8px; background: #f3f1ec; }
+    .rank-bar { height: 8px; background: #c5a059; }
     .detail-title { margin: 8px 0 10px; break-after: avoid; }
     .ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8px; }
     .ledger thead { display: table-header-group; }
@@ -85,6 +99,14 @@
     <td><span class="card-label">Reembolsos</span><span class="value">{{ summary.redemptions|floatformat:"2g" }} €</span><p class="small">{{ summary.redemptions_count }} operaciones</p></td>
     <td><span class="card-label">Comisiones</span><span class="value">{{ summary.fees|floatformat:"2g" }} €</span><p class="small">{{ summary.fees_count }} operaciones</p></td>
 </tr></table>
+
+{% if summary.count %}
+<table class="metrics"><tr>
+    <td><span class="card-label">Importe medio por operación</span><strong>{{ average_amount|floatformat:"2g" }} €</strong><span class="small">Sin compensar entradas y salidas</span></td>
+    <td><span class="card-label">Primera operación</span><strong>{{ first_date|date:"d/m/Y" }}</strong><span class="small">Del conjunto seleccionado</span></td>
+    <td><span class="card-label">Última operación</span><strong>{{ last_date|date:"d/m/Y" }}</strong><span class="small">Del conjunto seleccionado</span></td>
+</tr></table>
+{% endif %}
 
 <section class="panel">
     <h2>Distribución por tipo</h2>
@@ -128,6 +150,41 @@
         {% endfor %}
     </table>
     <p class="note">Orden: suscripciones / reembolsos / comisiones. Criterio y totales equivalentes al panel de movimientos.</p>
+</section>
+{% endif %}
+
+{% if monthly %}
+<section class="panel panel-keep">
+    <h2>Flujo neto por mes</h2>
+    <p class="panel-sub">Suscripciones más comisiones menos reembolsos, siguiendo el criterio del panel.</p>
+    <table class="net-chart">
+        {% for month in monthly %}
+        <tr>
+            <td class="month-label">{{ month.m }}</td>
+            <td class="net-half net-half-left">{% if month.net < 0 %}<span class="net-bar net-negative" style="width:{{ month.net_width|unlocalize }}%"></span>{% endif %}</td>
+            <td class="net-half">{% if month.net > 0 %}<span class="net-bar net-positive" style="width:{{ month.net_width|unlocalize }}%"></span>{% endif %}</td>
+            <td class="month-values {% if month.net < 0 %}negative{% else %}positive{% endif %}">{% if month.net > 0 %}+{% endif %}{{ month.net|floatformat:"2g" }} €</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p class="note">La barra se escala respecto al mayor flujo neto mensual en valor absoluto.</p>
+</section>
+{% endif %}
+
+{% if ranking %}
+<section class="panel panel-keep">
+    <h2>Actividad por inversor</h2>
+    <p class="panel-sub">Hasta cinco inversores con mayor volumen de movimientos del filtro.</p>
+    <table class="ranking">
+        {% for item in ranking %}
+        <tr>
+            <td class="ranking-name"><strong>{{ item.name }}</strong><span class="sub muted"><br>{{ item.code }} · {{ item.count }} movimiento{{ item.count|pluralize }}</span></td>
+            <td><div class="rank-track"><div class="rank-bar" style="width:{{ item.width|unlocalize }}%"></div></div></td>
+            <td class="ranking-value">{{ item.total|floatformat:"2g" }} €</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p class="note">Volumen: suma de importes absolutos, incluidas anulaciones; no es saldo ni rentabilidad. Barras relativas al mayor volumen.</p>
 </section>
 {% endif %}
 
