@@ -52,8 +52,23 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .fc-intro { margin: 0; color: var(--muted); line-height: 1.5; font-size: .91rem; }
 .fc-form { display: grid; gap: 1rem; margin-top: 1.65rem; }
 .fc-field label { display: block; margin-bottom: .4rem; font-size: .86rem; font-weight: 680; }
-.fc-field input { width: 100%; min-height: 3rem; padding: .65rem .85rem; color: var(--navy); background: #fff; border: 1px solid #aaa293; border-radius: .65rem; font: inherit; }
-.fc-field input[aria-invalid="true"] { border-color: #9e3434; }
+.fc-field input:not([type="checkbox"]):not([type="radio"]), .fc-field select, .fc-field textarea {
+    display: block; width: 100%; min-height: 3.2rem; padding: .75rem 1rem;
+    color: var(--navy); background: #fff; border: 1px solid #d5cec2;
+    border-radius: .8rem; font: inherit; font-size: 1rem; font-weight: 500; line-height: 1.4;
+    transition: border-color .15s, box-shadow .15s;
+}
+.fc-field textarea { min-height: 7rem; resize: vertical; }
+.fc-field input::placeholder, .fc-field textarea::placeholder { color: #8993a2; opacity: 1; }
+.fc-field input:focus, .fc-field select:focus, .fc-field textarea:focus {
+    outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgb(197 160 89 / 16%);
+}
+.fc-field [aria-invalid="true"] { border-color: #9e3434; }
+.fc-field select, .fc-allauth select {
+    appearance: none; padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23805d24' stroke-width='1.8' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+}
 .fc-form-options { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; font-size: .81rem; }
 .fc-form-options a, .fc-access-link a { color: #67501e; text-underline-offset: .2em; }
 .fc-remember { display: inline-flex; align-items: center; gap: .45rem; line-height: 1.5; cursor: pointer; }
@@ -87,9 +102,19 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .fc-allauth p { color: var(--muted); font-size: .91rem; }
 .fc-allauth form { display: grid; gap: .85rem; margin-top: 1.25rem; }
 .fc-allauth label { display: block; margin-bottom: .35rem; font-size: .86rem; font-weight: 680; }
-.fc-allauth input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
-    width: 100%; min-height: 3rem; padding: .65rem .85rem; color: var(--navy);
-    background: #fff; border: 1px solid #aaa293; border-radius: .65rem; font: inherit;
+.fc-allauth input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+.fc-allauth select, .fc-allauth textarea {
+    display: block; width: 100%; min-height: 3.2rem; padding: .75rem 1rem; color: var(--navy);
+    background-color: #fff; border: 1px solid #d5cec2; border-radius: .8rem; font: inherit;
+    transition: border-color .15s, box-shadow .15s;
+}
+.fc-allauth select { padding-right: 2.75rem; }
+.fc-allauth input:focus-visible, .fc-allauth select:focus-visible, .fc-allauth textarea:focus-visible {
+    outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgb(197 160 89 / 16%);
+}
+.fc-allauth input[type="checkbox"], .fc-allauth input[type="radio"] { accent-color: var(--navy); }
+.fc-allauth input:disabled, .fc-allauth select:disabled, .fc-field input:disabled, .fc-field select:disabled {
+    background-color: var(--cream); color: var(--muted); cursor: not-allowed;
 }
 .fc-allauth button {
     min-height: 3rem; padding: .65rem .95rem; border: 0; border-radius: .65rem;

@@ -6,6 +6,18 @@
 {% block breadcrumb %}Mi cuenta · {{ investor.client_code }} · Solicitudes{% endblock %}
 {% block page_title %}Nueva solicitud{% endblock %}
 
+{% block head %}
+<style>
+    #requestForm .field { min-height: 48px; border-color: #d8d1c5; font-size: 16px; }
+    #requestForm select.field {
+        appearance: none; padding-right: 2.75rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23A68646' stroke-width='1.8' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 1rem center;
+    }
+    #requestForm textarea.field { height: auto; min-height: 112px; padding-top: .8rem; padding-bottom: .8rem; resize: vertical; }
+</style>
+{% endblock %}
+
 {% block topbar_actions %}
 <a href="{% url 'investors:client_requests' %}" class="btn-soft"><i class="bi bi-arrow-left"></i><span class="hidden md:inline">Mis solicitudes</span></a>
 {% endblock %}
