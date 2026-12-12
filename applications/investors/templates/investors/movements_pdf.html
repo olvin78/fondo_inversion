@@ -29,8 +29,19 @@
     .value { display: block; margin-top: 6px; font-size: 14px; font-weight: bold; }
     .small { font-size: 7px; margin-top: 4px; color: #8994a2; }
     .primary .small { color: #b6c0cb; }
-    .panel { border: 1px solid #e9e4da; padding: 14px; margin: 0 0 16px; }
+    .panel { border: 1px solid #e9e4da; padding: 14px; margin: 0 0 16px; break-inside: avoid; }
     .panel-keep { break-inside: avoid; }
+    .performance { padding: 18px; border: 1px solid #e5dfd3; margin-bottom: 16px; }
+    .performance-head { width: 100%; border-collapse: collapse; }
+    .performance-head td { vertical-align: top; }
+    .performance-head .performance-change { text-align: right; white-space: nowrap; }
+    .performance-pct { font: normal 24px Georgia, serif; }
+    .performance-chart { width: 100%; height: 110px; margin: 8px 0 0; }
+    .performance-dates { width: 100%; color: #8994a2; font-size: 7px; }
+    .performance-dates td:last-child { text-align: right; }
+    .performance-metrics { width: 100%; border-spacing: 0; margin-top: 12px; table-layout: fixed; }
+    .performance-metrics td { padding: 9px; background: #f8f6f1; border-right: 4px solid white; vertical-align: top; }
+    .performance-metrics strong { display: block; margin-top: 4px; font-size: 10px; }
     .panel-sub { font-size: 8px; color: #8a96a5; margin-bottom: 10px; }
     .distribution { width: 100%; border-collapse: collapse; }
     .distribution td { vertical-align: middle; }
@@ -92,6 +103,45 @@
     {% else %}Todo el histórico, sin filtros.{% endif %}
     {{ summary.count }} movimiento{{ summary.count|pluralize }} · {{ summary.investors }} inversor{{ summary.investors|pluralize:"es" }}.
 </div>
+
+{% for item in valuations %}
+<section class="performance panel-keep">
+    <table class="performance-head"><tr>
+        <td>
+            <p class="eyebrow">Evolución del fondo · {{ item.fund.name }}</p>
+            <h2 style="margin-top:5px">¿Cómo ha evolucionado?</h2>
+            <p class="muted">Valor por participación · {{ item.first.fecha|date:"d/m/Y" }} a {{ item.last.fecha|date:"d/m/Y" }}</p>
+        </td>
+        <td class="performance-change">
+            {% if item.change_pct != None %}
+            <span class="performance-pct {% if item.change < 0 %}negative{% else %}positive{% endif %}">{% if item.change > 0 %}+{% endif %}{{ item.change_pct|floatformat:"2g" }} %</span>
+            <p class="muted">{% if item.change > 0 %}+{% endif %}{{ item.change|floatformat:"4g" }} € por participación</p>
+            {% else %}<span class="muted">Sin comparación</span>{% endif %}
+        </td>
+    </tr></table>
+    {% if item.count > 1 %}
+    <svg class="performance-chart" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Evolución del valor por participación">
+        <line x1="10" y1="15" x2="590" y2="15" stroke="#e9e4da" stroke-width="1"></line>
+        <line x1="10" y1="60" x2="590" y2="60" stroke="#e9e4da" stroke-width="1"></line>
+        <line x1="10" y1="105" x2="590" y2="105" stroke="#e9e4da" stroke-width="1"></line>
+        <polyline points="{{ item.points }}" fill="none" stroke="#c5a059" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+    </svg>
+    <table class="performance-dates"><tr><td>{{ item.first.fecha|date:"d/m/Y" }}</td><td>{{ item.last.fecha|date:"d/m/Y" }}</td></tr></table>
+    {% endif %}
+    <table class="performance-metrics"><tr>
+        <td><span class="card-label">Valor inicial</span><strong>{{ item.first.nav|floatformat:"4g" }} €</strong><span class="small">{{ item.first.fecha|date:"d/m/Y" }}</span></td>
+        <td><span class="card-label">Valor final</span><strong>{{ item.last.nav|floatformat:"4g" }} €</strong><span class="small">{{ item.last.fecha|date:"d/m/Y" }}</span></td>
+        <td><span class="card-label">Máximo / mínimo</span><strong>{{ item.maximum.nav|floatformat:"4g" }} / {{ item.minimum.nav|floatformat:"4g" }} €</strong><span class="small">Valores publicados del periodo</span></td>
+        <td><span class="card-label">Mayor caída</span><strong>{% if item.count > 1 %}{{ item.drawdown|floatformat:"2g" }} %{% else %}—{% endif %}</strong><span class="small">Desde un máximo anterior</span></td>
+    </tr></table>
+    <p class="note">{% if item.count == 1 %}Solo hay una valoración disponible en el periodo; no es posible calcular la variación. {% endif %}Basado en {{ item.count }} valoración{{ item.count|pluralize }} publicada{{ item.count|pluralize }} dentro de las fechas seleccionadas. La mayor caída compara un valor con su máximo anterior dentro de este periodo. No es rentabilidad individual ni refleja las aportaciones personales.</p>
+</section>
+{% empty %}
+<section class="panel">
+    <h2>Evolución del fondo</h2>
+    <p class="muted">No hay valoraciones positivas disponibles para los fondos y fechas seleccionados; no se puede calcular una evolución.</p>
+</section>
+{% endfor %}
 
 <table class="cards"><tr>
     <td class="primary"><span class="card-label">Flujo neto</span><span class="value">{{ summary.net_flow|floatformat:"2g" }} €</span><p class="small">Entradas menos reembolsos</p></td>

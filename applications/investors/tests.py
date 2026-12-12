@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -248,6 +249,40 @@ class MovementPDFTests(TestCase):
         response = self.client.get(self.url, {"export": "pdf"})
         self.assertEqual(response.status_code, 302)
         self.assertNotEqual(response.get("Content-Type"), "application/pdf")
+
+    def test_valuation_insights_respect_date_and_calculate_drawdown(self):
+        from applications.investors.services.movements import MovementFilters, decorate
+        from applications.investors.services.movements_pdf import valuation_insights
+
+        today = timezone.localdate()
+        ValorDiarioFondo.objects.bulk_create([
+            ValorDiarioFondo(fund=self.fund, fecha=today - timedelta(days=3), participaciones=1, nav=Decimal("8")),
+            ValorDiarioFondo(fund=self.fund, fecha=today - timedelta(days=2), participaciones=1, nav=Decimal("10")),
+            ValorDiarioFondo(fund=self.fund, fecha=today - timedelta(days=1), participaciones=1, nav=Decimal("12")),
+            ValorDiarioFondo(fund=self.fund, fecha=today, participaciones=1, nav=Decimal("9")),
+        ])
+        rows = decorate(InvestorFundTransaction.objects.select_related("investor__user", "fund"))
+        filters = MovementFilters(date_from=today - timedelta(days=2))
+        insight = valuation_insights(rows, filters, today)[0]
+        self.assertEqual(insight["count"], 3)
+        self.assertEqual(insight["change"], Decimal("-1"))
+        self.assertEqual(insight["change_pct"], Decimal("-10"))
+        self.assertEqual(insight["drawdown"], Decimal("25"))
+        self.assertEqual(insight["minimum"].nav, Decimal("9"))
+        self.assertEqual(insight["maximum"].nav, Decimal("12"))
+
+    def test_single_valuation_does_not_invent_performance(self):
+        from applications.investors.services.movements import MovementFilters, decorate
+        from applications.investors.services.movements_pdf import valuation_insights
+
+        today = timezone.localdate()
+        ValorDiarioFondo.objects.bulk_create([
+            ValorDiarioFondo(fund=self.fund, fecha=today, participaciones=1, nav=Decimal("10")),
+        ])
+        rows = decorate(InvestorFundTransaction.objects.select_related("investor__user", "fund"))
+        insight = valuation_insights(rows, MovementFilters(), today)[0]
+        self.assertEqual(insight["count"], 1)
+        self.assertIsNone(insight["change_pct"])
 
 
 class InvitationDeleteTests(TestCase):
