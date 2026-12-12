@@ -1,0 +1,16 @@
+{% extends "account/_fund_access.html" %}
+
+{% block title %}{% block head_title %}Cuenta{% endblock %}{% endblock %}
+
+{% block intro %}<p class="fc-eyebrow">Tu cuenta · FondoCapital</p>{% endblock %}
+
+{% block access_content %}
+    <div class="fc-allauth">
+        {% block content %}{% endblock %}
+    </div>
+    {% if user.is_authenticated %}
+        <p class="fc-access-link"><a href="{% url 'accounts:profile' %}">Volver a mi perfil</a></p>
+    {% else %}
+        <p class="fc-access-link"><a href="{% url 'account_login' %}">Volver a iniciar sesión</a></p>
+    {% endif %}
+{% endblock %}

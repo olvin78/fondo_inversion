@@ -7,6 +7,7 @@
     <meta name="robots" content="noindex">
     <title>{% block title %}Acceso privado{% endblock %} · FondoCapital</title>
     <link rel="stylesheet" href="{% static 'css/fund-login.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
 <body>
     <div class="fc-login">
@@ -23,7 +24,7 @@
             <a class="fc-home" href="{% url 'home:index' %}"><span aria-hidden="true">←</span> Volver a la página principal</a>
         </aside>
         <main class="fc-login-main">
-            <section class="fc-login-card" aria-labelledby="access-title">
+            <section class="fc-login-card">
                 {% block intro %}{% endblock %}
                 {% if messages %}
                 <ul class="fc-messages" role="status">
@@ -34,5 +35,6 @@
             </section>
         </main>
     </div>
+    {% block extra_body %}{% endblock %}
 </body>
 </html>

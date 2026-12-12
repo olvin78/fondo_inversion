@@ -80,6 +80,25 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .fc-errors ul, .fc-messages { list-style: none; margin: 0; padding: 0; }
 .fc-messages { margin-top: 1rem; padding: .65rem .8rem; border-left: 3px solid var(--gold); background: var(--cream); font-size: .84rem; }
 
+/* Pantallas secundarias de allauth: conservan sus acciones y usan la misma
+   presentación que los formularios propios de acceso. */
+.fc-allauth { line-height: 1.5; }
+.fc-allauth h2 { margin: 1.5rem 0 .6rem; font: normal 1.4rem Georgia, serif; }
+.fc-allauth p { color: var(--muted); font-size: .91rem; }
+.fc-allauth form { display: grid; gap: .85rem; margin-top: 1.25rem; }
+.fc-allauth label { display: block; margin-bottom: .35rem; font-size: .86rem; font-weight: 680; }
+.fc-allauth input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
+    width: 100%; min-height: 3rem; padding: .65rem .85rem; color: var(--navy);
+    background: #fff; border: 1px solid #aaa293; border-radius: .65rem; font: inherit;
+}
+.fc-allauth button {
+    min-height: 3rem; padding: .65rem .95rem; border: 0; border-radius: .65rem;
+    background: var(--navy); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.fc-allauth button:hover { background: #193757; }
+.fc-allauth a { color: #67501e; text-underline-offset: .2em; }
+.fc-allauth .errorlist { color: #822828; font-size: .84rem; }
+
 @media (max-width: 740px) {
     .fc-login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .fc-brand-panel { padding: 1.25rem 1.4rem; gap: .85rem; }

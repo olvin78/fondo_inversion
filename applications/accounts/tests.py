@@ -130,6 +130,8 @@ class PasswordChangeTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "fc-login-card")
+        self.assertContains(response, "Cambiar contraseña")
         self.assertNotContains(response, 'name="oldpassword"')
         response = self.client.post(self.url, {
             "password1": "UnaNuevaContraseña!456",
@@ -153,3 +155,14 @@ class PasswordChangeTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
         self.assertContains(response, 'name="oldpassword"')
+
+    def test_account_screens_use_fondo_capital_layout(self):
+        response = self.client.get(reverse("account_reset_password"))
+        self.assertContains(response, "fc-login-card")
+        self.client.force_login(self.user)
+        for name in ("account_email", "account_logout"):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "fc-login-card")
+                self.assertNotContains(response, "<strong>Menu:</strong>")
