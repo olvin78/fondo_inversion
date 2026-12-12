@@ -110,3 +110,46 @@ class SignupRequestTests(TestCase):
         self.assertFalse(adapter.is_open_for_signup(request, sociallogin))
         sociallogin.is_existing = True
         self.assertIsNone(adapter.pre_social_login(request, sociallogin))
+
+
+@override_settings(
+    ACCOUNT_RATE_LIMITS=False,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
+class PasswordChangeTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            "cliente-password", "cliente-password@example.test", "ContraseñaAnterior!123"
+        )
+        self.url = reverse("account_change_password")
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_client_changes_password_without_current_password(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="oldpassword"')
+        response = self.client.post(self.url, {
+            "password1": "UnaNuevaContraseña!456",
+            "password2": "UnaNuevaContraseña!456",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("UnaNuevaContraseña!456"))
+
+    def test_mismatch_and_weak_password_are_rejected(self):
+        self.client.force_login(self.user)
+        for password1, password2 in [("UnaNuevaContraseña!456", "Otra!456"), ("123", "123")]:
+            response = self.client.post(self.url, {"password1": password1, "password2": password2})
+            self.assertEqual(response.status_code, 200)
+            self.user.refresh_from_db()
+            self.assertTrue(self.user.check_password("ContraseñaAnterior!123"))
+
+    def test_staff_still_requires_current_password(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertContains(response, 'name="oldpassword"')

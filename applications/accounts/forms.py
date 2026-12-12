@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from allauth.account.forms import ChangePasswordForm
 
 from applications.investors.models import Investor
 
@@ -7,6 +8,15 @@ from applications.investors.models import Investor
 User = get_user_model()
 
 INPUT = {"class": "fcp-input"}
+
+
+class ClientChangePasswordForm(ChangePasswordForm):
+    """Los clientes cambian su contraseña sin introducir la anterior."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not (self.user.is_staff or self.user.is_superuser):
+            self.fields.pop("oldpassword", None)
 
 
 class SignupRequestForm(forms.Form):
